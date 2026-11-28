@@ -35,7 +35,8 @@ RANGE_ZONE_ATR, RANGE_TOUCHES, RANGE_RSI, RANGE_ROOM_ATR = 0.35, 2, (42, 58), 1.
 TURN_VOLUME, TURN_BARS, TURN_ADX = 2.0, 6, 20   # structural turn: break of the last swing + ADX >= 20 + an impulse candle this strong within the last 6 closed candles
 TURN_SIDE = {"GIRO_ALCISTA_CONFIRMADO": "long", "GIRO_BAJISTA_CONFIRMADO": "short"}
 TREND_RR, RANGE_RR = 2.0, 1.0   # exact reward:risk of every trade: trend / breakout / counter-trend vs range (edge tag or RANGO / CHOPPY regime)
-RR_FREE_4H, RR_FREE_ENTRY, RANGE_ROOM_GAP_ATR = 0.75, 0.50, 0.2   # trend: no 4H zone before 75 % of the way to the target, no entry-timeframe micro-zone before 50 % · range: target 0.2 ATR short of the opposite edge
+RR_FREE_4H, RR_FREE_ENTRY, RANGE_ROOM_GAP_ATR = 0.75, 0.30, 0.2   # trend: no structure-timeframe zone before 75 % of the way to the target, no entry-timeframe micro-zone before 30 % · range: target 0.2 ATR short of the opposite edge
+PULLBACK_MID_ADX = 28     # orderly pullback: the confirmation timeframe may be neutral or pulling back, never trending against the side with ADX above this
 PULLBACK_ZONE_ATR = 0.5   # orderly pullback: the price must be testing the EMA20 or EMA50 of the entry timeframe within this distance
 RANGE_SIDE = {"EXTREMO_OFERTA": "short", "EXTREMO_DEMANDA": "long"}
 # range-edge trades only (EXTREMO_OFERTA / EXTREMO_DEMANDA, 1:1): tighter AI stop 0.65–1.05 ATR + 0.15 ATR buffer (final 0.80–1.20 ATR), target 0.05 ATR short of the opposite edge, entry on the touch candle
@@ -295,11 +296,14 @@ OVEREXT_KEEP = {"suelo": ("ALCISTA", "long"), "techo": ("BAJISTA", "short")}   #
 
 
 def pullback_block(m: dict, side: str) -> str | None:
-    """Why a candidate against the EMA9/21 cross is NOT an orderly pullback in favour of 4H + 1H (None = it may reach the strong model)."""
+    """Why a candidate against the EMA9/21 cross is NOT an orderly pullback in favour of the structure timeframe (None = it may reach the strong model)."""
     d, want, mtf = (1 if side == "long" else -1), FAST_CROSS_SIDE[side], m.get("mtf") or {}
     tfs = tuple(mtf) if len(mtf) == 2 else MTF_DEFAULT
-    if any((mtf.get(tf) or {}).get("trend") != want for tf in tfs):
-        return f"{tfs[0].upper()} y {tfs[1].upper()} no apoyan el lado"
+    if (mtf.get(tfs[0]) or {}).get("trend") != want:
+        return f"{tfs[0].upper()} no apoya el lado"
+    mid = mtf.get(tfs[1]) or {}
+    if mid.get("trend") == FAST_CROSS_SIDE["short" if side == "long" else "long"] and (mid.get("adx") or 0) > PULLBACK_MID_ADX:
+        return f"{tfs[1].upper()} en tendencia opuesta fuerte (ADX {mid['adx']} > {PULLBACK_MID_ADX})"
     if m.get("turn") and TURN_SIDE[m["turn"]] != side:
         return f"giro de estructura en contra ({m['turn']})"
     if (m["close"] - m["ema50"]) * d <= 0:
@@ -520,7 +524,7 @@ async def stage2(kind: str, symbol: str, tf: str, cand: dict, m: dict, df, i: in
     rule_lines = "\n".join(f"{n}. {r['text']}" + (f" (solo {r['symbol']})" if r.get("symbol") else "") for n, r in enumerate(rules, 1))
     prompt = (
         f"PAR: {symbol} | TF {tf} | hora Nueva York {datetime.now(trade_guard.NY).strftime('%A %H:%M')}\n"
-        f"Candidato del filtro rápido: {cand['side'].upper()} · {cand['reason']}" + (f" · OPERACIÓN DE RANGO ({cand['range_edge']}): rechazo en el borde, TP 1:1 hasta {RANGE_EDGE_GAP_ATR:g} ATR antes de la zona opuesta · no esperes otra vela de giro si la última vela cerrada tocó el borde (<= {RANGE_TOUCH_ATR:g} ATR) y deja mecha de rechazo o desaceleración sin cerrar con cuerpo completo fuera del rango" if cand.get("range_edge") else "") + (f" · CONTRATENDENCIA (contra {hi}): rebote técnico con TP corto" if cand.get("counter_trend") else "") + (f" · RETROCESO ORDENADO a favor de {hi}/{mid}: EMA9/21 cruzada en contra de forma temporal, exige vela de freno en la EMA20/EMA50" if cand.get("pullback") else "") + "\n"
+        f"Candidato del filtro rápido: {cand['side'].upper()} · {cand['reason']}" + (f" · OPERACIÓN DE RANGO ({cand['range_edge']}): rechazo en el borde, TP 1:1 hasta {RANGE_EDGE_GAP_ATR:g} ATR antes de la zona opuesta · no esperes otra vela de giro si la última vela cerrada tocó el borde (<= {RANGE_TOUCH_ATR:g} ATR) y deja mecha de rechazo o desaceleración sin cerrar con cuerpo completo fuera del rango" if cand.get("range_edge") else "") + (f" · CONTRATENDENCIA (contra {hi}): rebote técnico con TP corto" if cand.get("counter_trend") else "") + (f" · RETROCESO ORDENADO a favor de {hi} ({mid} puede estar neutral o en retroceso): EMA9/21 cruzada en contra de forma temporal, exige vela de freno en la EMA20/EMA50" if cand.get("pullback") else "") + "\n"
         f"ESTADO ({tf}): {_row_txt(symbol, {**m, 'mtf': None})}\n"
         + (f"ANÁLISIS MULTITEMPORAL ({hi} = estructura, {mid} = confirmación, {tf} = entrada): {_mtf_txt(m)}\n" if m.get("mtf") else
            f"TEMPORALIDAD SUPERIOR ({htf['tf']}): tendencia {htf['trend']} · RSI {htf['rsi']} · ADX {htf['adx']} · precio a {htf['dist_ema50_atr']:+} ATR de su EMA50\n") +
@@ -726,9 +730,9 @@ async def run(engine, settings) -> int:
             cross = eligible[c["symbol"]].get("fast_cross")
             if cross and cross != FAST_CROSS_SIDE[c["side"]] and not c.get("counter_trend") and not ext and not c.get("range_edge"):
                 lock = pullback_block(eligible[c["symbol"]], c["side"])
-                if not lock:   # orderly pullback in favour of 4H + 1H: structure, EMA50 and last swing still hold
+                if not lock:   # orderly pullback in favour of the structure timeframe: structure, EMA50 and last swing still hold
                     c["pullback"] = True
-                    await engine.log("SCAN", f"{c['symbol']}: candidato {c['side'].upper()} en retroceso ordenado a favor de {ctx_txt} (EMA9/21 de {tf} en {cross}) · pasa al modelo potente")
+                    await engine.log("SCAN", f"{c['symbol']}: candidato {c['side'].upper()} en retroceso ordenado a favor de {tfs[0].upper()} (EMA9/21 de {tf} en {cross}) · pasa al modelo potente")
                     continue
                 s1["candidates"].remove(c)   # against the EMA9/21 cross of the entry timeframe and not a protected pullback
                 why = f"{c['side'].upper()} contra el cruce EMA9/21 de {tf} ({cross}: EMA9 {'>' if cross == 'ALCISTA' else '<'} EMA21) · sin retroceso ordenado: {lock}"

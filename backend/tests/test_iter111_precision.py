@@ -43,19 +43,20 @@ def _z(low, high):
 
 
 class TestRoomByTimeframe:
-    """Entry 100, stop distance 1.25 → 2:1 target at 102.5 · 15m needs 1.25 free (50 %) · 4H needs 1.875 free (75 %)."""
+    """Entry 100, stop distance 1.25 → 2:1 target at 102.5 · 15m needs 0.75 free (30 %) · 4H needs 1.875 free (75 %)."""
 
     def test_constants(self):
-        assert (funnel.RR_FREE_4H, funnel.RR_FREE_ENTRY) == (0.75, 0.50) and not hasattr(funnel, "RR_FREE_PCT")
+        assert (funnel.RR_FREE_4H, funnel.RR_FREE_ENTRY) == (0.75, 0.30) and not hasattr(funnel, "RR_FREE_PCT")
 
-    def test_15m_micro_zone_at_half_way_passes(self):
-        assert funnel.rr_block(_m(supply=_z(101.25, 101.6)), "long", 100.0, 1.25, 2.0, False) is None
-        assert funnel.rr_block(_m(demand=_z(98.4, 98.75)), "short", 100.0, 1.25, 2.0, False) is None
+    def test_15m_micro_zone_at_30pct_passes(self):
+        assert funnel.rr_block(_m(supply=_z(100.75, 101.6)), "long", 100.0, 1.25, 2.0, False) is None
+        assert funnel.rr_block(_m(demand=_z(98.4, 99.25)), "short", 100.0, 1.25, 2.0, False) is None
+        assert funnel.rr_block(_m(supply=_z(101.0, 101.6)), "long", 100.0, 1.25, 2.0, False) is None   # 40 %: blocked with the old 50 % rule
 
-    def test_15m_micro_zone_before_half_way_blocks(self):
-        why = funnel.rr_block(_m(supply=_z(101.24, 101.6)), "long", 100.0, 1.25, 2.0, False)
-        assert "15m" in why and "50%" in why and "oferta" in why
-        assert "demanda de 15m" in funnel.rr_block(_m(demand=_z(98.4, 98.76)), "short", 100.0, 1.25, 2.0, False)
+    def test_15m_micro_zone_before_30pct_blocks(self):
+        why = funnel.rr_block(_m(supply=_z(100.74, 101.6)), "long", 100.0, 1.25, 2.0, False)
+        assert "15m" in why and "30%" in why and "oferta" in why
+        assert "demanda de 15m" in funnel.rr_block(_m(demand=_z(98.4, 99.26)), "short", 100.0, 1.25, 2.0, False)
 
     def test_4h_zone_at_75pct_passes(self):
         assert funnel.rr_block(_m(supply_4h=_z(101.875, 103.0)), "long", 100.0, 1.25, 2.0, False) is None
@@ -67,7 +68,7 @@ class TestRoomByTimeframe:
         assert "demanda de 4h" in funnel.rr_block(_m(demand_4h=_z(97.0, 98.13)), "short", 100.0, 1.25, 2.0, False)
 
     def test_same_distance_passes_on_15m_but_blocks_on_4h(self):
-        z = _z(101.5, 102.0)   # 1.5 free: ≥ 50 % but < 75 %
+        z = _z(101.5, 102.0)   # 1.5 free: ≥ 30 % but < 75 %
         assert funnel.rr_block(_m(supply=z), "long", 100.0, 1.25, 2.0, False) is None
         assert "4h" in funnel.rr_block(_m(supply_4h=z), "long", 100.0, 1.25, 2.0, False)
 
@@ -96,10 +97,14 @@ class TestPullbackLock:
     def test_valid_pullback_passes(self, side):
         assert funnel.pullback_block(_pb(side), side) is None
 
-    @pytest.mark.parametrize("mtf", [{"4h": {"trend": "ALCISTA"}, "1h": {"trend": "MIXTA"}}, {"4h": {"trend": "MIXTA"}, "1h": {"trend": "ALCISTA"}},
-                                     {"4h": {"trend": "ALCISTA"}, "1h": {"trend": "BAJISTA"}}, {}, None])
-    def test_needs_4h_and_1h(self, mtf):
-        assert "4H y 1H" in funnel.pullback_block(_pb("long", mtf=mtf), "long")
+    @pytest.mark.parametrize("mtf", [{"4h": {"trend": "MIXTA"}, "1h": {"trend": "ALCISTA"}}, {"4h": {"trend": "BAJISTA"}, "1h": {"trend": "ALCISTA"}}, {}, None])
+    def test_needs_4h(self, mtf):
+        assert funnel.pullback_block(_pb("long", mtf=mtf), "long") == "4H no apoya el lado"
+
+    def test_1h_only_blocks_when_strongly_against(self):
+        assert funnel.pullback_block(_pb("long", mtf={"4h": {"trend": "ALCISTA"}, "1h": {"trend": "MIXTA"}}), "long") is None
+        assert funnel.pullback_block(_pb("long", mtf={"4h": {"trend": "ALCISTA"}, "1h": {"trend": "BAJISTA", "adx": 25}}), "long") is None
+        assert "1H en tendencia opuesta fuerte" in funnel.pullback_block(_pb("long", mtf={"4h": {"trend": "ALCISTA"}, "1h": {"trend": "BAJISTA", "adx": 30}}), "long")
 
     def test_turn_against_blocks(self):
         assert "giro" in funnel.pullback_block(_pb("long", turn="GIRO_BAJISTA_CONFIRMADO"), "long")
@@ -178,9 +183,11 @@ class TestPullbackInRun:
         assert eng.analysis["BTCUSDT"]["funnel"]["state"] == "DESCARTADO"
 
     @pytest.mark.asyncio
-    async def test_1h_not_aligned_discards(self, monkeypatch):
+    async def test_1h_neutral_still_passes_but_4h_not_aligned_discards(self, monkeypatch):
         eng, calls = await _run(monkeypatch, "long", {}, trends=("ALCISTA", "MIXTA"))
-        assert calls == [] and any("4H y 1H" in t for lv, t in eng.logs if lv == "RISK")
+        assert len(calls) == 1 and calls[0].get("pullback") is True
+        eng, calls = await _run(monkeypatch, "long", {}, trends=("MIXTA", "ALCISTA"))
+        assert calls == [] and any("4H no apoya el lado" in t for lv, t in eng.logs if lv == "RISK")
 
     @pytest.mark.asyncio
     async def test_turn_against_never_reaches_strong_model(self, monkeypatch):

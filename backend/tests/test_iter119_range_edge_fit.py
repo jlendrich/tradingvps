@@ -20,7 +20,7 @@ class TestConstants:
 
     def test_trend_values_untouched(self):
         assert funnel.SL_ATR_BAND == (0.85, 4.0) and funnel.SL_BUFFER_ATR == 0.25 and funnel.RANGE_ROOM_GAP_ATR == 0.2
-        assert (funnel.TREND_RR, funnel.RANGE_RR, funnel.RR_FREE_4H, funnel.RR_FREE_ENTRY) == (2.0, 1.0, 0.75, 0.50)
+        assert (funnel.TREND_RR, funnel.RANGE_RR, funnel.RR_FREE_4H, funnel.RR_FREE_ENTRY) == (2.0, 1.0, 0.75, 0.30)
 
     def test_widest_range_stop_fits_the_narrowest_range(self):
         """Final stop ≤ 1.20 ATR + 0.05 ATR gap = 1.25 ATR ≤ the 1.3 ATR of room the edge tag requires."""
@@ -77,8 +77,8 @@ class TestRangeRoom:
         assert "0.2 ATR de margen" in funnel.rr_block(_m(demand_high=98.6), "short", 100.0, 1.25, funnel.RANGE_RR, True)
 
     def test_trend_margin_untouched(self):
-        assert "2:1" in funnel.rr_block(_m(supply_low=101.24), "long", 100.0, 1.25, funnel.TREND_RR, False)
-        assert funnel.rr_block(_m(supply_low=101.25), "long", 100.0, 1.25, funnel.TREND_RR, False) is None
+        assert "2:1" in funnel.rr_block(_m(supply_low=100.74), "long", 100.0, 1.25, funnel.TREND_RR, False)
+        assert funnel.rr_block(_m(supply_low=100.75), "long", 100.0, 1.25, funnel.TREND_RR, False) is None
 
 
 class TestPrompts:

@@ -842,3 +842,8 @@ Decisión del usuario: contratendencia = 2:1 como tendencia (sustituye al TP cor
 ## Implemented (2026-11, iteration 125 · candados de la vía RANGO 1:1)
 - funnel.py: `range_ema_lock` (sin EXTREMO_DEMANDA si close < EMA20 y < EMA200; sin EXTREMO_OFERTA si close > ambas; desigualdad estricta, vela cerrada) dentro de `range_edge` (`_raw_edge` = detección previa); `stage0` añade el motivo del candado al descarte. `swing_block` en `_deep` solo para candidatos con etiqueta de borde: PASS si el TP 1:1 queda más allá del último swing opuesto de 20 velas (`swing_high` / `swing_low` de `_rich`).
 - Tests: tests/test_iter125_range_locks.py + tests/test_iter126_range_locks_extra.py (testing agent, iteration_118.json, sin fallos). Suite 690 passed, 121 skipped (+ 12 de API bloqueados por entorno).
+
+## Implemented (2026-11, iteration 127 · vía de tendencia más flexible)
+- `pullback_block`: solo exige la temporalidad de estructura (4H en 15m, 1D en 1h) a favor; la intermedia solo bloquea si está en tendencia opuesta con ADX > `PULLBACK_MID_ADX` (28). Resto de candados (EMA50, ≤ 0.5 ATR de EMA20/50, swing 20 velas, giro en contra) intactos.
+- `RR_FREE_ENTRY` 0.50 → 0.30 (microzonas de la temporalidad de entrada); `RR_FREE_4H` sigue en 0.75.
+- Tests: tests/test_iter127_trend_flow.py + iter110/111/114/119 ajustados. Suite 711 passed, 121 skipped (+ 12 de API bloqueados por entorno).

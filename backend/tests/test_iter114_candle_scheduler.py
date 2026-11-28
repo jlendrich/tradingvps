@@ -275,7 +275,7 @@ class TestContextHierarchy:
              "mtf": {"1d": {"trend": "ALCISTA"}, "4h": {"trend": "ALCISTA"}}}
         assert funnel.pullback_block(m, "long") is None
         m["mtf"]["1d"]["trend"] = "MIXTA"
-        assert funnel.pullback_block(m, "long") == "1D y 4H no apoyan el lado"
+        assert funnel.pullback_block(m, "long") == "1D no apoya el lado"
         z = {"low": 101.5, "high": 102.0, "touches": 2, "dist_atr": 1.5}
         r = {"atr": 1.0, "tf": "1h", "supply": None, "demand": None, "mtf": {"1d": {"supply": z, "demand": None}, "4h": {}}}
         assert "oferta de 1d" in funnel.rr_block(r, "long", 100.0, 1.25, 2.0, False) and "75%" in funnel.rr_block(r, "long", 100.0, 1.25, 2.0, False)

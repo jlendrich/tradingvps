@@ -30,21 +30,21 @@ def _z(low, high):
 
 
 class TestRoom:
-    """Entry 100, stop distance 1.25 → 2:1 target at 102.5 (15m micro-zone: 50 % = 1.25 · 4H zone: 75 % = 1.875) · 1:1 target at 101.25."""
+    """Entry 100, stop distance 1.25 → 2:1 target at 102.5 (15m micro-zone: 30 % = 0.75 · 4H zone: 75 % = 1.875) · 1:1 target at 101.25."""
 
     def test_trend_free_path(self):
         assert funnel.rr_block(_m(), "long", 100.0, 1.25, 2.0, False) is None
         assert funnel.rr_block(_m(supply=_z(102.2, 102.6)), "long", 100.0, 1.25, 2.0, False) is None
 
     def test_trend_blocked_by_entry_tf_zone(self):
-        why = funnel.rr_block(_m(supply=_z(101.2, 101.6)), "long", 100.0, 1.25, 2.0, False)
+        why = funnel.rr_block(_m(supply=_z(100.7, 101.6)), "long", 100.0, 1.25, 2.0, False)
         assert "2:1" in why and "15m" in why
 
     def test_trend_blocked_by_4h_zone(self):
         assert "4h" in funnel.rr_block(_m(supply_4h=_z(101.5, 103.0)), "long", 100.0, 1.25, 2.0, False)
 
     def test_short_uses_demand(self):
-        assert "demanda" in funnel.rr_block(_m(demand=_z(98.6, 99.0)), "short", 100.0, 1.25, 2.0, False)
+        assert "demanda" in funnel.rr_block(_m(demand=_z(98.6, 99.4)), "short", 100.0, 1.25, 2.0, False)
         assert funnel.rr_block(_m(demand=_z(97.0, 97.8)), "short", 100.0, 1.25, 2.0, False) is None
         assert funnel.rr_block(_m(supply=_z(100.2, 100.4)), "short", 100.0, 1.25, 2.0, False) is None   # supply is not in a short's way
 
@@ -143,7 +143,7 @@ async def test_obstacle_before_half_way_is_a_pass(monkeypatch):
 
     def near_supply(*a, **k):
         m = real(*a, **k)
-        m["supply"] = {"low": m["price"] + 1.2 * m["atr"], "high": m["price"] + 1.6 * m["atr"], "touches": 3, "dist_atr": 1.2}   # target at 2.9 ATR: 50 % = 1.45
+        m["supply"] = {"low": m["price"] + 0.8 * m["atr"], "high": m["price"] + 1.6 * m["atr"], "touches": 3, "dist_atr": 0.8}   # target at 2.9 ATR: 30 % = 0.87
         return m
     monkeypatch.setattr(funnel, "metrics", near_supply)
     await funnel.run(eng, s)
