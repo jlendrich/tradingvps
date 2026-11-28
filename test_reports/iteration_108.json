@@ -1,0 +1,29 @@
+{
+  "summary": "Backend-only review of the hard over-extension filter (overextension.py) and how it is wired into Bybit engine.py and HotForex fx/engine_signals.py. The math matches the spec: it uses closed candles only (the last df row is ignored), the window is the last 20 closed candles, range thresholds are inclusive (>=0.82 / <=0.18), EMA20 distance is strict >1.8 ATR, and the 3-candle chase rule requires all 3 candles the same colour with move (close of last - open of first) strictly >1.5 ATR. In both engines the filter runs before any AI call (ai_rules.active, rules_check, evaluate_signal). It is skipped for exit_mode cross, Labs (overext_filter=False) and Pepperstone (profile.ema_only; its scan never calls _handle_signal). The original 31 tests pass. I added 12 edge-case tests (43/43 pass). The frontend label strings are present in all 3 files. Re-ran the regression suites serially and found no regression caused by the filter.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "fx/engine_signals.py _handle_signal (block note)", "issue": "The HotForex signal note repeats its prefix: 'Bloqueada por sobreextensión: Descartada por sobreextensión: precio en 10%...'. The cause is BLOCK_BY['SOBREEXTENSION'] being prepended to a reason that already starts with 'Descartada por sobreextensión:'. Bybit stores the reason as-is. Cosmetic only."},
+      {"endpoint": "engine.py / fx/engine_signals.py (long-horizon / slow paths)", "issue": "The filter also applies to long-horizon signals (Bybit slow strategies on 1d/4h, HotForex month-end fix reversion on df1h), not only to short-horizon trend strategies. Counter-trend fades are naturally not blocked by the rules, but the user should confirm this scope is intended."}
+    ]
+  },
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": ["/app/backend/tests/test_overextension.py", "/app/backend/tests/test_overextension_edges.py", "/app/test_reports/pytest/pytest_overext.xml"],
+  "action_items": [
+    "Optional: in fx/engine_signals.py, for kind SOBREEXTENSION store note=block without the BLOCK_BY prefix, to avoid 'Bloqueada por sobreextensión: Descartada por sobreextensión:'",
+    "Optional: confirm with the user whether long-horizon / fix-reversion signals should also go through the over-extension filter"
+  ],
+  "critical_code_review_comments": [
+    "overextension.check returns '' silently when df has fewer than 22 rows or lacks atr/ema20; all real callers use build_df/_df with 300 rows, so this is fine",
+    "A NaN atr gives atr>0 False, so the EMA and run rules are skipped (fail-open). That is acceptable",
+    "The Bybit block-type check uses the substring 'sobreextensión' in the block text. No other block string contains it (the 'sin sobreextensión' text in strategies.py goes into reasons, not blocks), so this is safe for now but fragile; a returned kind would be more robust",
+    "test_iter46_engine_e2e injects signals built from live market klines. With the filter on, a strongly extended market could make it nondeterministic (SOBREEXTENSION instead of the expected outcome)"
+  ],
+  "updated_files": ["/app/backend/tests/test_overextension_edges.py"],
+  "success_rate": {"backend": "100% (43/43 over-extension tests); 0 regressions attributable to the filter", "frontend": "N/A (label strings verified only)"},
+  "seed_data_creation": "None. No DB writes except whatever the existing e2e suites do themselves.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run: cd /app/backend && python -m pytest -n 0 tests/test_overextension.py tests/test_overextension_edges.py -q. Regression diff fail_base vs fail_new: the new entries (iter13 shadow_kind_funding, iter4 bot_stop_start, iter7 test_level2, optimizer account_500) pass when re-run serially (flaky). The iter46_engine_e2e ERRORs were caused by leftover positions; there are none now. iter46 now fails 8/9 with RECHAZADA/REGLA because an auto-learned ai_rule (created 2026-11-28, 'No abrir si hay un swing opuesto...') rejects the injected signals. I confirmed the failures are identical with overext_filter monkeypatched to False, so they are environmental and not caused by the filter. I did not touch that rule (user data). iter13 TestEngineE2E and iter77 TestFunnelIntegration/API fail identically in the baseline.",
+  "rca of the issue": "N/A - feature verification."
+}

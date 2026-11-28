@@ -799,3 +799,7 @@
 - `manual_ops.py`: `POST {prefix}/positions/{id}/close-partial {pct 0–100}` en todos los bots (Bybit, Labs, HotForex, Pepperstone): cierra el % a mercado (paper: slippage+comisión/spread al balance; REAL: Bybit `broker.close` reduce-only, MT `close_partial`), el resto conserva SL/TP/gestión; 400 si el lote mínimo no permite dividir. UI: botón tijeras (`PartialCloseButton`, 25/50/75 % o libre, PnL estimado) en la columna «Herram.» y en las tarjetas.
 - REAL Bybit (one-way): orden manual en un par abierto → `bybit_merge_live`: mismo lado = amplía (entrada media, nuevo SL/TP e initial_sl para toda la posición); lado contrario = reduce, cierra o cierra y gira con el exceso (`open_position(qty_override=)`).
 - Tested: tests/test_partial_and_merge.py + test_manual_manage.py 16/16 (fusión con bróker simulado); captura del popover OK.
+
+## Implemented (2026-11 · filtro duro de sobreextensión)
+- `overextension.py` (Bybit y HotForex; no Pepperstone `ema_only`, no Labs `overext_filter=False`, no posiciones de cruce): sobre velas cerradas, bloquea LONG si pos_rango_20 ≥ 0.82, (close−ema20)/atr > 1.8 o 3 velas alcistas seguidas > 1.5 ATR; SHORT simétrico (≤ 0.18, > 1.8 por debajo, 3 bajistas > 1.5 ATR). Se evalúa antes de cualquier llamada a IA; señal `SOBREEXTENSION` (sombra incluida), log FILTER «Descartada por sobreextensión: …».
+- Tests: tests/test_overextension.py (31) + test_overextension_edges.py (12) · iteration_108. Suite completa comparada con baseline: sin regresiones (fallos previos de entorno idénticos).

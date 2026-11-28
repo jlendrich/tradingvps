@@ -317,7 +317,7 @@ class SignalsMixin:
         if block:
             late_kind = "entrada tardía" in block or "spread demasiado abierto" in block or "sobreextensión" in block
             await self.log("FILTER" if late_kind else "RISK", f"{symbol}: señal {sig['strategy']} {sig['side'].upper()} {'generada y DESCARTADA' if late_kind else 'descartada'} · {block}")
-            res = await self.db.signals.insert_one(Signal(**base, ai_decision=kind, note=f"Bloqueada por {BLOCK_BY.get(kind, 'riesgo')}: {block}").to_mongo())
+            res = await self.db.signals.insert_one(Signal(**base, ai_decision=kind, note=block if kind == "SOBREEXTENSION" else f"Bloqueada por {BLOCK_BY.get(kind, 'riesgo')}: {block}").to_mongo())
             if kind != "MERCADO":
                 await shadow(self, str(res.inserted_id), symbol, sig, settings, kind, acc, risk_factor=risk_factor, note=block)
             return
