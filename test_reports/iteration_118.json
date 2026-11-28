@@ -1,0 +1,33 @@
+{
+  "summary": "Backend-only review of iter125 two range-path locks (EMA lock on EXTREMO_DEMANDA/OFERTA + 1:1 swing lock). Full suite: 690 passed, 121 skipped, 2 failed + 10 errors (exactly the documented env-blocked HTTP API tests, no regressions vs 663 baseline). All iter125 unit + integration tests pass (test_iter125_range_locks.py) and all regression tests touched (iter107, iter110, iter113, iter114, iter119, iter120, iter121) pass. Added 27 independent edge-case tests in /app/backend/tests/test_iter126_range_locks_extra.py covering: strict < / > equality boundary on the EMA lock (close==ema20==ema200 keeps the tag; tag only dropped when STRICTLY on the trend side of BOTH emas), range_ema_lock reason text for both tags incl. the `tendencia alcista/bajista limpia` tail, missing-field short-circuit, stage0 combined `volumen débil · … bloqueado` tail (regime=RANGO/CHOPPY + weak volume), stage0 with no raw_edge gets no lock appendix, atr=0 short-circuits, range_edge tag present bypasses stage0; swing_block equality (tp==swing allowed both sides), ε-beyond swing blocks both sides, swing-at-price is no obstacle, ATR divisor in the reason, default `entrada` tf label when tf missing; _deep integration: swing 0.81 ATR away (just past the 0.80 ATR TP) opens for both long/short; swing 0.79 ATR away (just inside TP) blocks; RANGO/CHOPPY regime trade without edge tag ignores swing lock; cand.range_edge whose RANGE_SIDE mismatches cand.side disables the swing lock (_deep sets edge=None); unit check of the `rr_block(...) or (edge and swing_block(...))` short-circuit order; _rich swing fallback = window max/min when no 5-bar pivot exists (monotonic rally/drop). Production code was NOT modified. Dropped pytest_tmp DB at end.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": [
+    "/app/backend/tests/test_iter126_range_locks_extra.py",
+    "/app/backend/tests/test_iter125_range_locks.py",
+    "/app/test_reports/pytest/pytest_results.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "range_ema_lock uses strict `<` / `>` on both EMA20 and EMA200 as documented — equality on either EMA keeps the edge tag, i.e. the lock never fires on a borderline close. Verified at every ema permutation (iter125 TestEmaLock + iter126 TestEmaLockEqualityBoundary).",
+    "range_ema_lock uses `m['close']` (closed candle), not `m['price']` (live tick) — confirmed via the `test_lock_uses_the_closed_candle_not_the_live_price` test and reading the source: only close/ema20/ema200 are read.",
+    "swing_block correctly treats tp EXACTLY at the swing as allowed (strict `(tp - swing) * d <= 0` short-circuit). An ε-beyond swing blocks; an ε-behind swing (behind the price) is no obstacle. Verified on both sides at unit level.",
+    "The `rr_block(...) or (edge and swing_block(...))` short-circuit in _deep guarantees rr_block's reason takes precedence when both would discard; unit-tested directly in iter126.",
+    "_deep's `edge = cand.get('range_edge') if RANGE_SIDE.get(cand.get('range_edge')) == side else None` correctly disables the swing_block when the cand side mismatches the tag's side (verified end-to-end).",
+    "RANGO/CHOPPY regime trade without a range_edge tag (edge=None in _deep) is NOT subject to the swing lock — the briefing's requirement. Verified end-to-end.",
+    "_rich's swing fallback (`float(hi[start:i+1].max())` / `float(lo[start:i+1].min())` when no 5-bar pivot exists) was exercised on a pure monotonic rally/drop of 300 candles — matches window max/min exactly. No pivot => conservative fallback, which keeps the swing lock active even when there is no genuine pivot (fine).",
+    "stage0 appends the lock explanation only when BOTH trend_gate and (_raw_edge + range_ema_lock) are truthy; otherwise returns trend_gate alone. Note: _raw_edge requires `adx < MIN_ADX OR regime`, so the combined message only appears for (adx<18) or (regime=RANGO/CHOPPY + weak volume) pairs — matches the briefing.",
+    "No bugs found. Spanish user-facing strings consistent across lock/block reasons.",
+    "Minor nit (not a bug): swing_block uses `m['atr']` as divisor; if atr is ever 0 the function would ZeroDivisionError, but stage0 already short-circuits on atr<=0 upstream so this is unreachable in production. Explicit guard would be belt-and-braces."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_iter126_range_locks_extra.py (new, 27 tests)"
+  ],
+  "success_rate": {"backend": "100% (690/690 of non-env-blocked tests pass; 2 failed + 10 errors are the documented env-blocked HTTP API tests, unchanged from baseline)", "frontend": "n/a (backend-only review)"},
+  "test_credentials": "n/a (LLM monkeypatched in tests)",
+  "seed_data_creation": "none; pytest_tmp DB dropped at end of run.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Full suite baseline is now 690 passed + 121 skipped + 2 failed + 10 errors (iter126 added 27 tests). The failures/errors are entirely env-blocked HTTP tests (test_iter100 TestGuardAPI::test_guard_requires_auth, test_iter115_manual_order_api, test_iter116_levels_and_rules, test_iter117_single_ai_review). The tests/conftest.py autouse fixture monkeypatches funnel.rr_block to always return None UNLESS the test module name contains iter110/111/113/114/119 — consequence: any new integration test that needs rr_block to run must put one of those tokens in its filename (or re-set it inside the test). Run with: cd /app/backend && MONGO_URL=mongodb://localhost:27017 DB_NAME=pytest_tmp JWT_SECRET=pytest-only INITIAL_PASSWORD=pytest-only python -m pytest tests -q -p no:cacheprovider",
+  "rca of the issue": "No bugs found. The two locks introduced in iter125 are correctly implemented: range_ema_lock uses strict < / > on close vs both EMAs (equality kept), and swing_block uses non-strict (tp exactly at swing allowed; strictly beyond blocked). _deep's order `rr_block or (edge and swing_block)` is correct, and the `edge` variable is derived from `RANGE_SIDE.get(cand.range_edge) == side`, so neither CHOPPY-regime trades nor side-mismatched tags get locked by the swing check. All 7 existing iteration test files (iter107/110/113/114/119/120/121) and the new iter125 suite pass."
+}
