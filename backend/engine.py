@@ -24,6 +24,7 @@ from live import LiveBroker
 from shadow import open_shadow, monitor_shadows
 import followup as fu_mod
 import manual_ops
+import overextension
 import evolution
 import funding
 import cashflow
@@ -698,6 +699,7 @@ class TradingEngine:
     async def _scan_loop(self):
         await candle_scan_loop(self)
 
+    overext_filter = True  # overextension.py hard filter (Labs turns it off)
     followups = True  # 1h follow-up scans (followup.py); Bybit Labs turns them off with candle_only
 
     async def scan_once(self, settings: Settings, normal: bool = True, followup: tuple = None):
@@ -886,6 +888,8 @@ class TradingEngine:
             context["d1_trend"] = price_action.TREND_TXT.get(d1 := await self._d1_trend(symbol), "N/D")
             context["price_action"] = price_action.refine(df, sig, context["price_action"], htf_tf, htf, d1)
             block = block or price_action.late_entry(sig["side"], sig["price"], t0.get("price"), sig.get("atr"))
+        if sig.get("exit_mode") != "cross" and self.overext_filter:
+            block = block or overextension.check(df, sig["side"])  # before any AI call
         signal = Signal(symbol=symbol, side=sig["side"], strategy=sig["strategy"], timeframe=tf,
                         price=sig["price"], sl=sig["sl"], tp=sig["tp"], score=sig["score"], reasons=sig["reasons"],
                         indicators=sig["indicators"], ai_decision="SIN_IA", key=key, context=context)
@@ -893,10 +897,12 @@ class TradingEngine:
             await self.log("FILTER", f"{symbol}: señal {sig['strategy']} {sig['side'].upper()} sigue sin ejecutarse{tag} · {block}")
             return
         if block:
-            await self.log("FILTER" if "entrada tardía" in block else "RISK", f"{symbol}: señal {sig['strategy']} {sig['side'].upper()} {'generada y DESCARTADA' if 'entrada tardía' in block else 'descartada'} · {block}")
-            signal.ai_decision, signal.note = "BLOQUEADA", f"Bloqueada por riesgo: {block}"
+            late = "entrada tardía" in block or "sobreextensión" in block
+            await self.log("FILTER" if late else "RISK", f"{symbol}: señal {sig['strategy']} {sig['side'].upper()} {'generada y DESCARTADA' if late else 'descartada'} · {block}")
+            ox = "sobreextensión" in block
+            signal.ai_decision, signal.note = ("SOBREEXTENSION", block) if ox else ("BLOQUEADA", f"Bloqueada por riesgo: {block}")
             res = await self.db.signals.insert_one(signal.to_mongo())
-            await shadow(self, str(res.inserted_id), symbol, sig, settings, "BLOQUEADA", acc["equity"], horizon=horizon)
+            await shadow(self, str(res.inserted_id), symbol, sig, settings, signal.ai_decision, acc["equity"], horizon=horizon)
             return
 
         approve, rule = True, None

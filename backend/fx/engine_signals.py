@@ -23,6 +23,7 @@ from ai_advisor import label as ai_label
 from fx.backtest import build_fx_df
 from fx.shadow import open_shadow
 import followup as fu_mod
+import overextension
 from fx.engine_core import logger, BLOCK_BY, FX_STRATEGY_INFO
 
 
@@ -145,7 +146,7 @@ class SignalsMixin:
                 await self.close_position(str(d["_id"]), None, CLOSE_EMA_REASON)
             elif exit_signal(d["strategy"], d["side"], row):
                 await self.log("INFO", f"{symbol}: las EMAs volvieron a cruzarse en contra de la posición {d['side'].upper()} · cierre por regla de la estrategia"
-                               + (" (test cruce EMA: se invierte si el test sigue activo)" if d["strategy"] == EMA_TEST and not self.profile.ema_only else ""))
+                               + (" (test cruce EMA: se invierte si el test sigue activo)" if d["strategy"] == EMA_TEST and not getattr(self.profile, "ema_only", False) else ""))
                 await self.close_position(str(d["_id"]), None, EXIT_REASON)
 
     async def _handle_test_signal(self, symbol: str, sig: dict, settings: FxSettings):
@@ -288,6 +289,9 @@ class SignalsMixin:
         pa_block = price_action.hard_block(pa) if settings.price_action_block and horizon == "short" and not rules_only else ""
         if not block and pa_block:
             block, kind = pa_block, "PRECIO_EXTENDIDO"
+        ox_block = overextension.check(df, sig["side"]) if sig.get("exit_mode") != "cross" and not getattr(self.profile, "ema_only", False) else ""
+        if not block and ox_block:  # before any AI call · never in Pepperstone (EMA cross only, no AI)
+            block, kind = ox_block, "SOBREEXTENSION"
         pf_block, pf_kind = ai_funnel.pre_filter(sig, 0 if rules_only else settings.min_rr, SPECS[symbol]["spread"], settings.max_spread_sl_pct) if horizon == "short" else (None, None)
         if not block and pf_block:
             block, kind = pf_block, pf_kind
@@ -311,7 +315,7 @@ class SignalsMixin:
             await self.log("FILTER", f"{symbol}: señal {sig['strategy']} {sig['side'].upper()} sigue sin ejecutarse{tag} · {block}")
             return
         if block:
-            late_kind = "entrada tardía" in block or "spread demasiado abierto" in block
+            late_kind = "entrada tardía" in block or "spread demasiado abierto" in block or "sobreextensión" in block
             await self.log("FILTER" if late_kind else "RISK", f"{symbol}: señal {sig['strategy']} {sig['side'].upper()} {'generada y DESCARTADA' if late_kind else 'descartada'} · {block}")
             res = await self.db.signals.insert_one(Signal(**base, ai_decision=kind, note=f"Bloqueada por {BLOCK_BY.get(kind, 'riesgo')}: {block}").to_mongo())
             if kind != "MERCADO":

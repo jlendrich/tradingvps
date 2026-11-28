@@ -22,6 +22,8 @@ DEFAULT_PAIRS = ["BTCUSDT", "ETHUSDT", "SOLUSDT", "XRPUSDT"]
 
 
 class LabEngine(TradingEngine):
+    overext_filter = False  # the over-extension filter is for Bybit and HotForex only
+
     def __init__(self, db, main: TradingEngine, key: str = "lab", name: str = NAME, source: "LabEngine" = None, timeframe: str = None, capital: float = None):
         """`source`: another lab whose current settings seed this clone on its first start (with `timeframe` and `capital` overriding)."""
         super().__init__(PrefixedDB(db, f"{key}_"))
