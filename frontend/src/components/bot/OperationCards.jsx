@@ -1,4 +1,5 @@
-import { X, LineChart, Search, Sparkles, SlidersHorizontal } from "lucide-react";
+import { X, LineChart, Search, Sparkles, SlidersHorizontal, Download } from "lucide-react";
+import { fetchAndDownloadTrade } from "./tradesCsv";
 import { SideBadge } from "./Panel";
 import PositionAiReviewButton from "./PositionAiReviewButton";
 import PartialCloseButton from "./PartialCloseButton";
@@ -67,6 +68,7 @@ export function TradeCard({ t, onOpen }) {
       </div>
       <div className="mt-3 flex gap-2">
         <button data-testid={`trade-analyze-btn-${t.id}`} onClick={() => onOpen(t, true)} className={`${BTN} ${t.ai_review ? "border-emerald-500/40 text-emerald-300" : "border-violet-400/40 text-violet-300"}`}><Sparkles className="h-3.5 w-3.5" /> {t.ai_review ? "IA ✓" : "Analizar IA"}</button>
+        <button data-testid={`trade-download-btn-${t.id}`} onClick={() => fetchAndDownloadTrade(t)} title="Descargar detalles (CSV)" className="inline-flex items-center rounded-sm border border-sky-400/40 px-2.5 text-sky-300 transition-colors hover:bg-sky-500/10"><Download className="h-3.5 w-3.5" /></button>
         <button data-testid={`trade-detail-btn-${t.id}`} onClick={() => onOpen(t, false)} className={`${BTN} border-amber-500/30 text-amber-300 hover:bg-amber-500/10`}><Search className="h-3.5 w-3.5" /> Ver</button>
       </div>
     </article>

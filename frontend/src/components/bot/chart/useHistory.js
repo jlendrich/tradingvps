@@ -3,6 +3,8 @@ import { http } from "@/lib/api";
 
 const SERIES = ["candles", "volume", "ema9", "ema10", "ema20", "ema21", "ema50", "ema200", "bb_up", "bb_mid", "bb_low", "vwap", "rsi", "macd", "macd_signal", "macd_hist", "adx", "gap", "atr"];
 const PAGE = 500;
+export const TF_SEC = { "1m": 60, "5m": 300, "15m": 900, "1h": 3600, "4h": 14400, "1d": 86400 };
+const AFTER = 150;   // candles shown after the close of an anchored (closed) trade
 
 function fresh() {
   const m = { markers: new Map() };
@@ -28,8 +30,9 @@ function oldest(store) {
   return t === Infinity ? null : t;
 }
 
-/** Latest candles polled every `interval` ms + older pages (`before`) merged by timestamp, so the series never has gaps. */
-export function useHistory(symbol, tf, interval = 10000) {
+/** Latest candles polled every `interval` ms + older pages (`before`) merged by timestamp, so the series never has gaps.
+ * `anchor` = unix s of a past moment (closed trade): loads the candles around it once instead of following the live price. */
+export function useHistory(symbol, tf, interval = 10000, anchor = null) {
   const store = useRef(fresh());
   const busy = useRef(false);
   const more = useRef(true);
@@ -49,19 +52,22 @@ export function useHistory(symbol, tf, interval = 10000) {
     const st = store.current;
     const tick = async () => {
       try {
-        const { data: d } = await http.get("/klines", { params: { symbol, tf } });
+        const until = anchor ? anchor + AFTER * (TF_SEC[tf] || 900) : null;
+        const past = until && until < Date.now() / 1000;
+        const { data: d } = await http.get("/klines", { params: past ? { symbol, tf, before: until, limit: PAGE } : { symbol, tf } });
         if (!alive || store.current !== st || d.symbol !== symbol || d.tf !== tf) return;
         absorb(st, d);
         setData(materialize(st));
-        setMeta((m) => ({ ...m, lines: d.lines, source: d.source, error: null }));
+        if (past) more.current = !!d.has_more && d.candles.length > 0;
+        setMeta((m) => ({ ...m, lines: d.lines, source: d.source, error: null, hasMore: more.current }));
       } catch (e) {
         if (alive) setMeta((m) => ({ ...m, error: e }));
       }
     };
     tick();
-    const id = setInterval(tick, interval);
+    const id = anchor ? null : setInterval(tick, interval);
     return () => { alive = false; clearInterval(id); };
-  }, [symbol, tf, interval]);
+  }, [symbol, tf, interval, anchor]);
 
   const loadOlder = useCallback(async () => {
     const st = store.current;

@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
-import { Search, StickyNote, Sparkles } from "lucide-react";
+import { Search, StickyNote, Sparkles, Download } from "lucide-react";
 import { SideBadge, Empty } from "./Panel";
 import { TH, TD } from "./PositionsTable";
 import { TradeCard } from "./OperationCards";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import TradeDetailDialog from "./TradeDetailDialog";
 import TradeFilters, { EMPTY_FILTERS, applyFilters } from "./TradeFilters";
-import { downloadCsv } from "./tradesCsv";
+import { downloadCsv, fetchAndDownloadTrade } from "./tradesCsv";
 import { http, fmtPrice, fmtSignedUsd, fmtDateTime, pnlClass, REASON_LABELS, STRATEGY_LABELS, fmtPips, PIPS_HINT } from "@/lib/api";
 
 const botLabel = () => {
@@ -58,6 +58,10 @@ function TradeRow({ t, onOpen }) {
             className={`inline-flex items-center gap-1 rounded-sm border px-1.5 py-1 font-mono text-[10px] uppercase tracking-wider transition-colors ${t.ai_review ? "border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/10" : "border-violet-400/40 text-violet-300 hover:bg-violet-500/10"}`}>
             <Sparkles className="h-3 w-3" strokeWidth={2.2} /> {t.ai_review ? "IA ✓" : "Analizar IA"}
           </button>
+          <button data-testid={`trade-download-btn-${t.id}`} onClick={() => fetchAndDownloadTrade(t)} title="Descargar los detalles de esta operación (CSV)"
+            className="inline-flex items-center rounded-sm border border-sky-400/40 px-1.5 py-1 text-sky-300 transition-colors hover:bg-sky-500/10">
+            <Download className="h-3 w-3" strokeWidth={2.2} />
+          </button>
           <button data-testid={`trade-detail-btn-${t.id}`} onClick={() => onOpen(t, false)} title="Ver todos los detalles"
             className="inline-flex items-center gap-1 rounded-sm border border-amber-500/30 px-1.5 py-1 font-mono text-[10px] uppercase tracking-wider text-amber-300 transition-colors hover:bg-amber-500/10">
             <Search className="h-3 w-3" strokeWidth={2.2} /> Ver
@@ -68,7 +72,7 @@ function TradeRow({ t, onOpen }) {
   );
 }
 
-export default function TradeHistory({ trades }) {
+export default function TradeHistory({ trades, chart }) {
   const mobile = useIsMobile();
   const [all, setAll] = useState(null);
   const [edits, setEdits] = useState({});
@@ -106,7 +110,7 @@ export default function TradeHistory({ trades }) {
           </table>
         )}
       </div>
-      <TradeDetailDialog trade={current || selected} onClose={() => setSelected(null)} onSaved={onSaved} autoAnalyze={autoAnalyze} />
+      <TradeDetailDialog trade={current || selected} onClose={() => setSelected(null)} onSaved={onSaved} autoAnalyze={autoAnalyze} chart={chart} />
     </div>
   );
 }

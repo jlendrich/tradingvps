@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
-import { Loader2 } from "lucide-react";
+import { Download, Loader2 } from "lucide-react";
+import TradeChartDialog from "./TradeChartDialog";
+import { downloadTrade } from "./tradesCsv";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { SideBadge } from "./Panel";
 import TradeMiniChart from "./TradeMiniChart";
@@ -37,7 +39,7 @@ const Row = ({ label, value, className = "", testId }) => (
   </div>
 );
 
-function TradeDetailBody({ trade: t, signal: s, currency, onSaved, autoAnalyze }) {
+function TradeDetailBody({ trade: t, signal: s, currency, onSaved, autoAnalyze, onChart }) {
   const price = (v) => (v == null || v === 0 ? "—" : fmtPrice(v));
   const rr = t.initial_sl && t.tp ? (Math.abs(t.tp - t.entry_price) / Math.abs(t.entry_price - t.initial_sl)).toFixed(2) : null;
   return (
@@ -53,7 +55,7 @@ function TradeDetailBody({ trade: t, signal: s, currency, onSaved, autoAnalyze }
         </span>
       </div>
 
-      <TradeMiniChart tradeId={t.id} />
+      <TradeMiniChart tradeId={t.id} onExpand={onChart} />
       <TradeAiReview trade={t} autoRun={autoAnalyze} onReviewed={(review) => onSaved?.({ id: t.id, ai_review: review })} />
       <TradeNoteEditor trade={t} onSaved={onSaved} />
 
@@ -140,27 +142,37 @@ function TradeDetailBody({ trade: t, signal: s, currency, onSaved, autoAnalyze }
   );
 }
 
-export default function TradeDetailDialog({ trade, onClose, onSaved, autoAnalyze = false }) {
+export default function TradeDetailDialog({ trade, onClose, onSaved, autoAnalyze = false, chart }) {
   const [data, setData] = useState(null);
+  const [full, setFull] = useState(false);
   const [err, setErr] = useState("");
   const tradeId = trade?.id;
   useEffect(() => {
     if (!tradeId) return;
-    setData(null); setErr("");
+    setData(null); setErr(""); setFull(false);
     http.get(`/trades/${tradeId}/detail`).then((r) => setData(r.data)).catch((e) => setErr(errMsg(e)));
   }, [tradeId]);
   const t = trade && data?.trade ? { ...data.trade, note: trade.note ?? data.trade.note, tags: trade.tags ?? data.trade.tags } : trade;
   return (
-    <Dialog open={!!trade} onOpenChange={(o) => !o && onClose()}>
+    <>
+    <Dialog open={!!trade && !full} onOpenChange={(o) => !o && !full && onClose()}>
       <DialogContent data-testid="trade-detail-dialog" className="max-h-[90vh] max-w-2xl overflow-y-auto thin-scroll border-[#1E293B] bg-[#0D111A] text-slate-200">
         <DialogHeader>
           <DialogTitle className="font-display text-sm uppercase tracking-[0.14em]">Detalle de la operación</DialogTitle>
           <DialogDescription className="text-xs text-slate-500">Todos los datos registrados para análisis manual.</DialogDescription>
+          {t && (data || err) && (
+            <button data-testid="trade-detail-download" onClick={() => downloadTrade(t, data?.signal, data?.currency || "USD")} title="Descargar todos los detalles de esta operación (CSV, se abre en Excel)"
+              className="inline-flex w-fit items-center gap-1.5 rounded-sm border border-sky-400/40 px-2 py-1 font-mono text-[10px] uppercase tracking-wider text-sky-300 transition-colors hover:bg-sky-500/10">
+              <Download className="h-3 w-3" /> Descargar detalles
+            </button>
+          )}
         </DialogHeader>
         {err && <p data-testid="trade-detail-error" className="text-xs text-rose-400">{err}</p>}
         {!data && !err && t && <div className="flex items-center gap-2 text-xs text-slate-500"><Loader2 className="h-3.5 w-3.5 animate-spin" /> Cargando detalle…</div>}
-        {t && (data || err) && <TradeDetailBody trade={t} signal={data?.signal} currency={data?.currency || "USD"} onSaved={onSaved} autoAnalyze={autoAnalyze} />}
+        {t && (data || err) && <TradeDetailBody trade={t} signal={data?.signal} currency={data?.currency || "USD"} onSaved={onSaved} autoAnalyze={autoAnalyze} onChart={() => setFull(true)} />}
       </DialogContent>
     </Dialog>
+    <TradeChartDialog trade={full ? t : null} chart={chart} onClose={() => setFull(false)} />
+    </>
   );
 }

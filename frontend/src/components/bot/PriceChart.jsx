@@ -25,7 +25,7 @@ const loadInd = () => {
   try { return { ...DEFAULT_IND, ...JSON.parse(localStorage.getItem("chart.indicators") || "{}") }; } catch (e) { return DEFAULT_IND; }
 };
 
-export default function PriceChart({ symbol, defaultTf, kind = "Perpetuo", tfs = TFS, trade, tid = "", levels, className = "lg:col-span-6", heightClass = "h-[420px] sm:h-[560px]" }) {
+export default function PriceChart({ symbol, defaultTf, kind = "Perpetuo", tfs = TFS, trade, tid = "", levels, anchor, lines, className = "lg:col-span-6", heightClass = "h-[420px] sm:h-[560px]" }) {
   const [order, setOrder] = useState(null);
   const [tf, setTf] = useState(defaultTf);
   const [fs, setFs] = useState(false);
@@ -36,7 +36,8 @@ export default function PriceChart({ symbol, defaultTf, kind = "Perpetuo", tfs =
   const wrap = useRef(null);
   const canvas = useRef(null);
   const fitted = useRef("");
-  const { data, meta, loadOlder } = useHistory(symbol, tf);
+  const { data, meta: hist, loadOlder } = useHistory(symbol, tf, 10000, anchor?.closed);
+  const meta = lines ? { ...hist, lines } : hist;
   const api = useChart(ref, () => { if (fitted.current === `${symbol}-${tf}`) loadOlder(); });
 
   const dr = useDrawings(api, data, symbol, wrap, canvas, !!ind.zones);
@@ -81,10 +82,12 @@ export default function PriceChart({ symbol, defaultTf, kind = "Perpetuo", tfs =
       // the chart applies new data on its next frame; fit after that so the default range does not override us
       requestAnimationFrame(() => {
         if (!api.current) return;
-        api.current.chart.timeScale().setVisibleLogicalRange({ from: n - 120, to: n + 4 });
+        const at = (ts) => { const i = data.candles.findIndex((c) => c.time >= ts); return i < 0 ? n - 1 : i; };
+        api.current.chart.timeScale().setVisibleLogicalRange(anchor ? { from: Math.max(0, at(anchor.opened) - 60), to: Math.min(n + 4, at(anchor.closed) + 40) } : { from: n - 120, to: n + 4 });
         fitted.current = key;
       });
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data, meta.lines, symbol, tf, api]);
 
   useEffect(() => {

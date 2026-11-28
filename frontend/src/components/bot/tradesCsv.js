@@ -1,4 +1,5 @@
-import { REASON_LABELS, STRATEGY_LABELS } from "@/lib/api";
+import { toast } from "sonner";
+import { http, errMsg, REASON_LABELS, STRATEGY_LABELS } from "@/lib/api";
 
 const esc = (v) => {
   const s = v == null ? "" : String(v).replace(/\r?\n/g, " ");
@@ -26,13 +27,42 @@ export function tradesToCsv(trades) {
   return "\uFEFF" + rows.join("\r\n");
 }
 
-export function downloadCsv(trades, botLabel = "bot") {
-  const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-");
-  const blob = new Blob([tradesToCsv(trades)], { type: "text/csv;charset=utf-8;" });
+function save(text, name) {
+  const blob = new Blob([text], { type: "text/csv;charset=utf-8;" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
-  a.download = `historial_${botLabel.toLowerCase().replace(/\s+/g, "_")}_${stamp}.csv`;
+  a.download = name;
   document.body.appendChild(a);
   a.click();
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+
+export function downloadCsv(trades, botLabel = "bot") {
+  const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-");
+  save(tradesToCsv(trades), `historial_${botLabel.toLowerCase().replace(/\s+/g, "_")}_${stamp}.csv`);
+}
+
+const val = (v) => (typeof v === "number" ? num(v) : Array.isArray(v) ? v.join(" · ") : v != null && typeof v === "object" ? JSON.stringify(v) : v);
+
+/** One trade as a vertical sheet (Campo;Valor): every history column plus its origin signal (indicators, AI reasoning). */
+export function tradeToCsv(t, signal, currency = "USD") {
+  const rows = [["Campo", "Valor"], ["Divisa", currency], ...COLUMNS.map(([h, f]) => [h, f(t)]), ["ID orden", t.order_id || ""]];
+  if (signal) {
+    rows.push(["", ""], ["SEÑAL DE ORIGEN", ""], ["Fecha señal", dt(signal.created_at)], ["Timeframe", signal.timeframe], ["Puntuación", num(signal.score)], ["Precio señal", num(signal.price)],
+      ["SL señal", num(signal.sl)], ["TP señal", num(signal.tp)], ["Decisión IA", signal.ai_decision], ["Confianza IA", num(signal.ai_confidence)], ["Riesgo IA", signal.ai_risk],
+      ["Motivos técnicos", (signal.reasons || []).join(" · ")], ["Razonamiento IA", signal.ai_reasoning || ""]);
+    Object.entries(signal.indicators || {}).forEach(([k, v]) => rows.push([`Indicador · ${k}`, val(v)]));
+  }
+  return "\uFEFF" + rows.map((r) => r.map(esc).join(";")).join("\r\n");
+}
+
+export function downloadTrade(t, signal, currency) {
+  save(tradeToCsv(t, signal, currency), `operacion_${t.symbol}_${(t.closed_at || "").slice(0, 16).replace(/[:T]/g, "-")}_${String(t.id).slice(-6)}.csv`);
+}
+
+export async function fetchAndDownloadTrade(t) {
+  try {
+    const { data } = await http.get(`/trades/${t.id}/detail`);
+    downloadTrade({ ...data.trade, note: t.note ?? data.trade.note, tags: t.tags ?? data.trade.tags }, data.signal, data.currency);
+  } catch (e) { toast.error(errMsg(e)); }
 }

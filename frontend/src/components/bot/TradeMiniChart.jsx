@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Loader2 } from "lucide-react";
+import { Loader2, Maximize2 } from "lucide-react";
 import { createChart, CandlestickSeries, createSeriesMarkers, ColorType, CrosshairMode, LineStyle } from "lightweight-charts";
 import { http, errMsg } from "@/lib/api";
 import { shift } from "./chart/useChart";
@@ -47,7 +47,7 @@ function draw(el, d) {
   return chart;
 }
 
-export default function TradeMiniChart({ tradeId }) {
+export default function TradeMiniChart({ tradeId, onExpand }) {
   const ref = useRef(null);
   const [data, setData] = useState(null);
   const [err, setErr] = useState("");
@@ -64,7 +64,15 @@ export default function TradeMiniChart({ tradeId }) {
     <div data-testid="trade-mini-chart" className="rounded-sm border border-[#1E293B] bg-[#0B0F17]">
       <div className="flex items-center justify-between border-b border-[#1E293B] px-3 py-1.5">
         <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-amber-400/90">Gráfico de la operación</p>
-        {data && <span data-testid="trade-mini-chart-tf" className="font-mono text-[10px] text-slate-500">velas {data.tf} · {data.candles.length}</span>}
+        <span className="flex items-center gap-2">
+          {data && <span data-testid="trade-mini-chart-tf" className="font-mono text-[10px] text-slate-500">velas {data.tf} · {data.candles.length}</span>}
+          {onExpand && (
+            <button data-testid="trade-full-chart-btn" onClick={onExpand} title="Abrir el gráfico completo: temporalidades, indicadores, dibujo y captura"
+              className="inline-flex items-center gap-1 rounded-sm border border-amber-500/40 px-2 py-1 font-mono text-[10px] uppercase tracking-wider text-amber-300 transition-colors hover:bg-amber-500/10">
+              <Maximize2 className="h-3 w-3" /> Gráfico completo
+            </button>
+          )}
+        </span>
       </div>
       <div className="relative h-56 px-1 py-1">
         {!data && !err && <div className="flex h-full items-center justify-center gap-2 text-xs text-slate-500"><Loader2 className="h-3.5 w-3.5 animate-spin" /> Cargando velas…</div>}

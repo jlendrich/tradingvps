@@ -142,7 +142,7 @@ function Dashboard({ onLogout }) {
                 <PositionsTable chart={{ tf: data.settings.timeframe }} settings={data.settings} onChanged={refresh} positions={data.positions} onClose={(id) => act(() => http.post(`/positions/${id}/close`), "Posición cerrada")}
                   onCloseAll={() => act(() => http.post("/positions/close-all"), "Cierre de emergencia ejecutado")} />
               </TabsContent>
-              <TabsContent value="history" className="mt-0"><TradeHistory trades={data.trades} /></TabsContent>
+              <TabsContent value="history" className="mt-0"><TradeHistory trades={data.trades} chart={{ tf: data.settings.timeframe }} /></TabsContent>
               <TabsContent value="performance" className="mt-0">
                 <Performance tradeCount={data.account.total_trades} settings={data.settings} onSave={(body) => act(() => http.put("/settings", body), "Configuración actualizada")} />
               </TabsContent>

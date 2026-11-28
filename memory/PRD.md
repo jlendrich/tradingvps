@@ -833,3 +833,8 @@ Decisión del usuario: contratendencia = 2:1 como tendencia (sustituye al TP cor
 - UI: components/bot/PartialCloseButton.jsx (popover 25 / 50 / 75 %) en PositionsTable y PositionCard; la insignia ½ aparece con cualquier parcial realizado.
 - Las posiciones con strategy "manual" no ocupan hueco: `_slot_block` y `funnel_state` de ambos motores las excluyen. En Bybit REAL una manual sumada a una posición de la IA sigue siendo esa posición (cuenta).
 - Tests: tests/test_iter122_manual_same_pair.py ampliado (23). Sin probar en navegador ni contra bróker real (preview sin entorno).
+
+## Implemented (2026-11, iteration 124 · gráfico completo y descarga por operación en el historial)
+- components/bot/TradeChartDialog.jsx: gráfico completo (PriceChart: temporalidades, indicadores, dibujo, estilo, captura, pantalla completa, historial hacia atrás) de una operación cerrada, centrado en ella, con líneas ENTRADA / SALIDA / TP / SL inicial / SL final. Se abre con «Gráfico completo» en el detalle de la operación. `useHistory(symbol, tf, interval, anchor)` carga las velas hasta 150 después del cierre (sin sondeo en vivo); PriceChart acepta `anchor` y `lines`.
+- Descarga por operación: `downloadTrade` / `fetchAndDownloadTrade` en tradesCsv.js (CSV vertical Campo;Valor con todos los datos + señal de origen e indicadores). Botón en cada fila/tarjeta del historial y «Descargar detalles» en el detalle.
+- TradeHistory recibe `chart` ({tfs, tf}) desde App.js y FxDashboard. Solo frontend; compila, sin verificar en navegador (preview sin entorno).
