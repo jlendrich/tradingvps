@@ -1,0 +1,29 @@
+{
+  "summary": "Frontend-only test of per-trade .txt download in Historial. Verified via Playwright download events on /bybit, /hotforex, /lab (desktop 1920) and /hotforex mobile (390px card layout). Filenames correct (operacion_bybit_SOLUSDT_long_2026-11-28-17-55.txt, operacion_hotforex_XAUUSD_short_2026-06-02-11-00.txt, operacion_bybit_lab_ETHUSDT_long_2026-11-28-17-50.txt). File contents: header, '=== Operación ===' with readable fields matching the row (entry/exit/PnL/motivo/ID), '=== Señal que abrió la operación ===' present only when signal exists (Bybit SOL), '=== Análisis IA completo ===' present on AI-reviewed trade (BTCUSDT 6b0b15a935d276afcdf1a90d), JSON section parses and trade.id matches. TP rows correctly omitted on Lab cross-exit trade. Regression: Ver dialog opens (PnL matches), Analizar IA on reviewed trade opens dialog (did not trigger new LLM analysis on unreviewed trades to avoid mutating data), CSV export still downloads (historial_bybit_*.csv, 10 lines). Pepperstone and Lab4h show trades-empty; same TradeHistory component used (code review). No page errors.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Trade report .txt", "issues": ["Numbers show raw float noise (e.g. 'Entrada: 70,17996120000001', 'TP: 71,862060222466', 'ATR: 0,5606996741553305') - consider rounding to symbol precision for readability", "'Generado:' timestamp uses browser local time without tzOpts(), while Apertura/Cierre use tzOpts() - possibly inconsistent timezone"]},
+      {"screen": "Historial mobile card", "issues": ["Download icon button is only 26x22px - small tap target on mobile (recommend >=36-44px)", "Download button is icon-only; no visible label (title tooltip only, not available on touch)"]}
+    ]
+  },
+  "test_report_links": [],
+  "action_items": [
+    "Optional: round numeric values in tradeReport (reuse fmtPrice or toFixed per symbol) to avoid float noise",
+    "Optional: filename date is built from raw closed_at (UTC slice) while UI shows tzOpts() time; for Europe/London display tz (fx bots, BST) filename hour may differ by 1h from the row",
+    "Optional: enlarge mobile download tap target"
+  ],
+  "critical_code_review_comments": [
+    "tradeReport.js filename: (t.closed_at||'').slice(0,16) - if closed_at missing, filename ends with '_.txt'; uses UTC not display tz",
+    "buildTradeReport 'Generado' uses toLocaleString without tzOpts()",
+    "botLabel() derived from http.defaults.baseURL suffix - works (bybit/hotforex/bybit_lab verified), pepperstone/bybit_lab_4h not verifiable (no trades)"
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A (skipped)", "frontend": "100%"},
+  "seed_data_creation": "None. No data modified.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Login password BlackCat2233@. History tab testids: tab-history (bybit/lab/lab4h), fx-tab-history (hotforex/pepperstone). Download buttons trade-download-btn-{id}. AI-reviewed Bybit trade id 6b0b15a935d276afcdf1a90d. Pepperstone & Lab4h have no closed trades."
+}

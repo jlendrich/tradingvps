@@ -803,3 +803,7 @@
 ## Implemented (2026-11 · filtro duro de sobreextensión)
 - `overextension.py` (Bybit y HotForex; no Pepperstone `ema_only`, no Labs `overext_filter=False`, no posiciones de cruce): sobre velas cerradas, bloquea LONG si pos_rango_20 ≥ 0.82, (close−ema20)/atr > 1.8 o 3 velas alcistas seguidas > 1.5 ATR; SHORT simétrico (≤ 0.18, > 1.8 por debajo, 3 bajistas > 1.5 ATR). Se evalúa antes de cualquier llamada a IA; señal `SOBREEXTENSION` (sombra incluida), log FILTER «Descartada por sobreextensión: …».
 - Tests: tests/test_overextension.py (31) + test_overextension_edges.py (12) · iteration_108. Suite completa comparada con baseline: sin regresiones (fallos previos de entorno idénticos).
+
+## Implemented (2026-11 · descarga de una operación)
+- Historial (todos los bots: Bybit, Labs, HotForex, Pepperstone): botón «TXT» por operación (`trade-download-btn-{id}`) → `tradeReport.js` usa `GET {prefix}/trades/{id}/detail` y descarga `operacion_{bot}_{SYM}_{side}_{fecha}.txt`: resumen legible (mismas columnas que el CSV), vela de salida, señal (motivos, indicadores, contexto), análisis IA completo y JSON completo. Números sin ruido de decimales, fechas en la zona horaria de la app.
+- Tested: iteration_109 (Bybit, HotForex, Lab, móvil) + descarga verificada tras ajustes.

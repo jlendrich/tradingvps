@@ -31,8 +31,8 @@ function DownloadBtn({ t }) {
   };
   return (
     <button data-testid={`trade-download-btn-${t.id}`} onClick={run} disabled={busy} title="Descargar todos los detalles de esta operación (.txt)"
-      className="inline-flex items-center rounded-sm border border-sky-500/30 px-1.5 py-1 text-sky-300 transition-colors hover:bg-sky-500/10 disabled:opacity-50">
-      {busy ? <Loader2 className="h-3 w-3 animate-spin" /> : <Download className="h-3 w-3" strokeWidth={2.2} />}
+      className="inline-flex items-center gap-1 rounded-sm border border-sky-500/30 px-1.5 py-1 font-mono text-[10px] uppercase tracking-wider text-sky-300 transition-colors hover:bg-sky-500/10 disabled:opacity-50">
+      {busy ? <Loader2 className="h-3 w-3 animate-spin" /> : <Download className="h-3 w-3" strokeWidth={2.2} />} TXT
     </button>
   );
 }

@@ -1,7 +1,14 @@
-import { http, noTp } from "@/lib/api";
+import { http, noTp, tzOpts } from "@/lib/api";
 import { COLUMNS } from "./tradesCsv";
 
-const line = (k, v) => (v === "" || v == null ? null : `${k}: ${v}`);
+const tidy = (v) => {  // float noise → 10 significant digits ("70,17996120000001" → "70,1799612")
+  const s = String(v);
+  if (!/^-?\d+[.,]\d{7,}$/.test(s)) return s;
+  const out = String(Number(Number(s.replace(",", ".")).toPrecision(10)));
+  return s.includes(",") ? out.replace(".", ",") : out;
+};
+const line = (k, v) => (v === "" || v == null ? null : `${k}: ${tidy(v)}`);
+const local = (iso) => new Date(iso).toLocaleString("es-ES", { hour12: false, ...tzOpts() });
 const val = (v) => (v == null ? "" : typeof v === "object" ? JSON.stringify(v) : String(v));
 const block = (title, rows) => {
   const body = rows.filter(Boolean);
@@ -24,7 +31,7 @@ export function buildTradeReport(d, botLabel) {
   const c = d.exit_candle;
   return [
     `DETALLE DE OPERACIÓN · ${botLabel.toUpperCase()} · ${t.symbol} ${t.side === "long" ? "LONG" : "SHORT"}`,
-    `Generado: ${new Date().toLocaleString("es-ES", { hour12: false })} · Moneda: ${d.currency || ""}`,
+    `Generado: ${local(new Date().toISOString())} · Moneda: ${d.currency || ""}`,
     ...block("Operación", cols.map(([h, f]) => line(h, f(t)))),
     ...block("Vela de salida", c ? Object.entries(c).map(([k, v]) => line(k, val(v))) : []),
     ...signalLines(d.signal),
@@ -40,7 +47,9 @@ export async function downloadTradeReport(t, botLabel = "bot") {
   const blob = new Blob(["\uFEFF" + buildTradeReport(data, botLabel)], { type: "text/plain;charset=utf-8;" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
-  a.download = `operacion_${botLabel}_${t.symbol}_${t.side}_${(t.closed_at || "").slice(0, 16).replace(/[:T]/g, "-")}.txt`;
+  const p = Object.fromEntries(new Intl.DateTimeFormat("en-GB", { year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false, ...tzOpts() })
+    .formatToParts(new Date(t.closed_at || Date.now())).map((x) => [x.type, x.value]));
+  a.download = `operacion_${botLabel}_${t.symbol}_${t.side}_${p.year}-${p.month}-${p.day}-${p.hour}-${p.minute}.txt`;
   document.body.appendChild(a);
   a.click();
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
