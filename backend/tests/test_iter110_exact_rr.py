@@ -72,7 +72,7 @@ def _run_factory(monkeypatch, *, stage2, range_edge=None, regime=None, trend_4h=
 
     def fake(df, i, has_volume, p, rich=False):
         m = real(df, i, has_volume, p, rich)
-        m.update(adx=25, activity=2.0, rsi=50, dist_ema20_atr=0.5, fast_cross="ALCISTA", turn=None, regime=regime,
+        m.update(swing_high=m["price"] + 50 * m["atr"], swing_low=m["price"] - 50 * m["atr"], adx=25, activity=2.0, rsi=50, dist_ema20_atr=0.5, fast_cross="ALCISTA", turn=None, regime=regime,
                  supply={"low": 110.0, "high": 110.5, "touches": 3, "dist_atr": 10}, demand={"low": 89.5, "high": 90.0, "touches": 3, "dist_atr": 10})
         return m
     monkeypatch.setattr(funnel, "metrics", fake)

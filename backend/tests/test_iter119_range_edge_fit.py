@@ -131,7 +131,7 @@ def _run(monkeypatch, *, side, edge, ai_sl_atr, opposite_atr, regime=None):
         near, far = {"low": px - 0.3 * a, "high": px + 0.3 * a, "touches": 3, "dist_atr": 0.0}, None
         edge_px = px + d * opposite_atr * a
         far = {"low": min(edge_px, edge_px + d * a), "high": max(edge_px, edge_px + d * a), "touches": 3, "dist_atr": opposite_atr}
-        m.update(adx=25, activity=2.0, rsi=50, dist_ema20_atr=0.5, fast_cross="ALCISTA" if side == "long" else "BAJISTA", turn=None, regime=regime,
+        m.update(swing_high=m["price"] + 50 * m["atr"], swing_low=m["price"] - 50 * m["atr"], adx=25, activity=2.0, rsi=50, dist_ema20_atr=0.5, fast_cross="ALCISTA" if side == "long" else "BAJISTA", turn=None, regime=regime,
                  supply=far if side == "long" else near, demand=near if side == "long" else far)
         return m
     monkeypatch.setattr(funnel, "metrics", fake)

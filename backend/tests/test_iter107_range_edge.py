@@ -97,6 +97,7 @@ def _patch_metrics(monkeypatch, cfg_by_symbol: dict):
         sym = _PRICE_TO_SYM.get(round(p, 6))
         cfg = cfg_by_symbol.get(sym) if sym else None
         if cfg:
+            m.update(swing_high=m["price"] + 50 * m["atr"], swing_low=m["price"] - 50 * m["atr"])   # swing lock (iter125) has its own tests
             m.update(cfg)
             if rich and "regime" in cfg:
                 m["regime"] = cfg["regime"]

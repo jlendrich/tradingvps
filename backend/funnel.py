@@ -213,8 +213,25 @@ def metrics(df: pd.DataFrame, i: int, has_volume: bool, price: float, rich: bool
             **(_rich(df, i, atr, price, act) if rich else {})}
 
 
+def range_ema_lock(m: dict, edge: str) -> str | None:
+    """A clean trend is not a range: no long from demand with the close below EMA20 and EMA200, no short from supply with the close above both."""
+    close, e20, e200 = m.get("close"), m.get("ema20"), m.get("ema200")
+    if close is None or e20 is None or e200 is None:
+        return None
+    if edge == "EXTREMO_DEMANDA" and close < e20 and close < e200:
+        return f"{edge} bloqueado: el cierre ({close:.6g}) está por debajo de EMA20 y EMA200 (tendencia bajista limpia, no rango)"
+    if edge == "EXTREMO_OFERTA" and close > e20 and close > e200:
+        return f"{edge} bloqueado: el cierre ({close:.6g}) está por encima de EMA20 y EMA200 (tendencia alcista limpia, no rango)"
+    return None
+
+
 def range_edge(m: dict) -> str | None:
-    """'EXTREMO_OFERTA' / 'EXTREMO_DEMANDA' when a sideways pair sits on a tested edge of its range with room to the other side."""
+    """'EXTREMO_OFERTA' / 'EXTREMO_DEMANDA' when a sideways pair sits on a tested edge of its range with room to the other side and is not trending (range_ema_lock)."""
+    edge = _raw_edge(m)
+    return None if edge and range_ema_lock(m, edge) else edge
+
+
+def _raw_edge(m: dict) -> str | None:
     if not (m["adx"] < MIN_ADX or m.get("regime")):
         return None
     sup, dem = m.get("supply"), m.get("demand")
@@ -223,9 +240,10 @@ def range_edge(m: dict) -> str | None:
 
     def edge(zone, other, rsi_ok):
         return zone["dist_atr"] <= RANGE_ZONE_ATR and zone.get("touches", 0) >= RANGE_TOUCHES and rsi_ok and other["dist_atr"] >= RANGE_ROOM_ATR
-    if edge(sup, dem, m["rsi"] >= RANGE_RSI[1]):
+    rsi = m.get("rsi", 50)
+    if edge(sup, dem, rsi >= RANGE_RSI[1]):
         return "EXTREMO_OFERTA"
-    if edge(dem, sup, m["rsi"] <= RANGE_RSI[0]):
+    if edge(dem, sup, rsi <= RANGE_RSI[0]):
         return "EXTREMO_DEMANDA"
     return None
 
@@ -234,7 +252,22 @@ def stage0(m: dict) -> str | None:
     """Deterministic filter: a flat or quiet pair is not worth an AI call, unless it sits on a tested edge of its range. Returns the discard reason."""
     if not m["atr"] > 0:
         return "sin ATR válido"
-    return None if m.get("range_edge") else trend_gate(m)
+    if m.get("range_edge"):
+        return None
+    why, edge = trend_gate(m), _raw_edge(m)
+    lock = edge and range_ema_lock(m, edge)
+    return f"{why} · {lock}" if why and lock else why
+
+
+def swing_block(m: dict, side: str, price: float, tp: float) -> str | None:
+    """Range 1:1: the target may not sit beyond the last opposite swing of the entry timeframe (it would have to break it to pay)."""
+    swing = m.get("swing_high" if side == "long" else "swing_low")
+    d = 1 if side == "long" else -1
+    if swing is None or (swing - price) * d <= 0 or (tp - swing) * d <= 0:
+        return None
+    atr = m["atr"]
+    return (f"el TP 1:1 queda más allá del último swing {'high' if side == 'long' else 'low'} de {m.get('tf') or 'entrada'} ({swing:.6g}, a {(swing - price) * d / atr:.2f} ATR): "
+            f"el objetivo necesita {(tp - price) * d / atr:.2f} ATR y exigiría romperlo")
 
 
 def trend_gate(m: dict) -> str | None:
@@ -773,7 +806,7 @@ async def _deep(engine, settings, cand: dict, m: dict, frame: tuple, s1: dict) -
     tp = price + d * rr * dist   # exact reward:risk from the final stop; the position size still comes from risk_per_trade and that stop
     tp = tp if dg is None else round(tp, dg)
     counter = m.get("bias") not in (None, side)
-    why = rr_block(m, side, price, dist, rr, ranging, RANGE_EDGE_GAP_ATR if edge else RANGE_ROOM_GAP_ATR)
+    why = rr_block(m, side, price, dist, rr, ranging, RANGE_EDGE_GAP_ATR if edge else RANGE_ROOM_GAP_ATR) or (edge and swing_block(m, side, price, tp)) or None
     if why:
         why = f"{res['decision']} · PASS por {why}"
         _note(engine, symbol, 2, "PASS", why, res["confidence"])
