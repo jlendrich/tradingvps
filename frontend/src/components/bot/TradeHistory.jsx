@@ -1,16 +1,18 @@
 import { useEffect, useState } from "react";
-import { Search, StickyNote, Sparkles } from "lucide-react";
+import { Search, StickyNote, Sparkles, Download, Loader2 } from "lucide-react";
+import { toast } from "sonner";
+import { downloadTradeReport } from "./tradeReport";
 import { SideBadge, Empty } from "./Panel";
 import { TH, TD } from "./PositionsTable";
 import TradeDetailDialog from "./TradeDetailDialog";
 import TradeFilters, { EMPTY_FILTERS, applyFilters } from "./TradeFilters";
 import { downloadCsv } from "./tradesCsv";
 import { useIsMobile } from "@/hooks/useIsMobile";
-import { http, fmtPrice, fmtSignedUsd, fmtDateTime, pnlClass, REASON_LABELS, STRATEGY_LABELS, fmtPips, PIPS_HINT, noTp } from "@/lib/api";
+import { http, errMsg, fmtPrice, fmtSignedUsd, fmtDateTime, pnlClass, REASON_LABELS, STRATEGY_LABELS, fmtPips, PIPS_HINT, noTp } from "@/lib/api";
 
 const botLabel = () => {
   const b = http.defaults.baseURL || "";
-  return b.endsWith("/api/fx") ? "hotforex" : b.endsWith("/api/pepper") ? "pepperstone" : "bybit";
+  return b.endsWith("/api/fx") ? "hotforex" : b.endsWith("/api/pepper") ? "pepperstone" : b.endsWith("/api/lab4h") ? "bybit_lab_4h" : b.endsWith("/api/lab") ? "bybit_lab" : "bybit";
 };
 
 const REASON_CLS = {
@@ -20,6 +22,20 @@ const REASON_CLS = {
   BREAKEVEN: "text-sky-300 border-sky-500/30",
   MANUAL: "text-slate-300 border-slate-500/30",
 };
+
+function DownloadBtn({ t }) {
+  const [busy, setBusy] = useState(false);
+  const run = async () => {
+    setBusy(true);
+    try { await downloadTradeReport(t, botLabel()); } catch (e) { toast.error(errMsg(e)); } finally { setBusy(false); }
+  };
+  return (
+    <button data-testid={`trade-download-btn-${t.id}`} onClick={run} disabled={busy} title="Descargar todos los detalles de esta operación (.txt)"
+      className="inline-flex items-center rounded-sm border border-sky-500/30 px-1.5 py-1 text-sky-300 transition-colors hover:bg-sky-500/10 disabled:opacity-50">
+      {busy ? <Loader2 className="h-3 w-3 animate-spin" /> : <Download className="h-3 w-3" strokeWidth={2.2} />}
+    </button>
+  );
+}
 
 const Actions = ({ t, onOpen }) => (
   <span className="inline-flex items-center gap-1.5">
@@ -32,6 +48,7 @@ const Actions = ({ t, onOpen }) => (
       className="inline-flex items-center gap-1 rounded-sm border border-amber-500/30 px-1.5 py-1 font-mono text-[10px] uppercase tracking-wider text-amber-300 transition-colors hover:bg-amber-500/10">
       <Search className="h-3 w-3" strokeWidth={2.2} /> Ver
     </button>
+    <DownloadBtn t={t} />
   </span>
 );
 

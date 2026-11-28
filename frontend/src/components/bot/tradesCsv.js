@@ -7,7 +7,7 @@ const esc = (v) => {
 const num = (v) => (v == null || v === "" ? "" : String(v).replace(".", ","));
 const dt = (iso) => (iso ? new Date(iso).toLocaleString("es-ES", { hour12: false, ...tzOpts() }) : "");
 
-const COLUMNS = [
+export const COLUMNS = [
   ["Apertura", (t) => dt(t.opened_at)], ["Cierre", (t) => dt(t.closed_at)], ["Símbolo", (t) => t.symbol], ["Lado", (t) => (t.side === "long" ? "LONG" : "SHORT")],
   ["Estrategia", (t) => STRATEGY_LABELS[t.strategy] || t.strategy], ["Tipo entrada", (t) => t.entry_type || ""], ["Horizonte", (t) => t.horizon || ""],
   ["Entrada", (t) => num(t.entry_price)], ["Salida", (t) => num(t.exit_price)], ["SL inicial", (t) => num(t.initial_sl)], ["SL final", (t) => num(t.sl)], ["TP", (t) => (t.exit_mode === "cross" ? "" : num(t.tp))], ["ATR", (t) => num(t.atr)],
