@@ -18,6 +18,7 @@ from risk import trade_rules, pnl, partial_qty, FEE_RATE, SLIPPAGE
 from fx import risk as fx_risk
 import maintenance
 import cashflow
+import logging
 import ema27_touch
 from fx.market import SESSIONS
 from lab_live import LabBybitStore, LabBybitConfig, add_live_routes
@@ -25,6 +26,8 @@ from performance import performance
 
 NAME = "Bybit Lab"
 DEFAULT_PAIRS = ["BTCUSDT", "ETHUSDT", "SOLUSDT", "XRPUSDT"]
+
+logger = logging.getLogger(__name__)
 
 
 class LabEngine(TradingEngine):
@@ -183,6 +186,11 @@ class LabEngine(TradingEngine):
             except Exception as e:
                 self.exchange_error = str(e)[:160]
             await self._bybit_health(ex is not None)
+        for sym in set(await self.db.positions.distinct("symbol")) - set(self.ema27):  # after a restart: EMA27 of the last closed candle for the touch exits
+            try:
+                self.ema27[sym] = float(build_df(await self.market.fetch_klines(sym, settings.timeframe, 120, cache_sec=300)).iloc[-2]["ema27"])
+            except Exception as e:
+                logger.warning(f"EMA27 warm-up {sym}: {e}")
         async for doc in self.db.positions.find():
             p = Position.from_mongo(doc)
             if p.live:

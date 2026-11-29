@@ -184,7 +184,7 @@ def test_lab_sessions_block(monkeypatch):
     import lab
     e = lab.LabEngine.__new__(lab.LabEngine)
     assert e.sessions_filter is True and eng.TradingEngine.sessions_filter is False
-    monkeypatch.setattr(eng, "in_sessions", lambda allowed, now=None: False)
+    monkeypatch.setattr(eng, "in_sessions_clock", lambda allowed, now=None: False)
     inserted, logs = [], []
 
     class Sig:

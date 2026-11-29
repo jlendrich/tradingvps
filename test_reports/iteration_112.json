@@ -1,0 +1,46 @@
+{
+  "summary": "Tested the EMA27-touch exits, the Lab SL N×ATR setting, the Lab session chips, the candle-colour entry rule and the Lab /exchange panel, on both backend and frontend. Targeted unit suites: 40/40 passed (E1 said 41, but test_ema27_touch_lab + test_lab_exits + test_lab_live collect 40). New public-URL API suite test_iter129_ema27_touch_api.py: 18/18 passed. It covers lab/lab4h GET/PUT persistence, validation 422 (ema_sl_atr 0.4/10.5, partial pct 0/100, close atr -1/11), session filtering and dedupe, pepper/fx touch fields, meta.session_list with no 'sessions' key, /lab/exchange in paper (connected=false, configured bool, needs auth) and /lab4h/exchange returning 404. Lab backtest through the API: touch-close OFF gives CIERRE_EMA27 18 / CRUCE 5 / SL 4; touch-close ON 0.5 ATR gives TOQUE_EMA27 9 / CRUCE 13 / SL 5 and the candle-close rule goes off as intended. UI: /lab shows the SL input (default 3), 4 session chips all ON, the touch-close and touch-partial cards, and the 'Bybit · subcuenta del laboratorio' panel (MODO PAPER badge, refresh button) above the Bybit connection sections. Saving SL=2.5, London off, touch-close 1.5 and partial 35 % persisted after reload. /lab4h shows SL, sessions and both EMA27 cards, with no exchange panel. /pepperstone and /hotforex show both EMA27 cards, and saving persisted on pepperstone, hotforex and lab4h. All changed settings were set back to their earlier values (lab/lab4h: SL 3, all 4 sessions, touch off 0.5/50; pepper/fx: touch off 0.5/50). Real Bybit data in the panel could not be tested because the preview is geo-blocked.",
+  "backend_issues": {
+    "critical": [
+      {"endpoint": "engine._handle_test_signal (Labs sessions_filter)", "issue": "With the default of all 4 sessions ON, the Labs (crypto, 24/7) now block every new EMA entry from Friday 22:00 UTC to Sunday 22:00 UTC, which is 48 h a week. fx.market.sessions() marks every session closed while the forex market is closed (market_open + weekday<5). I checked this with in_sessions() over a full week: 48.0 of 168 h blocked, and no weekday gaps. This changes the Labs' earlier 24/7 behaviour and goes against the UI hint 'Todas activadas = opera las 24 h'. Fix: skip the filter when all 4 sessions are selected, or use a session check based only on the clock (no forex weekend) for crypto Labs.", "priority": "HIGH"}
+    ],
+    "minor": [
+      {"endpoint": "ema27_touch.apply / engine.ema27 cache", "issue": "EMA27 is cached in memory and only filled in _exit_on_cross at candle close (and in the Lab only while running). After a backend restart, touch close and touch partial do nothing until the next candle closes, which is up to 4 h on lab4h. Fill the cache at startup or in the monitor."},
+      {"endpoint": "backtest.py / fx/backtest.py touch logic", "issue": "The backtest's profit check uses gross PnL at the level ((lvl-entry)*d>0 / (e27-entry)*d>0) and ignores fees, while live uses net PnL (unrealized - fees). It also fills at exactly EMA27/lvl even when the bar opens through it (gap), which is optimistic."},
+      {"endpoint": "lab.py /backtest", "issue": "The Lab backtest does not apply sessions_allowed, so the backtest does not match the live session block."},
+      {"endpoint": "fx/risk.py", "issue": "'import ema27_touch' was added above the module docstring, so the docstring no longer counts as one. Move the import below it."},
+      {"endpoint": "tests (legacy)", "issue": "test_iter80_ema_test (9 failures), test_iter83 test_backtest_ema_test and test_iter89 test_learning_adds_rule fail. They also fail on the pre-feature commit HEAD~1, so this feature did not cause them, but the tests are stale. The conftest LEGACY_FLAT_CANDLES workaround is reasonable: it monkeypatches strategies.candle_colour_ok only inside the listed modules, and the rule itself is covered in test_ema27_touch_lab.py."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "EmaTestSettings (lab, lab4h, hotforex, pepperstone)", "issues": [
+        "'Cierre de vela al otro lado de la EMA 27 · SIEMPRE ACTIVO' still shows when 'Cierre al tocar la EMA27' is ON, but that setting turns the candle-close rule off. Hide the badge or change its text when touch-close is on.",
+        "On Labs the header and warning still say 'solo SL de seguridad 3×ATR', although the SL is now configurable through settings-ema-sl-atr-input.",
+        "The switches for 'Filtro de lateral', 'Entrada confirmada' and 'Cierre parcial 50% + breakeven' wrap below the text, while the other cards keep the switch on the right. This layout inconsistency existed before."
+      ]},
+      {"screen": "TradeDetailDialog", "issues": ["The EMA27 overlay is chosen only for reason CIERRE_EMA27. TOQUE_EMA27 trades fall back to the EMA21 line."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_iter129_ema27_touch_api.py", "/app/backend/tests/manual_iter129_bt_touch.py", "/app/test_reports/pytest/iter129.xml"],
+  "action_items": [
+    "HIGH: Labs session filter blocks crypto entries all weekend even with all 4 sessions ON. When all sessions are selected, skip the filter (or use a crypto session check with no weekend).",
+    "Fill engine.ema27 at startup or during the monitor so touch exits work right after a restart.",
+    "Hide or change the 'SIEMPRE ACTIVO' badge on the candle-close EMA27 card when ema27_touch_close_on is true; update the Lab '3×ATR' text to the configured ema_sl_atr.",
+    "Optional: net-of-fees profit check in the backtest touch logic; apply sessions_allowed in the Lab backtest; move the import in fx/risk.py below the docstring; draw EMA27 for TOQUE_EMA27 in TradeDetailDialog."
+  ],
+  "critical_code_review_comments": [
+    "ema27_touch.decide checks the close rule before the partial rule. Partial fires once when price is beyond EMA27 with net PnL > 0; touch_partial_done is cleared again if the partial fails unexpectedly. This is correct.",
+    "candle_colour_ok is applied in both ema_test and _ema_test_confirmed (the confirmed path checks the entry candle, not the cross candle). This is consistent with the spec.",
+    "The candle-close rule is turned off correctly when touch-close is ON in the engine (Labs), fx/engine_signals (Pepperstone/HotForex) and both backtests.",
+    "The /lab/exchange paper branch works. The live branch calls broker.wallet/positions/client.open_orders in sequence and was not tested (geo-block)."
+  ],
+  "updated_files": ["/app/backend/tests/test_iter129_ema27_touch_api.py", "/app/backend/tests/manual_iter129_bt_touch.py"],
+  "success_rate": {"backend": "100% of the requested API and unit checks (1 HIGH design/logic issue: weekend session block)", "frontend": "100% of the requested UI checks"},
+  "seed_data_creation": "None. Only settings were changed, and all were set back to their earlier values.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run: pytest -n 0 tests/test_iter129_ema27_touch_api.py (it snapshots and restores lab/lab4h/pepper/fx settings). Session chips testids: settings-sessions-allowed-{sydney|tokyo|london|newyork}. Do NOT run test_iter111_lab_live_api.py casually: its teardown clears the lab's Bybit keys."
+}

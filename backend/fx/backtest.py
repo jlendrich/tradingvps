@@ -87,7 +87,7 @@ def simulate(df, signals: dict, risk_pct: float, leverage: int, trailing, initia
             price, reason = bar_exit(pos["side"], pos["sl"], (float("inf") if pos["side"] == "long" else 0.0) if cross_only else pos["tp"], highs[i], lows[i])
             d = 1 if pos["side"] == "long" else -1
             touch = cross_only and i > 0 and price is None and (lows[i] <= e27[i - 1] if d == 1 else highs[i] >= e27[i - 1])  # the EMA27 of the last closed candle, as live
-            if touch and rules["ema27_touch_partial_on"] and not pos.get("touch_partial") and (e27[i - 1] - pos["entry"]) * d > 0:
+            if touch and rules["ema27_touch_partial_on"] and not pos.get("touch_partial") and _pnl(symbol, pos["side"], pos["entry"], e27[i - 1], pos["lots"], tickers) - pos["fee"] > 0:
                 part = risk.partial_lots(pos["lots"], rules["ema27_touch_partial_pct"])
                 if 0 < part < pos["lots"]:
                     pfee = _cost(symbol, part, tickers, costs)
@@ -98,7 +98,7 @@ def simulate(df, signals: dict, risk_pct: float, leverage: int, trailing, initia
             lvl = e27[i - 1] - d * rules["ema27_touch_close_atr"] * pos["atr"] if i > 0 else None
             if price is not None:
                 close(price, reason, i)
-            elif cross_only and rules["ema27_touch_close_on"] and lvl is not None and (lows[i] <= lvl if d == 1 else highs[i] >= lvl) and (lvl - pos["entry"]) * d > 0:
+            elif cross_only and rules["ema27_touch_close_on"] and lvl is not None and (lows[i] <= lvl if d == 1 else highs[i] >= lvl) and _pnl(symbol, pos["side"], pos["entry"], lvl, pos["lots"], tickers) - pos["fee"] > 0:
                 close(lvl, TOUCH_CLOSE_REASON, i)
             elif pos.get("expires_ts") and ts[i] / 1000 >= pos["expires_ts"]:
                 close(closes[i], "TIEMPO", i)

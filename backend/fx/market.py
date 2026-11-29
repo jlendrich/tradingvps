@@ -85,6 +85,14 @@ def in_sessions(allowed, now: datetime = None) -> bool:
     return not allowed or any(s in allowed for s in open_sessions(now))
 
 
+def in_sessions_clock(allowed, now: datetime = None) -> bool:
+    """Crypto (Bybit Labs, 24/7): the session windows by local clock every day, no forex weekend. All four selected = no filter."""
+    if set(allowed or []) >= {s[0] for s in SESSIONS}:
+        return True
+    now = now or datetime.now(timezone.utc)
+    return any(sid in (allowed or []) and o <= now.astimezone(tz).hour < c for sid, _n, tz, o, c in SESSIONS)
+
+
 def session_names(ids) -> str:
     return ", ".join(SESSION_NAMES[s] for s in ids if s in SESSION_NAMES)
 

@@ -1,6 +1,6 @@
-import ema27_touch
 """Position sizing in lots, PnL in USD and trailing logic for forex/metals (paper account in USD, HFM-style spreads, no commission)."""
 import math
+import ema27_touch
 from fx.symbols import SPECS
 
 LOT_STEP, MIN_LOT, MAX_LOT = 0.01, 0.01, 50.0

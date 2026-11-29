@@ -820,3 +820,12 @@
 - `LabEngine`: `apply_live()` → `TradingEngine.apply_config` con su config; `_monitor_once` sincroniza posiciones REAL con el exchange; `_ema_partial_live` ejecuta en Bybit las tres salidas (parcial reduce-only, breakeven/trailing con set_stop; paso mínimo 0,05 % y reintento de parcial ≤1/min); métricas con cashflow (depósitos/retiradas de la subcuenta no cuentan como PnL). Cierre REAL de cruce etiquetado SL/BREAKEVEN/TRAILING como en paper.
 - UI: `LabLiveSettings` (BybitSection + LiveModeSection reutilizados) al final del panel del Lab 1h; banner/subtítulo según modo.
 - Tested: iteration_111 (backend+frontend 100 %) + test_lab_live.py (10) + test_iter111_lab_live_api.py (9). El preview no alcanza Bybit (bloqueo geográfico 403): el camino REAL solo se probó con bróker simulado.
+
+## 2026-11 — Lab REAL panel, Lab SL/sesiones, reglas EMA27 (todas las estrategias de cruce EMA)
+- Lab 1h dashboard: panel "Cuenta REAL del Lab" (GET /api/lab/exchange): estado de conexión, saldo de la subcuenta, órdenes abiertas en Bybit (refresco 15 s).
+- Labs: SL configurable `ema_sl_atr` (N×ATR) en vivo y en backtest; chips de sesiones Sídney/Tokio/Londres/NY (las 4 activas por defecto, horario por reloj sin fin de semana forex, las 4 = sin filtro).
+- Todos los bots con cruce EMA: LONG solo con vela cerrada verde, SHORT solo con vela roja (strategies.candle_colour_ok).
+- Opcional `ema27_touch_close_on` + `ema27_touch_close_atr`: cierra si el precio en vivo pasa la EMA27 en contra + N×ATR y el PnL neto es positivo; desactiva el cierre duro por vela cerrada tras EMA27. Motivo TOQUE_EMA27.
+- Opcional `ema27_touch_partial_on` + `ema27_touch_partial_pct`: parcial N% al tocar la EMA27 en contra con PnL positivo (una vez por posición, respeta lote mínimo).
+- Módulo backend/ema27_touch.py; backtests (backend/backtest.py, fx/backtest.py) simulan ambas reglas. Tests: tests/test_ema27_touch_lab.py; tests/conftest.py desactiva la regla de color solo en suites antiguas con velas doji sintéticas.
+- Pendiente/backlog: filtro de sesiones en el backtest del Lab; E2E real con Bybit (el preview tiene bloqueo geográfico 403).

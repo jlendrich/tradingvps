@@ -25,7 +25,7 @@ from shadow import open_shadow, monitor_shadows
 import followup as fu_mod
 import manual_ops
 import ema27_touch
-from fx.market import in_sessions, session_names
+from fx.market import in_sessions_clock, session_names
 import overextension
 import evolution
 import funding
@@ -796,7 +796,7 @@ class TradingEngine:
         open_syms = [p["symbol"] for p in await self._open_and_pending()]
         block = ("límite de pérdida diaria alcanzado" if acc["daily_paused"] else "ya existe una posición abierta en el par" if symbol in open_syms
                  else "Bybit sin respuesta · sin conexión con el exchange" if self.live and self.bybit["down_since"]
-                 else f"fuera de las sesiones permitidas ({session_names(settings.sessions_allowed) or 'ninguna'})" if self.sessions_filter and not (settings.sessions_allowed and in_sessions(settings.sessions_allowed))
+                 else f"fuera de las sesiones permitidas ({session_names(settings.sessions_allowed) or 'ninguna'})" if self.sessions_filter and not in_sessions_clock(settings.sessions_allowed)
                  else await ai_advisor.balance_block() if self.ai_gate else None)
         if block:
             signal.ai_decision, signal.note = "BLOQUEADA", f"Bloqueada por riesgo: {block}"

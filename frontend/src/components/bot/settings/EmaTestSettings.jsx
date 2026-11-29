@@ -48,14 +48,14 @@ export default function EmaTestSettings({ form, set, meta, main = false, lab = f
           <FlaskConical className="mt-0.5 h-4 w-4 shrink-0 text-fuchsia-300" />
           <span>
             <span className="block font-display text-[13px] font-semibold uppercase tracking-wide text-fuchsia-200">Test Cruce EMA 9/21 <span className="ml-1 rounded-sm bg-fuchsia-500/30 px-1 text-[9px] text-fuchsia-100">EXPERIMENTAL</span></span>
-            <span className="block text-[11px] text-slate-400">EMA9 cruza EMA21 al cierre de la vela ({form.timeframe}) → largo al alza, corto a la baja. Sin TP ni stop normal (solo SL de seguridad 3×ATR): cierra y se invierte en el siguiente cruce contrario.</span>
+            <span className="block text-[11px] text-slate-400">EMA9 cruza EMA21 al cierre de la vela ({form.timeframe}) → largo al alza, corto a la baja. Sin TP ni stop normal (solo SL de seguridad {form.ema_sl_atr ?? 3}×ATR): cierra y se invierte en el siguiente cruce contrario.</span>
           </span>
         </span>
         <Switch data-testid="settings-ema-test-enabled-switch" checked={on} onCheckedChange={(v) => set("ema_test_enabled", v)} className="data-[state=checked]:bg-fuchsia-500" />
       </label>
       <p data-testid="ema-test-warning" className="mt-2 flex items-start gap-1.5 rounded-sm border border-amber-500/40 bg-amber-500/10 px-2 py-1.5 text-[11px] text-amber-200">
         <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-        <span>Riesgo alto: estas operaciones no tienen take profit ni stop normal, solo un SL de seguridad a 3×ATR (ni paper ni REAL), ignoran la IA de aprobación, el embudo{fx ? ", las sesiones permitidas" : ""} y los filtros de mercado, y no cuentan en «Máx. posiciones». El tamaño se calcula con ese SL de 3×ATR y tu riesgo por operación. Rentabilidad no comprobada: úsalo con capital que puedas arriesgar. Son inmunes también a la revisión IA de posiciones abiertas. Al apagar el test, las posiciones abiertas siguen hasta su cruce de cierre.{fx ? " Solo el límite de pérdida diaria y el cierre de fin de semana (si está activo) las cierran antes." : ""}</span>
+        <span>Riesgo alto: estas operaciones no tienen take profit ni stop normal, solo un SL de seguridad a {form.ema_sl_atr ?? 3}×ATR (ni paper ni REAL), ignoran la IA de aprobación, el embudo{fx ? ", las sesiones permitidas" : ""} y los filtros de mercado, y no cuentan en «Máx. posiciones». El tamaño se calcula con ese SL de 3×ATR y tu riesgo por operación. Rentabilidad no comprobada: úsalo con capital que puedas arriesgar. Son inmunes también a la revisión IA de posiciones abiertas. Al apagar el test, las posiciones abiertas siguen hasta su cruce de cierre.{fx ? " Solo el límite de pérdida diaria y el cierre de fin de semana (si está activo) las cierran antes." : ""}</span>
       </p>
       <div className="mt-2">
         <p className="mb-1.5 font-mono text-[10px] uppercase tracking-wider text-slate-500">Pares del test ({syms.length})</p>
@@ -84,7 +84,7 @@ export default function EmaTestSettings({ form, set, meta, main = false, lab = f
         <div className="mt-3 rounded-sm border border-[#1E293B] bg-[#07090E]/60 p-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="min-w-[180px] flex-1">
-              <p className="text-sm text-slate-200">Cierre de vela al otro lado de la EMA 27 <span className="ml-1 rounded-sm bg-fuchsia-500/30 px-1 text-[9px] text-fuchsia-100">SIEMPRE ACTIVO</span></p>
+              <p className="text-sm text-slate-200">Cierre de vela al otro lado de la EMA 27 <span data-testid="ema27-candle-rule-badge" className={`ml-1 rounded-sm px-1 text-[9px] ${form.ema27_touch_close_on ? "bg-slate-700 text-slate-300" : "bg-fuchsia-500/30 text-fuchsia-100"}`}>{form.ema27_touch_close_on ? "DESACTIVADO POR «CIERRE AL TOCAR LA EMA27»" : "SIEMPRE ACTIVO"}</span></p>
               <p data-testid="ema-close-beyond-hint" className="text-[11px] text-slate-500">Con la operación abierta, si una vela cierra por debajo de la EMA 27 (en un largo) o por encima (en un corto), la posición se cierra sin esperar al cruce contrario. Una mecha que cruza la EMA 27 y vuelve no cierra la operación: solo cuenta el precio de cierre. Solo cuentan las velas que cierran después de la entrada.</p>
             </div>
           </div>
@@ -92,7 +92,7 @@ export default function EmaTestSettings({ form, set, meta, main = false, lab = f
       )}
       {!main && (
         <div className="mt-3 rounded-sm border border-[#1E293B] bg-[#07090E]/60 p-2.5">
-          <p className="text-sm text-slate-200">Cierre de vela al otro lado de la EMA 27 <span className="ml-1 rounded-sm bg-fuchsia-500/30 px-1 text-[9px] text-fuchsia-100">SIEMPRE ACTIVO</span></p>
+          <p className="text-sm text-slate-200">Cierre de vela al otro lado de la EMA 27 <span data-testid="ema27-candle-rule-badge" className={`ml-1 rounded-sm px-1 text-[9px] ${form.ema27_touch_close_on ? "bg-slate-700 text-slate-300" : "bg-fuchsia-500/30 text-fuchsia-100"}`}>{form.ema27_touch_close_on ? "DESACTIVADO POR «CIERRE AL TOCAR LA EMA27»" : "SIEMPRE ACTIVO"}</span></p>
           <p data-testid="ema-close-beyond-hint" className="text-[11px] text-slate-500">Con la operación abierta, si una vela cierra por debajo de la EMA 27 (en un largo) o por encima (en un corto), la posición se cierra sin esperar al cruce contrario. Una mecha que cruza la EMA 27 y vuelve no cierra la operación: solo cuenta el precio de cierre.</p>
         </div>
       )}
