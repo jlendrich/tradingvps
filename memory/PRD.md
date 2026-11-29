@@ -847,3 +847,8 @@ Decisión del usuario: contratendencia = 2:1 como tendencia (sustituye al TP cor
 - `pullback_block`: solo exige la temporalidad de estructura (4H en 15m, 1D en 1h) a favor; la intermedia solo bloquea si está en tendencia opuesta con ADX > `PULLBACK_MID_ADX` (28). Resto de candados (EMA50, ≤ 0.5 ATR de EMA20/50, swing 20 velas, giro en contra) intactos.
 - `RR_FREE_ENTRY` 0.50 → 0.30 (microzonas de la temporalidad de entrada); `RR_FREE_4H` sigue en 0.75.
 - Tests: tests/test_iter127_trend_flow.py + iter110/111/114/119 ajustados. Suite 711 passed, 121 skipped (+ 12 de API bloqueados por entorno).
+
+## Implemented (2026-11, iteration 128 · tercera vía: CONTRATENDENCIA 1.3:1 con giro confirmado)
+- funnel.py: `counter_turn(m, side)` (bias de estructura contrario + giro confirmado del lado) → `rr = COUNTER_RR (1.3)` en `_deep` (el rango 1:1 tiene prioridad). `counter_block`: el TP debe quedar antes de EMA50 de estructura e intermedia, EMA200 de intermedia y de entrada, y zona de oferta/demanda de estructura (100 % libre); además microzona de entrada al 30 %. `_htf` expone ema50 / ema200. Prompt y log «R:R 1.3:1 (contratendencia con giro)»; `context.funnel.counter_turn`.
+- risk.py: `COUNTER_RR = 1.3`, `COUNTER_BE_R = 0.85`; `rules_for` → posición con rr_target 1.3: sin parcial, breakeven activo a min(ajuste, 0.85 R). Si la posición tiene reglas propias editadas a mano, mandan esas.
+- Tests: tests/test_iter128_counter_turn.py + tests/test_iter129_counter_turn_extra.py (testing agent, iteration_119.json, sin fallos). Suite 765 passed, 121 skipped (+ 12 de API bloqueados por entorno).

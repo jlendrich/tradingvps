@@ -1,0 +1,35 @@
+{
+  "summary": "Iter129 counter-trend 1.3:1 path tested with additional independent edge-case tests. Full suite: 765 passed, 121 skipped, 2 failed + 10 errors — the 12 non-passes are the known environment-blocked HTTP API tests (test_iter100 TestGuardAPI auth, test_iter115_manual_order_api, test_iter116_levels_and_rules, test_iter117_single_ai_review) that need the live backend. All iter128 tests and the new iter129_counter_turn_extra (23 tests) pass. No production code was modified.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "risk.rules_for", "issue": "When a position has both rr_target == 1.3 AND a per-position `rules` override, the counter-trend adjustments (partial_tp_enabled=False, be_start_r=min(..,0.85), breakeven_enabled=True) are NOT applied — the override dict wins outright. This matches the stated contract ('per-position manual rules override'), but if a user manually re-enables partial on a 1.3 trade the safety guarantee is lost. Consider merging counter adjustments on top of overrides, or at least logging a warning. Documented via test_position_rules_override_bypasses_counter_adjustments."}
+    ]
+  },
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": [
+    "/app/backend/tests/test_iter129_counter_turn_extra.py",
+    "/app/backend/tests/test_iter128_counter_turn.py",
+    "/app/test_reports/pytest/iter129_results.xml"
+  ],
+  "action_items": [
+    "Environment-blocked tests (test_iter100 TestGuardAPI::test_guard_requires_auth, test_iter115_manual_order_api, test_iter116_levels_and_rules, test_iter117_single_ai_review) need the live backend running on localhost:8001 with proper env vars; not actionable from pytest-only environment.",
+    "Consider whether a per-position `rules` override should be allowed to turn partial back on for a 1.3:1 counter-trend trade — currently it can (test documents the behaviour)."
+  ],
+  "critical_code_review_comments": [
+    "funnel._htf now exposes raw ema50 / ema200 keys. _mtf_txt only consumes `dist_ema50_atr`, `rsi`, `adx`, `trend`, demand / supply — no other serialiser/formatter touches the raw EMAs, so engine.analysis payload is safe.",
+    "float equality on rr_target == 1.3 after Mongo round-trip: BSON encodes 1.3 as the same IEEE-754 double as Python's literal 1.3, so risk.rules_for comparisons remain stable (covered in TestMongoRoundTrip).",
+    "funnel.counter_block uses `(tp - lv) * d >= 0` → a barrier exactly on the TP blocks (covered). Correctly ignores barriers behind the price and beyond the TP, and for a long only inspects supply zones (demand zones never block) — symmetric for shorts.",
+    "risk.rules_for uses `min(rules['be_start_r'], COUNTER_BE_R)` so a bot already tighter than 0.85 is preserved. Good.",
+    "Shadow-trade path in _deep: `turned` branch uses `counter_block(...) or rr_block(..., False)`; when turned=True the ranging flag is False, so no shadow is created from this branch (consistent with the spec).",
+    "Maker/limit-entry path: `sig` dict carries rr_target end-to-end (verified by existing test_iter110_monitor_partial::test_maker_queue_preserves_rr_target).",
+    "COUNTER_RR constant is defined in risk.py and re-imported by funnel.py — TestMongoRoundTrip asserts they match 1.3."
+  ],
+  "updated_files": ["/app/backend/tests/test_iter129_counter_turn_extra.py"],
+  "success_rate": {"backend": "100% of in-scope counter-trend tests (54/54 iter128+iter129+iter110-partial related); 98.5% full suite excluding environment-blocked HTTP tests"},
+  "seed_data_creation": "None; only in-memory stub DBs. The transient pytest_tmp MongoDB has been dropped after the run.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "New edge-case tests live at /app/backend/tests/test_iter129_counter_turn_extra.py (23 tests): counter_turn missing-keys/unknown-turn/same-side-bias edge cases; counter_block edge cases (barrier beyond target, wrong-side zone, price inside structure zone, empty mtf, message format); rules_for interaction (trail untouched, be_start_r min, per-position override bypass, None/2.0 passthrough, BSON round-trip); crypto + FX paper monitor tests confirming no partial and BE at +0.85R for 1.3 positions. Run command: `cd /app/backend && MONGO_URL=mongodb://localhost:27017 DB_NAME=pytest_tmp JWT_SECRET=pytest-only INITIAL_PASSWORD=pytest-only python -m pytest tests -q -p no:cacheprovider`. Baseline (without iter129): 742 passed; with iter129: 765 passed. The 2 failed + 10 errored tests are environment-blocked HTTP endpoints that require the live backend on localhost:8001.",
+  "rca of the issue": "Not a bug report — this iteration tests the newly-added counter-trend 1.3:1 target path. Behaviour is correct: counter_turn returns True only when bias is opposite to trade side AND the entry-timeframe turn is confirmed on the trade side; counter_block checks EMA50 of both higher timeframes, EMA200 of confirmation and entry timeframes, and the structure-timeframe supply/demand zone (long → supply, short → demand), demanding 100% free path; _deep assigns rr=1.3 and generates the 'APROBADA · R:R 1.3:1 (contratendencia con giro)' log line; risk.rules_for disables partial and pulls breakeven to min(bot_be, 0.85) for a 1.3 position; the crypto and FX paper monitors never partial-close a 1.3 trade and engage BE at +0.85R. The one documented quirk — a per-position `rules` override bypasses the counter adjustments — matches the explicit spec 'per-position manual rules override'."
+}
