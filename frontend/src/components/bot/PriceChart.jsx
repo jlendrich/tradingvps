@@ -120,8 +120,8 @@ export default function PriceChart({ symbol, defaultTf, kind = "Perpetuo", tfs =
     <Panel testId="price-chart-panel" title={`${symbol} · ${kind}`} icon={CandlestickChart} bodyClass="flex flex-col" delay={120}
       className={fs ? "fixed inset-0 z-[70] rounded-none !bg-[#07090E] !backdrop-blur-0" : focus ? "" : "lg:col-span-6"}
       actions={
-        <div className="flex items-center gap-2">
-          <div className="flex items-center gap-1 rounded-sm border border-[#1E293B] p-0.5">
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <div className="flex flex-wrap items-center gap-1 rounded-sm border border-[#1E293B] p-0.5">
             {tfs.map((t) => (
               <button key={t} data-testid={`chart-tf-${t}`} onClick={() => setTf(t)}
                 className={`rounded-sm px-2 py-0.5 font-mono text-[11px] transition-colors ${t === tf ? "bg-amber-500 text-[#07090E]" : "text-slate-400 hover:text-slate-100"}`}>

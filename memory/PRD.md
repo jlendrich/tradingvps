@@ -811,3 +811,6 @@
 ## Implemented (2026-11 · salidas de Bybit Labs como Pepperstone)
 - Labs (Lab 1h y Lab 4H): eliminado «Cierre parcial 50% + breakeven»; ahora tres salidas independientes como Pepperstone: Cierre parcial N % a +N×ATR (no mueve el stop; se omite si el lote mínimo no permite dividir), Trailing N×ATR (ATR de entrada, desde la entrada, nunca hacia atrás), Breakeven a +N×ATR (entrada + comisiones). Campos `ema_partial_on/pct/at_atr`, `ema_trail_on/atr`, `ema_be_on/atr` en Settings; `LabEngine._manage_paper_position` (posiciones de cruce) usa `fx.risk.ema_exits`; backtest de Labs `ema_exits=True`. Migración `2026-11-29-lab-exits` traslada el ajuste antiguo si estaba encendido. HotForex y Bybit principal sin cambios.
 - Tested: tests/test_lab_exits.py 12/12 + captura de Ajustes de Labs/HotForex.
+
+## Implemented (2026-11 · Labs responsive + vista más grande)
+- Bybit Lab / Lab 4H: Historial y Posiciones con caja de 840 px en md+ (antes 420 → ≥8 filas sin scroll), cabecera de tabla fija en posiciones; en móvil tarjetas sin altura máxima (scroll de página), cabecera de la app no fija en móvil (`Header stickyMobile={false}`), pestañas que se reparten en 2 líneas. Panel y barra del gráfico hacen wrap (sin desbordes hasta 320 px). Tested iteration_110 (9 resoluciones, Lab y Lab 4H + regresión en Bybit/HotForex/Pepperstone).

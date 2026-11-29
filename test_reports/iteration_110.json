@@ -1,0 +1,29 @@
+{
+  "summary": "Frontend-only responsive test of Bybit Lab (/lab) and Lab 4H (/lab4h) at 1920x1080, 1366x768, 1280x720, 1024x768, 768x1024, 414x896, 390x844, 360x740, 320x640 on all 4 operations tabs, plus regression on /bybit, /hotforex, /pepperstone. Checked documentElement.scrollWidth against the viewport width and listed every element that sticks out past the viewport without a clipping parent. First run: overflow at 360 and 320 on both labs, on every tab. The cause was the chart toolbar in the price-chart-panel header (PriceChart.jsx). Its inner actions div was 'flex items-center gap-2' with no wrap, so chart-fullscreen-btn ended at 374px (and chart-screenshot-btn at 342px on 320). Fixed by letting the toolbar wrap. After the fix nothing overflows at any resolution. Desktop and tablet (768px and up): trades-scroll max-height is 840px, and all 9 trades show without inner scroll (box 617px, row 64px, about 12 rows fit in 840). positions-scroll max-height is 840px with a sticky thead (row 61px, about 13 fit). The Lab caps paper positions at max_positions=3 and only 2 opened (BTC/ETH: size below minimum lot), so 8 or more positions could not be shown at once; this was checked by computing row height against 840px instead. Mobile (390): history and positions show as cards, trades-scroll max-height is none (page scroll), the Lab header is position:relative (sticky on md and up), and the tab list wraps to 2 lines with all tabs visible. Regression: /bybit, /hotforex, /pepperstone have no overflow at 1920/768/360/320. /bybit trades-scroll stays at 420px. HotForex/Pepperstone history max-height was not read because tab-history was not found there in this run (default 420px per code).",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "PriceChart header toolbar", "issue": "Horizontal page overflow at 360px and below: the toolbar did not wrap, chart-fullscreen-btn was cut off at 374px. FIXED by tester.", "selector": "[data-testid=chart-fullscreen-btn]", "priority": "MEDIUM (fixed)"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Main dashboards /bybit, /hotforex, /pepperstone on mobile (existing before this change)", "issues": ["The header is still sticky on mobile and about 360-460px tall at 360x740, so it covers half or more of the screen while scrolling. Consider stickyMobile={false} like the Lab."]},
+      {"screen": "TradeFilters (all dashboards, existing before this change)", "issues": ["Desde/Hasta use the browser's native date input (mm/dd/yyyy) instead of the shadcn calendar"]},
+      {"screen": "Chart at 320px (minor, existing before this change)", "issues": ["The OHLC/indicator legend overlay covers a large part of the candle area"]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/lab_positions_helper.py"],
+  "action_items": [
+    "Optional: set stickyMobile={false} on the main dashboards (App.js Bybit, FxDashboard) because the sticky header is very tall on phones",
+    "Optional: replace the native date inputs in TradeFilters with the shadcn Calendar/Popover"
+  ],
+  "critical_code_review_comments": [
+    "PositionsTable: the outer wrapper is overflow-x-auto and the inner positions-scroll is overflow-y-auto. This works (the sticky thead sticks to the inner box), but with maxH='' (main dashboards) the header is not sticky. That is by design."
+  ],
+  "updated_files": ["/app/frontend/src/components/bot/PriceChart.jsx (actions wrapper: 'flex items-center gap-2' -> 'flex flex-wrap items-center justify-end gap-2'; timeframe group: 'flex items-center gap-1 ...' -> 'flex flex-wrap items-center gap-1 ...')", "/app/backend/tests/lab_positions_helper.py (new helper to open/close TEST paper positions on the Lab)"],
+  "success_rate": {"backend": "N/A (skipped)", "frontend": "100% after fix (before fix: Lab and Lab 4H overflowed at 360 and 320)"},
+  "seed_data_creation": "Opened 2 Lab paper positions (SOLUSDT, XRPUSDT) via manual-order and closed both by id. This added 2 closed trades to the Lab history (now 11). Lab positions are back to 0.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Login: set localStorage bot_token from POST /api/auth/login. The Lab is limited to max_positions=3 (ema_only) with 4 symbols; BTC/ETH fail with risk 0.1% (lot too small). Use lab_positions_helper.py open N / close."
+}
