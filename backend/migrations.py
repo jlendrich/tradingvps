@@ -42,6 +42,16 @@ async def _pepper_exits(engine, db):
                                                                     "ema_test_partial_enabled": False}})
 
 
+async def _lab_exits(engine, db):
+    """Bybit Labs: «parcial 50% + breakeven» becomes Pepperstone's three independent exits (an enabled old setting → partial 50 % + breakeven at the same ATR)."""
+    for coll in ("lab_settings", "lab4h_settings"):
+        s = await db[coll].find_one({"_id": "main"}) or {}
+        if s.get("ema_test_partial_enabled"):
+            k = s.get("ema_test_partial_atr", 1.5)
+            await db[coll].update_one({"_id": "main"}, {"$set": {"ema_partial_on": True, "ema_partial_pct": 50.0, "ema_partial_at_atr": k, "ema_be_on": True, "ema_be_atr": k,
+                                                                "ema_test_partial_enabled": False}})
+
+
 async def _pepper_crypto_usdt(engine, db):
     """Pepperstone crypto pairs renamed XXXUSD → XXXUSDT everywhere they are stored (settings, positions, history, signals). Nothing is deleted."""
     from fx.symbols import CRYPTO
@@ -57,7 +67,7 @@ async def _pepper_crypto_usdt(engine, db):
             await db[f"pep_{col}"].update_many({"symbol": old}, {"$set": {"symbol": new}})
 
 
-MIGRATIONS = {"2026-10-20-activo": _activo, "2026-10-22-hfm-alert-180": _hfm_alert_180, "2026-10-27-ema-cross-off": _ema_cross_off, "2026-11-21-pepper-ema-only": _pepper_ema_only, "2026-11-22-pepper-exits": _pepper_exits, "2026-11-22-pepper-crypto-usdt": _pepper_crypto_usdt}
+MIGRATIONS = {"2026-10-20-activo": _activo, "2026-10-22-hfm-alert-180": _hfm_alert_180, "2026-10-27-ema-cross-off": _ema_cross_off, "2026-11-21-pepper-ema-only": _pepper_ema_only, "2026-11-22-pepper-exits": _pepper_exits, "2026-11-22-pepper-crypto-usdt": _pepper_crypto_usdt, "2026-11-29-lab-exits": _lab_exits}
 
 
 async def run(engine, db):

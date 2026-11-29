@@ -2,6 +2,7 @@ from datetime import datetime, timezone
 import numpy as np
 from strategies import evaluate, exit_signal, closed_beyond_exit_ema, EXIT_REASON, CLOSE_EMA_REASON, CROSS_ONLY
 from risk import FEE_RATE, position_size, pnl, check_exit, update_trailing, trade_rules, partial_qty, tp_in_r, EMA_PARTIAL_PCT
+from fx import risk as fx_risk
 
 
 def _iso(ts_ms) -> str:
@@ -34,8 +35,9 @@ def _levels(sig, sl_atr, tp_atr):
 
 
 def simulate(df, signals: dict, risk_pct: float, leverage: int, trailing, initial: float,
-             symbol: str = None, sl_atr: float = None, tp_atr: float = None, start: int = 210, end: int = None, close_exit_ema: bool = False) -> dict:
-    """`trailing` is either a bool (classic rules) or a rules dict from risk.trade_rules (trailing + partial take-profit)."""
+             symbol: str = None, sl_atr: float = None, tp_atr: float = None, start: int = 210, end: int = None, close_exit_ema: bool = False, ema_exits: bool = False) -> dict:
+    """`trailing` is either a bool (classic rules) or a rules dict from risk.trade_rules (trailing + partial take-profit).
+    `ema_exits` (Bybit Labs): EMA-cross trades use the three independent exits of Pepperstone (partial N % at N×ATR, trailing N×ATR, breakeven at N×ATR)."""
     rules = trade_rules(trailing)
     use_trailing, use_partial = rules["trailing_enabled"], rules["partial_tp_enabled"]
     highs, lows, closes, ts = df["high"].values, df["low"].values, df["close"].values, df["ts"].values
@@ -74,6 +76,19 @@ def simulate(df, signals: dict, risk_pct: float, leverage: int, trailing, initia
                 close(closes[i], EXIT_REASON, i)
             elif cross_only and close_exit_ema and closed_beyond_exit_ema(pos["side"], {"close": closes[i], "ema27": e27[i]}):
                 close(closes[i], CLOSE_EMA_REASON, i)
+            elif cross_only and ema_exits:
+                d = 1 if pos["side"] == "long" else -1
+                ex = fx_risk.ema_exits(rules, pos["side"], pos["entry"], pos["atr"], closes[i], pos["sl"], pos["entry"] * (1 + 2 * FEE_RATE * d), pos["partial"])
+                if ex["partial"]:
+                    part = partial_qty(symbol, pos["qty"], rules["ema_partial_pct"]) if symbol else round(pos["qty"] * rules["ema_partial_pct"] / 100, 8)
+                    if 0 < part < pos["qty"]:
+                        fee = closes[i] * part * FEE_RATE
+                        gross = pnl(pos["side"], pos["entry"], closes[i], part)
+                        balance += gross - fee
+                        pos.update(qty=round(pos["qty"] - part, 8), fee=pos["fee"] + fee, partial_gross=pos["partial_gross"] + gross)
+                    pos["partial"] = True
+                if ex["sl"] is not None:
+                    pos.update(sl=ex["sl"], be=True)
             elif cross_only:
                 if rules["ema_test_partial_enabled"] and not pos["partial"] and fav >= rules["ema_test_partial_atr"] * pos["atr"]:
                     d = 1 if pos["side"] == "long" else -1
@@ -163,5 +178,5 @@ def simulate(df, signals: dict, risk_pct: float, leverage: int, trailing, initia
 
 
 def run_backtest(df, strategy: str, risk_pct: float, leverage: int, trailing=True,
-                 initial: float = 10000.0, symbol: str = None, params: dict = None, mode: str = "strict", disabled=(), close_exit_ema: bool = False) -> dict:
-    return simulate(df, scan_signals(df, strategy, params, mode, disabled), risk_pct, leverage, trailing, initial, symbol, close_exit_ema=close_exit_ema)
+                 initial: float = 10000.0, symbol: str = None, params: dict = None, mode: str = "strict", disabled=(), close_exit_ema: bool = False, ema_exits: bool = False) -> dict:
+    return simulate(df, scan_signals(df, strategy, params, mode, disabled), risk_pct, leverage, trailing, initial, symbol, close_exit_ema=close_exit_ema, ema_exits=ema_exits)

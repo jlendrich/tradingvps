@@ -28,7 +28,7 @@ const brandOf = (suffix) => ({
   dataTooltip: () => "Comparte los precios y velas del bot de Bybit. Este bot nunca envía órdenes reales.",
   resetHint: "Se borrarán posiciones, historial, cruces detectados y curva de equidad del laboratorio. Elige abajo el capital ficticio con el que empieza la cuenta.",
 });
-const INTRO = (s) => `Test cruce EMA 9/21 sobre las últimas 1.000 velas reales con los ajustes guardados del laboratorio (entrada confirmada, filtro ADX, parcial + breakeven): ${s.risk_per_trade}% por operación, ${s.leverage}x y comisiones 0.055%.`;
+const INTRO = (s) => `Test cruce EMA 9/21 sobre las últimas 1.000 velas reales con los ajustes guardados del laboratorio (entrada confirmada, filtro ADX, cierre parcial, trailing y breakeven): ${s.risk_per_trade}% por operación, ${s.leverage}x y comisiones 0.055%.`;
 
 export default function LabDashboard({ onLogout, bot = "lab", suffix = "" }) {
   setApiBase(bot);

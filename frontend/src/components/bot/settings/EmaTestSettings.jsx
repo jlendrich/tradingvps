@@ -127,7 +127,7 @@ export default function EmaTestSettings({ form, set, meta, main = false, lab = f
           </div>
         )}
       </div>
-      {main && EXITS.map(([key, title, hint, fields]) => (
+      {(main || lab) && EXITS.map(([key, title, hint, fields]) => (
         <div key={key} data-testid={`ema-exit-${key}`} className="mt-3 rounded-sm border border-[#1E293B] bg-[#07090E]/60 p-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="min-w-[180px] flex-1">
@@ -149,7 +149,7 @@ export default function EmaTestSettings({ form, set, meta, main = false, lab = f
           )}
         </div>
       ))}
-      {!main && <div className="mt-3 rounded-sm border border-[#1E293B] bg-[#07090E]/60 p-2.5">
+      {!main && !lab && <div className="mt-3 rounded-sm border border-[#1E293B] bg-[#07090E]/60 p-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <p className="text-sm text-slate-200">Cierre parcial 50% + breakeven</p>

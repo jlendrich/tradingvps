@@ -14,7 +14,9 @@ from market import TF_SECONDS
 from indicators import build_df, trend_label
 from strategies import ema_test, ema_test_params, EMA_TEST, STRATEGY_INFO
 from backtest import run_backtest
-from risk import trade_rules
+from risk import trade_rules, pnl, partial_qty, FEE_RATE, SLIPPAGE
+from fx import risk as fx_risk
+import maintenance
 from performance import performance
 
 NAME = "Bybit Lab"
@@ -23,6 +25,45 @@ DEFAULT_PAIRS = ["BTCUSDT", "ETHUSDT", "SOLUSDT", "XRPUSDT"]
 
 class LabEngine(TradingEngine):
     overext_filter = False  # the over-extension filter is for Bybit and HotForex only
+
+    async def _manage_paper_position(self, p: Position, price: float, rules: dict):
+        """EMA-cross trades: three independent exits, as in Pepperstone · partial N % at +N×ATR, trailing N×ATR from the entry, breakeven at +N×ATR."""
+        if p.exit_mode != "cross":
+            return await super()._manage_paper_position(p, price, rules)
+        updates = self._excursion(p, price)
+        if (price <= p.sl) if p.side == "long" else (price >= p.sl):
+            reason = "SL" if p.sl == p.initial_sl else "BREAKEVEN" if p.sl == self._ema_be(p) else "TRAILING"
+            await self.log("RISK", f"{p.symbol}: stop del cruce EMA alcanzado ({p.sl:.6g}) · {reason}")
+            await self.db.positions.update_one({"_id": ObjectId(p.id)}, {"$set": updates})
+            await self.close_position(p.id, p.sl, reason)
+            return
+        updates.update(mark_price=price, unrealized_pnl=round(pnl(p.side, p.entry_price, price, p.qty), 4))
+        ex = fx_risk.ema_exits(rules, p.side, p.entry_price, p.atr, price, p.sl, self._ema_be(p), p.partial_done)
+        if ex["partial"]:
+            pct, k = rules["ema_partial_pct"], rules["ema_partial_at_atr"]
+            part = partial_qty(p.symbol, p.qty, pct)
+            updates["partial_done"] = True
+            if part <= 0 or part >= p.qty:
+                await self.log("RISK", f"{p.symbol}: +{k:g}×ATR alcanzado · cierre parcial del {pct:g}% omitido (el lote mínimo no permite dividir la posición)")
+            elif await maintenance.claim_partial(self.db, ObjectId(p.id)):
+                exit_price = price * (1 - SLIPPAGE) if p.side == "long" else price * (1 + SLIPPAGE)
+                fee = exit_price * part * FEE_RATE
+                gross = pnl(p.side, p.entry_price, exit_price, part)
+                await self.db.account.update_one({"_id": "main"}, {"$inc": {"balance": gross - fee}})
+                rest = round(p.qty - part, 8)
+                updates.update(qty=rest, margin=round(p.margin * rest / p.qty, 6), fees=round(p.fees + fee, 6), partial_gross=round(p.partial_gross + gross, 6),
+                               partial_fees=round(p.partial_fees + fee, 6), initial_qty=p.initial_qty or p.qty, unrealized_pnl=round(pnl(p.side, p.entry_price, price, rest), 4))
+                p.qty = rest
+                msg = f"cerrado {pct:g}% ({part:.6g}) @ {exit_price:.6g} a +{k:g}×ATR · PnL {gross - fee:+.2f} USDT · resto {rest:.6g}"
+                await self.log("ORDER", f"PARCIAL {p.side.upper()} {p.symbol} · {msg}")
+                await self.tg(f"🎯 <b>PARCIAL {p.side.upper()} {p.symbol}</b>\n{msg[0].upper() + msg[1:]}", "orders")
+            else:
+                return
+        if ex["sl"] is not None and ex["sl"] != p.sl:
+            updates.update(sl=ex["sl"], breakeven=True)
+            if ex["why"] == "breakeven":
+                await self.log("RISK", f"{p.symbol}: +{rules['ema_be_atr']:g}×ATR alcanzado · stop movido a breakeven ({ex['sl']:.6g})")
+        await self.db.positions.update_one({"_id": ObjectId(p.id)}, {"$set": updates})
 
     def __init__(self, db, main: TradingEngine, key: str = "lab", name: str = NAME, source: "LabEngine" = None, timeframe: str = None, capital: float = None):
         """`source`: another lab whose current settings seed this clone on its first start (with `timeframe` and `capital` overriding)."""
@@ -241,7 +282,7 @@ def build_router(lab: LabEngine, require_auth) -> APIRouter:
         s = await lab.get_settings()
         params = ema_test_params(s)
         df = build_df(await lab.market.fetch_klines(req.symbol, req.timeframe, 1000, cache_sec=60))
-        result = run_backtest(df, EMA_TEST, req.risk_per_trade, req.leverage, trade_rules(s), initial=acc["initial_balance"], symbol=req.symbol, params=params or None, close_exit_ema=True)
+        result = run_backtest(df, EMA_TEST, req.risk_per_trade, req.leverage, trade_rules(s), initial=acc["initial_balance"], symbol=req.symbol, params=params or None, close_exit_ema=True, ema_exits=True)
         result.pop("r_multiples", None)
         return {"symbol": req.symbol, "strategy": EMA_TEST, "timeframe": req.timeframe, "params": params or None, **result}
 

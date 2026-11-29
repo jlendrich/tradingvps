@@ -70,6 +70,13 @@ class Settings(BaseModel):
     atr_tp_mult: float = 4.0
     ema_test_partial_enabled: bool = False
     ema_test_partial_atr: float = 1.5
+    ema_partial_on: bool = False     # Bybit Labs exits (as Pepperstone), each with its own toggle: partial ema_partial_pct % at +ema_partial_at_atr × ATR
+    ema_partial_pct: float = 50.0
+    ema_partial_at_atr: float = 1.5
+    ema_trail_on: bool = False       # trailing stop ema_trail_atr × ATR (entry candle) behind the price, from the entry
+    ema_trail_atr: float = 2.0
+    ema_be_on: bool = False          # stop to breakeven (entry + fees) at +ema_be_atr × ATR
+    ema_be_atr: float = 1.0
     ema_test_confirm_enabled: bool = False
     ema_test_confirm_adx: float = 24.0
     ema_test_confirm_dist_atr: float = 0.5
@@ -228,6 +235,13 @@ class SettingsUpdate(BaseModel):
     atr_tp_mult: Optional[float] = Field(default=None, ge=0.5, le=20)
     ema_test_partial_enabled: Optional[bool] = None
     ema_test_partial_atr: Optional[float] = Field(default=None, ge=0.5, le=3.0)
+    ema_partial_on: Optional[bool] = None
+    ema_partial_pct: Optional[float] = Field(default=None, gt=0, le=100)
+    ema_partial_at_atr: Optional[float] = Field(default=None, gt=0)
+    ema_trail_on: Optional[bool] = None
+    ema_trail_atr: Optional[float] = Field(default=None, gt=0)
+    ema_be_on: Optional[bool] = None
+    ema_be_atr: Optional[float] = Field(default=None, gt=0)
     ema_test_confirm_enabled: Optional[bool] = None
     ema_test_confirm_adx: Optional[float] = Field(default=None, ge=5, le=60)
     ema_test_confirm_dist_atr: Optional[float] = Field(default=None, ge=0.1, le=3.0)

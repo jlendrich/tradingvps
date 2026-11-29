@@ -807,3 +807,7 @@
 ## Implemented (2026-11 · descarga de una operación)
 - Historial (todos los bots: Bybit, Labs, HotForex, Pepperstone): botón «TXT» por operación (`trade-download-btn-{id}`) → `tradeReport.js` usa `GET {prefix}/trades/{id}/detail` y descarga `operacion_{bot}_{SYM}_{side}_{fecha}.txt`: resumen legible (mismas columnas que el CSV), vela de salida, señal (motivos, indicadores, contexto), análisis IA completo y JSON completo. Números sin ruido de decimales, fechas en la zona horaria de la app.
 - Tested: iteration_109 (Bybit, HotForex, Lab, móvil) + descarga verificada tras ajustes.
+
+## Implemented (2026-11 · salidas de Bybit Labs como Pepperstone)
+- Labs (Lab 1h y Lab 4H): eliminado «Cierre parcial 50% + breakeven»; ahora tres salidas independientes como Pepperstone: Cierre parcial N % a +N×ATR (no mueve el stop; se omite si el lote mínimo no permite dividir), Trailing N×ATR (ATR de entrada, desde la entrada, nunca hacia atrás), Breakeven a +N×ATR (entrada + comisiones). Campos `ema_partial_on/pct/at_atr`, `ema_trail_on/atr`, `ema_be_on/atr` en Settings; `LabEngine._manage_paper_position` (posiciones de cruce) usa `fx.risk.ema_exits`; backtest de Labs `ema_exits=True`. Migración `2026-11-29-lab-exits` traslada el ajuste antiguo si estaba encendido. HotForex y Bybit principal sin cambios.
+- Tested: tests/test_lab_exits.py 12/12 + captura de Ajustes de Labs/HotForex.
