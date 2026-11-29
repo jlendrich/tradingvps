@@ -814,3 +814,9 @@
 
 ## Implemented (2026-11 · Labs responsive + vista más grande)
 - Bybit Lab / Lab 4H: Historial y Posiciones con caja de 840 px en md+ (antes 420 → ≥8 filas sin scroll), cabecera de tabla fija en posiciones; en móvil tarjetas sin altura máxima (scroll de página), cabecera de la app no fija en móvil (`Header stickyMobile={false}`), pestañas que se reparten en 2 líneas. Panel y barra del gráfico hacen wrap (sin desbordes hasta 320 px). Tested iteration_110 (9 resoluciones, Lab y Lab 4H + regresión en Bybit/HotForex/Pepperstone).
+
+## Implemented (2026-11 · Bybit Lab 1h con conexión REAL propia)
+- `lab_live.py`: Lab 1h (`live_capable`) guarda su propia conexión Bybit (subcuenta) cifrada en `lab_config` (`LabBybitStore`), con `/api/lab/config`, `/api/lab/bybit/test`, `/api/lab/mode` (mismo contrato que el principal: claves, verificación, bot detenido, sin posiciones, confirmar «REAL»). Lab 4H sigue solo paper (404 en esas rutas). Arranca en PAPER.
+- `LabEngine`: `apply_live()` → `TradingEngine.apply_config` con su config; `_monitor_once` sincroniza posiciones REAL con el exchange; `_ema_partial_live` ejecuta en Bybit las tres salidas (parcial reduce-only, breakeven/trailing con set_stop; paso mínimo 0,05 % y reintento de parcial ≤1/min); métricas con cashflow (depósitos/retiradas de la subcuenta no cuentan como PnL). Cierre REAL de cruce etiquetado SL/BREAKEVEN/TRAILING como en paper.
+- UI: `LabLiveSettings` (BybitSection + LiveModeSection reutilizados) al final del panel del Lab 1h; banner/subtítulo según modo.
+- Tested: iteration_111 (backend+frontend 100 %) + test_lab_live.py (10) + test_iter111_lab_live_api.py (9). El preview no alcanza Bybit (bloqueo geográfico 403): el camino REAL solo se probó con bróker simulado.

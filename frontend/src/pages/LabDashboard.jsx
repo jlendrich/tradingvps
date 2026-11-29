@@ -27,7 +27,7 @@ const brandOf = (suffix) => ({
   liveLabel: (s) => `Modo REAL · Bybit ${s.env}`,
   dataLabel: (s) => (s.provider === "bitget" ? "Datos: Bitget (espejo)" : "Datos: Bybit"),
   dataTooltip: (s) => (s.live_capable ? "Comparte los precios y velas del bot de Bybit. En modo REAL envía las órdenes a su propia subcuenta de Bybit." : "Comparte los precios y velas del bot de Bybit. Este bot nunca envía órdenes reales."),
-  resetHint: "Se borrarán posiciones, historial, cruces detectados y curva de equidad del laboratorio. Elige abajo el capital ficticio con el que empieza la cuenta.",
+  resetHint: "Se borrarán posiciones, historial, cruces detectados y curva de equidad del laboratorio. En paper, elige abajo el capital ficticio con el que empieza la cuenta; en REAL las estadísticas empiezan desde la equidad de la subcuenta.",
 });
 const INTRO = (s) => `Test cruce EMA 9/21 sobre las últimas 1.000 velas reales con los ajustes guardados del laboratorio (entrada confirmada, filtro ADX, cierre parcial, trailing y breakeven): ${s.risk_per_trade}% por operación, ${s.leverage}x y comisiones 0.055%.`;
 
@@ -72,7 +72,7 @@ export default function LabDashboard({ onLogout, bot = "lab", suffix = "" }) {
   const toggleBot = async () => {
     setBusy(true);
     const running = data.status.running;
-    await act(() => http.post(running ? "/bot/stop" : "/bot/start"), running ? "Laboratorio detenido" : "Laboratorio iniciado · paper 24/7");
+    await act(() => http.post(running ? "/bot/stop" : "/bot/start"), running ? "Laboratorio detenido" : `Laboratorio iniciado · ${data.status.mode === "REAL" ? "REAL en Bybit" : "paper"} 24/7`);
     setBusy(false);
   };
   const btSettings = { ...data.settings, symbols: pairs?.length ? pairs : ["BTCUSDT"], strategy: "ema_test" };

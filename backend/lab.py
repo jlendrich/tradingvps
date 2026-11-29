@@ -17,6 +17,7 @@ from backtest import run_backtest
 from risk import trade_rules, pnl, partial_qty, FEE_RATE, SLIPPAGE
 from fx import risk as fx_risk
 import maintenance
+import cashflow
 from lab_live import LabBybitStore, LabBybitConfig, add_live_routes
 from performance import performance
 
@@ -68,7 +69,12 @@ class LabEngine(TradingEngine):
 
     async def _ema_partial_live(self, p: Position, price: float, rules: dict, updates: dict):
         """REAL: the same three exits on Bybit · partial = reduce-only market close, breakeven / trailing = move the position stop."""
+        p.qty = updates.get("qty", p.qty)  # size just read from the exchange
         ex = fx_risk.ema_exits(rules, p.side, p.entry_price, p.atr, price, p.sl, self._ema_be(p), p.partial_done)
+        if ex["partial"] and time.time() - self._partial_fail.get(p.id, 0) < 60:
+            ex["partial"] = False  # a failed REAL partial is retried at most once a minute
+        if ex["sl"] is not None and ex["why"] == "trailing" and abs(ex["sl"] - p.sl) / p.sl <= 0.0005:
+            ex["sl"] = None  # trailing: no Bybit amend for moves under 0.05 % (rate limits)
         if ex["partial"]:
             pct, k = rules["ema_partial_pct"], rules["ema_partial_at_atr"]
             part = partial_qty(p.symbol, p.qty, pct, await self.broker.lot(p.symbol))
@@ -89,6 +95,7 @@ class LabEngine(TradingEngine):
                     await self.tg(f"🎯 <b>PARCIAL REAL {p.side.upper()} {p.symbol}</b>\n{msg[0].upper() + msg[1:]}", "orders")
                 except Exception as e:
                     updates.pop("partial_done")
+                    self._partial_fail[p.id] = time.time()
                     await self.log("ERROR", f"{p.symbol}: cierre parcial REAL fallido · {str(e)[:120]}")
         if ex["sl"] is not None and ex["sl"] != p.sl:
             try:
@@ -108,6 +115,7 @@ class LabEngine(TradingEngine):
         self.live_capable = key == "lab"  # Bybit Lab (1h) can trade REAL with its own sub-account; Lab 4H stays paper
         self.live_store = LabBybitStore(self.db) if self.live_capable else None
         self.cfg = LabBybitConfig()
+        self._partial_fail = {}
 
     async def apply_config(self, cfg):
         """The main app config never drives a lab: the 1h lab has its own Bybit connection (apply_live)."""
@@ -182,19 +190,24 @@ class LabEngine(TradingEngine):
 
     async def _update_account_metrics(self, settings: Settings):
         s = await self.account_summary()
+        if self.live and self.broker and not self.bybit["down_since"] and await cashflow.poll(self, "bybit", force=cashflow.jumped(self._last_equity, s["equity"])):
+            s = await self.account_summary()  # REAL: sub-account deposits / withdrawals are not P&L
+        self._last_equity = s["equity"]
         acc = await self.db.account.find_one({"_id": "main"})
+        nd = float(acc.get("net_deposits") or 0.0)
         upd = {}
         if acc["day"] != time.strftime("%Y-%m-%d", time.gmtime()):
             upd.update(day=time.strftime("%Y-%m-%d", time.gmtime()), day_start_equity=s["equity"], daily_paused=False)
         elif not acc["daily_paused"] and s["daily_pnl_pct"] <= -settings.daily_loss_limit:
             upd["daily_paused"] = True
             await self.log("RISK", f"Límite de pérdida diaria ({settings.daily_loss_limit}%) alcanzado · nuevas entradas pausadas hasta mañana (UTC)")
-        peak = max(acc["peak_equity"], s["equity"])
-        upd.update(peak_equity=peak, max_drawdown=max(acc["max_drawdown"], (peak - s["equity"]) / peak * 100 if peak > 0 else 0))
+        adj = s["equity"] - nd
+        peak = max(acc["peak_equity"], adj)
+        upd.update(peak_equity=peak, max_drawdown=max(acc["max_drawdown"], (peak - adj) / peak * 100 if peak > 0 else 0))
         await self.db.account.update_one({"_id": "main"}, {"$set": upd})
         if time.time() - self._last_snapshot >= 60:
             self._last_snapshot = time.time()
-            await self.db.equity.insert_one({"ts": now_iso(), "equity": s["equity"], "balance": s["balance"], "net_deposits": 0.0})
+            await self.db.equity.insert_one({"ts": now_iso(), "equity": s["equity"], "balance": s["balance"], "net_deposits": nd})
 
     candle_sync, candle_only, candle_delay = True, True, 7  # one scan per closed candle of the lab timeframe, 7 s after the close (entries and exits are candle-close decisions)
     ai_gate, close_beyond_exit_ema = False, True

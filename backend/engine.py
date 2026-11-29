@@ -486,8 +486,8 @@ class TradingEngine:
             fees = ((cr or {}).get("fee") or p.fees) + (p.partial_fees if cr else 0.0)
             net = (cr["pnl"] + p.partial_gross - p.partial_fees) if cr else pnl(p.side, p.entry_price, price, p.qty) + p.partial_gross - p.fees
             reason = "TP" if abs(price - p.tp) <= abs(price - p.sl) else ("TRAILING" if p.breakeven else "SL")
-            if p.exit_mode == "cross":
-                reason = "BREAKEVEN" if p.breakeven else "SL"
+            if p.exit_mode == "cross":  # same labels as paper: initial stop, breakeven stop or trailed stop
+                reason = "SL" if not p.breakeven or p.sl == p.initial_sl else "BREAKEVEN" if abs(p.sl - self._ema_be(p)) <= 1e-9 * p.entry_price else "TRAILING"
             await self.db.positions.delete_one({"_id": ObjectId(p.id)})
             trade = await self._record_trade(p, price, net, fees, reason)
         await self._announce_close(p, trade, reason)

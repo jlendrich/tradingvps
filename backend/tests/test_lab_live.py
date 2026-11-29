@@ -79,7 +79,7 @@ class _Broker:
 def _lab():
     import lab
     e = lab.LabEngine.__new__(lab.LabEngine)
-    e.broker, e.logs = _Broker(), []
+    e.broker, e.logs, e._partial_fail = _Broker(), [], {}
 
     async def log(*a): e.logs.append(a)
     async def tg(*a, **k): pass
@@ -107,3 +107,21 @@ def test_live_all_off_sends_nothing():
     e, upd = _lab(), {}
     asyncio.run(e._ema_partial_live(_pos(), 110.0, trade_rules(Settings()), upd))
     assert e.broker.calls == [] and upd == {}
+
+
+def test_live_trailing_min_step_and_partial_backoff():
+    import time as _t
+    e, upd = _lab(), {}
+    asyncio.run(e._ema_partial_live(_pos(sl=97.0), 101.02, trade_rules(Settings(ema_trail_on=True, ema_trail_atr=2.0)), upd))  # 97.02 vs 97.0 = 0.02 % → no amend
+    assert e.broker.calls == [] and "sl" not in upd
+    e, upd = _lab(), {}
+    p = _pos()
+    e._partial_fail[p.id] = _t.time()
+    asyncio.run(e._ema_partial_live(p, 104.0, trade_rules(Settings(ema_partial_on=True, ema_partial_pct=40, ema_partial_at_atr=1.5)), upd))
+    assert e.broker.calls == [] and "partial_done" not in upd
+
+
+def test_live_partial_uses_exchange_size():
+    e, upd = _lab(), {"qty": 5.0}
+    asyncio.run(e._ema_partial_live(_pos(), 104.0, trade_rules(Settings(ema_partial_on=True, ema_partial_pct=40, ema_partial_at_atr=1.5)), upd))
+    assert ("close", 2.0) in e.broker.calls and abs(upd["qty"] - 3.0) < 1e-9

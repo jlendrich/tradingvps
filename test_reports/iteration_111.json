@@ -1,0 +1,39 @@
+{
+  "summary": "Tested Bybit Lab (1h) getting its own Bybit sub-account connection and a paper/REAL switch, on both backend and frontend. Backend: the 20 unit tests (test_lab_live 8 + test_lab_exits 12, -n 0) pass, and a new public-URL suite test_iter111_lab_live_api.py passes 9/9. It covers: auth required; GET /api/lab/config returns only Bybit fields; save keys gives masked values, 'Sin verificar' and leaves main /api/config unchanged; re-sending a masked key does not overwrite it; invalid env or alert_after returns 422; /bybit/test with saved or typed fake keys returns 424 and nothing is marked verified; /mode lists the 4 checks; live is refused without REAL confirm (400) and without verification (409); paper to paper is a no-op; clear_bybit resets the keys and a later test returns 400. Lab 4H: config, mode and bybit/test return 404 and its status is PAPER with live_capable false. Lab status is PAPER, live_capable true, paper_only false, broker_health null. Frontend: /lab shows the banner about its own sub-account and the subtitle 'paper · puede pasar a REAL'. lab-live-settings contains bybit-section and livemode-section. Saving fake testnet keys shows masked placeholders ••••6789 and the SIN VERIFICAR badge, and the checklist updates. Probar conexión shows an error toast. PASAR A MODO REAL stays disabled. Quitar removes the keys and the badge. /lab4h has no lab-live-settings and its banner says it cannot go REAL. Regression: main /bybit Ajustes del sistema BybitSection and LiveModeSection still call /api/config and /api/mode and are unchanged, including after moving from /lab to /bybit inside the app. The lab was left in PAPER with no keys, env mainnet and alert 180 s. Main config was not touched.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "LabEngine._update_account_metrics (REAL)", "issue": "This override skips cashflow.poll and always writes net_deposits 0 in equity snapshots. In REAL mode, deposits to or withdrawals from the lab sub-account will be counted as P&L, drawdown or daily loss (the daily-loss pause could trigger after a withdrawal). The main engine polls cashflows in REAL."},
+      {"endpoint": "LabEngine._ema_partial_live", "issue": "Trailing calls broker.set_stop whenever ex['sl'] != p.sl, with no minimum step. The main engine requires a change > 0.05 %. On every 5 s monitor tick the trailing stop can trigger a Bybit amend, which risks rate limits and log spam. A failed reduce-only partial also retries every tick with no backoff."},
+      {"endpoint": "engine._close_live_from_exchange (lab cross positions)", "issue": "For exit_mode 'cross' the reason is set to BREAKEVEN if p.breakeven else SL. The lab live path sets breakeven=True for trailing moves too, so a REAL trailing stop is recorded as BREAKEVEN. Paper records TRAILING, so paper and real stats will not match."},
+      {"endpoint": "LabEngine._ema_partial_live", "issue": "Uses p.qty to size the partial even when _sync_live_position just found a different exchange size (updates['qty']=ex['size']). The partial and margin math can then use a stale qty for one tick."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "LabDashboard toggleBot", "issue": "The start toast is hardcoded 'Laboratorio iniciado · paper 24/7', even when the lab is in REAL mode.", "selector": "header start button", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "/lab Reiniciar dialog", "issues": ["resetHint still says 'capital ficticio' in REAL mode (minor copy)."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_iter111_lab_live_api.py", "/app/backend/tests/test_lab_live.py", "/app/backend/tests/test_lab_exits.py", "/app/test_reports/pytest/iter111_lab_live.xml"],
+  "action_items": [
+    "Lab REAL: add cashflow polling (or reuse the parent _update_account_metrics) so sub-account deposits and withdrawals are not counted as P&L or drawdown",
+    "Lab live trailing: add a minimum relative step before set_stop (as the main engine does) and a backoff for failed partial closes",
+    "Record TRAILING (not BREAKEVEN) when a lab REAL cross position is closed by a trailed stop on the exchange",
+    "Make the lab start toast mode-aware (paper / REAL)"
+  ],
+  "critical_code_review_comments": [
+    "lab_live.py works and mirrors the main /config, /bybit/test and /mode contract. It is stored in lab_config through PrefixedDB, so it is isolated from the main config (verified).",
+    "set_mode checks stopped/flat before the REAL confirm, then verification. Clearing or changing keys while live returns 409. Good.",
+    "The preview cannot reach Bybit (403 CloudFront geo-block), so the verified/REAL path could only be covered by the fake-broker unit tests, not end to end."
+  ],
+  "updated_files": ["/app/backend/tests/test_iter111_lab_live_api.py"],
+  "success_rate": {"backend": "100%", "frontend": "100%"},
+  "seed_data_creation": "None. Fake lab keys were saved temporarily, then cleared. Lab restored to paper, no keys, mainnet, alert 180 s.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run test_iter111_lab_live_api.py with -n 0. Its fixture teardown clears the lab keys and resets env to mainnet. Bybit is geo-blocked from the preview (403), so /bybit/test always returns 424 here. Do not switch the lab to REAL."
+}
