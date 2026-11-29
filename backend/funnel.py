@@ -34,6 +34,7 @@ SWING_BARS, RANGE_BARS, RANGE_CROSSES = 20, 15, 3
 RANGE_ZONE_ATR, RANGE_TOUCHES, RANGE_RSI, RANGE_ROOM_ATR = 0.35, 2, (42, 58), 1.3
 TURN_VOLUME, TURN_BARS, TURN_ADX = 2.0, 6, 20   # structural turn: break of the last swing + ADX >= 20 + an impulse candle this strong within the last 6 closed candles
 TURN_SIDE = {"GIRO_ALCISTA_CONFIRMADO": "long", "GIRO_BAJISTA_CONFIRMADO": "short"}
+from risk import COUNTER_RR, COUNTER_BE_R   # noqa: E402  counter-trend trade with a confirmed turn of the entry timeframe: exact 1.3:1, free path up to 100 % of the target
 TREND_RR, RANGE_RR = 2.0, 1.0   # exact reward:risk of every trade: trend / breakout / counter-trend vs range (edge tag or RANGO / CHOPPY regime)
 RR_FREE_4H, RR_FREE_ENTRY, RANGE_ROOM_GAP_ATR = 0.75, 0.30, 0.2   # trend: no structure-timeframe zone before 75 % of the way to the target, no entry-timeframe micro-zone before 30 % · range: target 0.2 ATR short of the opposite edge
 PULLBACK_MID_ADX = 28     # orderly pullback: the confirmation timeframe may be neutral or pulling back, never trending against the side with ADX above this
@@ -372,9 +373,34 @@ def rr_block(m: dict, side: str, price: float, dist: float, rr: float, ranging: 
     for tf, src, pct in ((m.get("tf") or "entrada", m, RR_FREE_ENTRY), ((_tfs(m) or MTF_DEFAULT)[0], (m.get("mtf") or {}).get((_tfs(m) or MTF_DEFAULT)[0]), RR_FREE_4H)):
         free = zone(src)
         if free is not None and free < pct * reward:
-            return (f"falta de recorrido para 2:1: {name} de {tf} a {free / atr:.2f} ATR, antes del {pct:.0%} del recorrido al objetivo "
+            return (f"falta de recorrido para {rr:g}:1: {name} de {tf} a {free / atr:.2f} ATR, antes del {pct:.0%} del recorrido al objetivo "
                     f"({reward / atr:.2f} ATR)")
     return None
+
+
+def counter_turn(m: dict, side: str) -> bool:
+    """Counter-trend trade (against the structure timeframe) backed by a confirmed structural turn of the entry timeframe on its side."""
+    return m.get("bias") not in (None, side) and TURN_SIDE.get(m.get("turn")) == side
+
+
+def counter_block(m: dict, side: str, price: float, tp: float) -> str | None:
+    """Counter-trend 1.3:1: the whole target must sit before every major barrier ahead: EMA50 of both higher timeframes, EMA200 of the confirmation and entry timeframes
+    and the structure-timeframe supply / demand zone."""
+    d, atr = (1 if side == "long" else -1), m["atr"]
+    hi, mid = _tfs(m) or MTF_DEFAULT
+    mtf = m.get("mtf") or {}
+    z = (mtf.get(hi) or {}).get("supply" if side == "long" else "demand")
+    barriers = [(f"EMA50 de {hi.upper()}", (mtf.get(hi) or {}).get("ema50")), (f"EMA50 de {mid.upper()}", (mtf.get(mid) or {}).get("ema50")),
+                (f"EMA200 de {mid.upper()}", (mtf.get(mid) or {}).get("ema200")), (f"EMA200 de {(m.get('tf') or 'entrada').upper()}", m.get("ema200")),
+                (f"{'oferta' if side == 'long' else 'demanda'} de {hi.upper()}", z and (z["low"] if side == "long" else z["high"]))]
+    ahead = sorted(((lv - price) * d, name, lv) for name, lv in barriers if lv is not None and (lv - price) * d > 0 and (tp - lv) * d >= 0)
+    if z and (price - (z["high"] if side == "long" else z["low"])) * d <= 0 <= (price - (z["low"] if side == "long" else z["high"])) * d:
+        ahead.insert(0, (0.0, f"{'oferta' if side == 'long' else 'demanda'} de {hi.upper()}", price))   # already inside the structure zone
+    if not ahead:
+        return None
+    dist, name, lv = ahead[0]
+    return (f"falta de recorrido para {COUNTER_RR:g}:1 de contratendencia: {name} ({lv:.6g}) a {dist / atr:.2f} ATR, antes del objetivo "
+            f"({(tp - price) * d / atr:.2f} ATR) · se exige recorrido libre hasta el 100%")
 
 
 # ---------- stage 1 ----------
@@ -513,18 +539,22 @@ def _candles_txt(df: pd.DataFrame, i: int, n: int, has_volume: bool) -> str:
 
 async def stage2(kind: str, symbol: str, tf: str, cand: dict, m: dict, df, i: int, has_volume: bool, htf: dict, rules: list, ctx: dict, settings, usage_kind: str) -> dict:
     fixed = settings.atr_levels_enabled
+    hi, mid = (t.upper() for t in (_tfs(m) or MTF_DEFAULT))
     lv = ((f"El stop es FIJO: SL a {settings.atr_sl_mult:g}×ATR de la entrada; deja sl en null." if fixed else
            f"Propón `sl` como precio: el stop técnico detrás de la estructura (entre {SL_ATR_BAND[0]:g} y {SL_ATR_BAND[1]:g} ATR de la entrada); el sistema le suma un margen de seguridad.")
           + (f" En esta OPERACIÓN DE RANGO propón un stop ajustado, entre {RANGE_SL_ATR_BAND[0]:g} y {RANGE_SL_ATR_BAND[1]:g} ATR de la entrada (el sistema le suma {RANGE_SL_BUFFER_ATR:g} ATR): un stop más lejano no cabe en el rango." if cand.get("range_edge") and not fixed else "")
-          + f" El Take Profit NO lo fijas tú: el sistema lo calcula exactamente a {TREND_RR:g}× la distancia del stop final en tendencia, ruptura o contratendencia, y a "
-            f"{RANGE_RR:g}× en operaciones de rango (EXTREMO_OFERTA / EXTREMO_DEMANDA o régimen RANGO / CHOPPY); deja tp en null. Juzga la operación con ese objetivo: "
+          + (f" Este candidato es de CONTRATENDENCIA CON GIRO CONFIRMADO ({m['turn']}): el objetivo será corto, exactamente {COUNTER_RR:g}× la distancia del stop final, y debe quedar "
+             f"completamente ANTES de la EMA 50 de {hi} / {mid}, de la EMA 200 de {mid} / {tf} y de la zona de {'oferta' if cand['side'] == 'long' else 'demanda'} de {hi}. "
+             f"Calcula el stop (lo más ajustado que permita la estructura del giro) pensando en ese objetivo {COUNTER_RR:g}:1: si con el stop técnico el {COUNTER_RR:g}:1 no cabe antes de esas barreras, responde PASS."
+             if counter_turn(m, cand["side"]) and not cand.get("range_edge") else "")
+          + f" El Take Profit NO lo fijas tú: el sistema lo calcula exactamente a {TREND_RR:g}× la distancia del stop final en tendencia, ruptura o contratendencia sin giro confirmado, a "
+            f"{COUNTER_RR:g}× en contratendencia con giro de estructura confirmado y a {RANGE_RR:g}× en operaciones de rango (EXTREMO_OFERTA / EXTREMO_DEMANDA o régimen RANGO / CHOPPY); deja tp en null. Juzga la operación con ese objetivo: "
             "da BUY o SELL solo si ves recorrido libre hasta él; esta regla prevalece sobre cualquier otra indicación de objetivos de este mensaje.")
-    hi, mid = (t.upper() for t in (_tfs(m) or MTF_DEFAULT))
     chat = _chat(_relabel(DEEP_SYSTEM, _tfs(m)).format(market=MARKET[kind], tf=tf, levels=lv), usage_kind)
     rule_lines = "\n".join(f"{n}. {r['text']}" + (f" (solo {r['symbol']})" if r.get("symbol") else "") for n, r in enumerate(rules, 1))
     prompt = (
         f"PAR: {symbol} | TF {tf} | hora Nueva York {datetime.now(trade_guard.NY).strftime('%A %H:%M')}\n"
-        f"Candidato del filtro rápido: {cand['side'].upper()} · {cand['reason']}" + (f" · OPERACIÓN DE RANGO ({cand['range_edge']}): rechazo en el borde, TP 1:1 hasta {RANGE_EDGE_GAP_ATR:g} ATR antes de la zona opuesta · no esperes otra vela de giro si la última vela cerrada tocó el borde (<= {RANGE_TOUCH_ATR:g} ATR) y deja mecha de rechazo o desaceleración sin cerrar con cuerpo completo fuera del rango" if cand.get("range_edge") else "") + (f" · CONTRATENDENCIA (contra {hi}): rebote técnico con TP corto" if cand.get("counter_trend") else "") + (f" · RETROCESO ORDENADO a favor de {hi} ({mid} puede estar neutral o en retroceso): EMA9/21 cruzada en contra de forma temporal, exige vela de freno en la EMA20/EMA50" if cand.get("pullback") else "") + "\n"
+        f"Candidato del filtro rápido: {cand['side'].upper()} · {cand['reason']}" + (f" · OPERACIÓN DE RANGO ({cand['range_edge']}): rechazo en el borde, TP 1:1 hasta {RANGE_EDGE_GAP_ATR:g} ATR antes de la zona opuesta · no esperes otra vela de giro si la última vela cerrada tocó el borde (<= {RANGE_TOUCH_ATR:g} ATR) y deja mecha de rechazo o desaceleración sin cerrar con cuerpo completo fuera del rango" if cand.get("range_edge") else "") + (f" · CONTRATENDENCIA (contra {hi}): rebote técnico con TP corto" + (f" · GIRO CONFIRMADO ({m['turn']}): objetivo {COUNTER_RR:g}:1 antes de la EMA50 de {hi}/{mid} y la EMA200 de {mid}/{tf}" if counter_turn(m, cand["side"]) else "") if cand.get("counter_trend") else "") + (f" · RETROCESO ORDENADO a favor de {hi} ({mid} puede estar neutral o en retroceso): EMA9/21 cruzada en contra de forma temporal, exige vela de freno en la EMA20/EMA50" if cand.get("pullback") else "") + "\n"
         f"ESTADO ({tf}): {_row_txt(symbol, {**m, 'mtf': None})}\n"
         + (f"ANÁLISIS MULTITEMPORAL ({hi} = estructura, {mid} = confirmación, {tf} = entrada): {_mtf_txt(m)}\n" if m.get("mtf") else
            f"TEMPORALIDAD SUPERIOR ({htf['tf']}): tendencia {htf['trend']} · RSI {htf['rsi']} · ADX {htf['adx']} · precio a {htf['dist_ema50_atr']:+} ATR de su EMA50\n") +
@@ -574,7 +604,7 @@ def _htf(df: pd.DataFrame, tf: str) -> dict:
     r = df.iloc[closed_index(df, tf)]
     e20, e50, e200, atr = float(r["ema20"]), float(r["ema50"]), float(r["ema200"]), float(r["atr"])
     return {"tf": tf, "trend": "ALCISTA" if e20 > e50 > e200 else "BAJISTA" if e20 < e50 < e200 else "MIXTA", "rsi": round(float(r["rsi"]), 1),
-            "adx": round(float(r["adx"]), 1), "dist_ema50_atr": round((float(r["close"]) - e50) / atr, 2) if atr else 0}
+            "adx": round(float(r["adx"]), 1), "dist_ema50_atr": round((float(r["close"]) - e50) / atr, 2) if atr else 0, "ema50": e50, "ema200": e200}
 
 
 async def _mtf(engine, symbol: str, price: float) -> dict:
@@ -802,7 +832,8 @@ async def _deep(engine, settings, cand: dict, m: dict, frame: tuple, s1: dict) -
     d = 1 if side == "long" else -1
     edge = cand.get("range_edge") if RANGE_SIDE.get(cand.get("range_edge")) == side else None
     ranging = bool(edge or m.get("regime"))
-    rr = RANGE_RR if ranging else TREND_RR
+    turned = not ranging and counter_turn(m, side)   # third target path: counter-trend with a confirmed turn
+    rr = RANGE_RR if ranging else COUNTER_RR if turned else TREND_RR
     dg = engine.funnel_digits(symbol)
     buffer = (RANGE_SL_BUFFER_ATR if edge else SL_BUFFER_ATR) if m.get("rich") else 0.0   # range edge: tighter stop band and buffer so the 1:1 fits inside the range
     sl, source = stop_level(side, price, m["atr"], settings, res["sl"], dg, buffer, RANGE_SL_ATR_BAND if edge else None)
@@ -810,7 +841,8 @@ async def _deep(engine, settings, cand: dict, m: dict, frame: tuple, s1: dict) -
     tp = price + d * rr * dist   # exact reward:risk from the final stop; the position size still comes from risk_per_trade and that stop
     tp = tp if dg is None else round(tp, dg)
     counter = m.get("bias") not in (None, side)
-    why = rr_block(m, side, price, dist, rr, ranging, RANGE_EDGE_GAP_ATR if edge else RANGE_ROOM_GAP_ATR) or (edge and swing_block(m, side, price, tp)) or None
+    why = ((counter_block(m, side, price, tp) or rr_block(m, side, price, dist, rr, False)) if turned else
+           rr_block(m, side, price, dist, rr, ranging, RANGE_EDGE_GAP_ATR if edge else RANGE_ROOM_GAP_ATR) or (edge and swing_block(m, side, price, tp)) or None)
     if why:
         why = f"{res['decision']} · PASS por {why}"
         _note(engine, symbol, 2, "PASS", why, res["confidence"])
@@ -825,7 +857,7 @@ async def _deep(engine, settings, cand: dict, m: dict, frame: tuple, s1: dict) -
         return 0
     sig = {"side": side, "price": price, "sl": sl, "tp": tp, "strategy": STRATEGY, "atr": m["atr"], "score": 2, "key_ts": m["candle_ts"], "rr_target": rr,
            "reasons": [f"Filtro rápido: {cand['reason']}", f"Modelo potente ({res['confidence']}%): {res['reasoning']}"]
-                      + ([f"Contratendencia ({_tfs(m)[0].upper()} {m['mtf'][_tfs(m)[0]]['trend']})"] if counter else []) + [f"Objetivo exacto {rr:g}:1" + (" (rango, sin cierre parcial)" if ranging else "")],
+                      + ([f"Contratendencia ({_tfs(m)[0].upper()} {m['mtf'][_tfs(m)[0]]['trend']})"] if counter else []) + [f"Objetivo exacto {rr:g}:1" + (" (rango, sin cierre parcial)" if ranging else f" (contratendencia con giro, sin cierre parcial, breakeven a +{COUNTER_BE_R:g} R)" if turned else "")],
            "indicators": {k: m[k] for k in ("close", "ema20", "ema50", "ema200", "rsi", "macd_hist", "adx", "atr", "activity")}}
     if source == "atr":
         sig["atr_levels"] = (settings.atr_sl_mult, settings.atr_sl_mult * rr)
@@ -833,7 +865,7 @@ async def _deep(engine, settings, cand: dict, m: dict, frame: tuple, s1: dict) -
                     ai_decision="APROBADA" if approved else "BAJA_CONFIANZA", ai_confidence=res["confidence"], ai_min_confidence=threshold, ai_stage=2,
                     ai_model=res["model"], ai_ms=res["ms"], ai_adjusted_sl=res["sl"], ai_adjusted_tp=None, ai_levels_applied=source == "ia",
                     ai_reasoning=res["reasoning"], key=key,
-                    context={**ctx, "funnel": {"stage1": {"reason": cand["reason"], "model": s1["model"], "ms": s1["ms"]}, "levels": source, "rr_target": rr, "range_trade": ranging, "counter_trend": counter, "range_edge": edge, "trend": m["trend"],
+                    context={**ctx, "funnel": {"stage1": {"reason": cand["reason"], "model": s1["model"], "ms": s1["ms"]}, "levels": source, "rr_target": rr, "range_trade": ranging, "counter_trend": counter, "counter_turn": turned, "range_edge": edge, "trend": m["trend"],
                                                "htf_tf": htf_tf, "mtf": {tf: h["trend"] for tf, h in (m.get("mtf") or {}).items()} or None, "activity_kind": m["activity_kind"], "demand": m["demand"], "supply": m["supply"], "live_candle": m.get("live")}})
     sid = str((await engine.db.signals.insert_one(signal.to_mongo())).inserted_id)
     head = f"{symbol} {res['decision']} · confianza {res['confidence']}% (umbral {threshold}%)"
@@ -843,7 +875,7 @@ async def _deep(engine, settings, cand: dict, m: dict, frame: tuple, s1: dict) -
         engine.signal_keys.add(candle_key)
         await engine.funnel_shadow(sid, symbol, sig, settings, "BAJA_CONFIANZA", state["acc"], res["confidence"])
         return 1
-    await engine.log("AI_EVAL", f"{head} → APROBADA · R:R {rr:g}:1 exacto{' (rango, sin cierre parcial)' if ranging else ''}{' · CONTRATENDENCIA' if counter else ''} · "
+    await engine.log("AI_EVAL", f"{head} → APROBADA · R:R {rr:g}:1 {'(contratendencia con giro)' if turned else 'exacto'}{' (rango, sin cierre parcial)' if ranging else ''}{' · CONTRATENDENCIA' if counter and not turned else ''} · "
                                 f"SL {'fijo por ATR' if source == 'atr' else 'de la IA + margen'} · {res['reasoning'][:200]}{tail}")
     late = getattr(engine, "funnel_late_atr", None)
     if late:   # market entry: never chase a move that already left

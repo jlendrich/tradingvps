@@ -107,9 +107,16 @@ def trade_rules(settings) -> dict:
     return {k: getattr(settings, k, v) for k, v in DEFAULT_RULES.items()}
 
 
+COUNTER_RR, COUNTER_BE_R = 1.3, 0.85   # counter-trend trade with a confirmed turn: short 1.3:1 target, no partial close, breakeven kept on from +0.85 R
+
+
 def rules_for(rules: dict, p) -> dict:
-    """Exit rules of one position: its own overrides (manual order) on top of the bot rules."""
-    return {**rules, **p.rules} if getattr(p, "rules", None) else rules
+    """Exit rules of one position: its own overrides (manual order) on top of the bot rules; a counter-trend 1.3:1 trade has no partial and an early breakeven."""
+    if getattr(p, "rules", None):
+        return {**rules, **p.rules}
+    if getattr(p, "rr_target", None) == COUNTER_RR:
+        return {**rules, "partial_tp_enabled": False, "breakeven_enabled": True, "be_start_r": min(rules["be_start_r"], COUNTER_BE_R)}
+    return rules
 
 
 def move_in_r(side: str, entry: float, initial_sl: float, price: float) -> float:
