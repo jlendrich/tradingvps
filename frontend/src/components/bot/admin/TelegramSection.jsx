@@ -19,7 +19,7 @@ const ALERTS = [
   ["system", "Conexión con el bróker (HFM, Pepperstone / puente MT) caída o restablecida"],
 ];
 
-const BOTS = [["bybit", "Bybit"], ["hfm", "HotForex"], ["pepperstone", "Pepperstone"], ["lab", "Bybit Lab"], ["lab4h", "Bybit Lab 4H"]];
+const BOTS = [["bybit", "Bybit"], ["hfm", "HotForex"], ["pepperstone", "Pepperstone"], ["lab", "Bybit Lab"], ["lab4h", "Bybit Lab 4H"], ["cripto2", "Cripto Bot 2"]];
 const ALL_BOTS = BOTS.map(([k]) => k);
 
 function BotPicker({ id, value, onChange }) {

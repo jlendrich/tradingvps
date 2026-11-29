@@ -12,7 +12,7 @@ import { http, errMsg, fmtPrice, fmtSignedUsd, fmtDateTime, pnlClass, REASON_LAB
 
 const botLabel = () => {
   const b = http.defaults.baseURL || "";
-  return b.endsWith("/api/fx") ? "hotforex" : b.endsWith("/api/pepper") ? "pepperstone" : b.endsWith("/api/lab4h") ? "bybit_lab_4h" : b.endsWith("/api/lab") ? "bybit_lab" : "bybit";
+  return b.endsWith("/api/fx") ? "hotforex" : b.endsWith("/api/pepper") ? "pepperstone" : b.endsWith("/api/lab4h") ? "bybit_lab_4h" : b.endsWith("/api/cripto2") ? "cripto_bot_2" : b.endsWith("/api/lab") ? "bybit_lab" : "bybit";
 };
 
 const REASON_CLS = {

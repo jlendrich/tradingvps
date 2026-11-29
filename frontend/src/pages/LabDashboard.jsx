@@ -21,8 +21,9 @@ import LabLiveSettings from "@/components/bot/LabLiveSettings";
 import LabExchangePanel from "@/components/bot/LabExchangePanel";
 
 const TAB_CLS = "rounded-sm px-3 py-1.5 font-mono text-[11px] uppercase tracking-wider data-[state=active]:bg-fuchsia-500 data-[state=active]:text-[#07090E]";
-const brandOf = (suffix) => ({
-  title: <>Bybit <span className="text-fuchsia-400">Lab{suffix}</span></>,
+const titleOf = (suffix, name) => (name ? <>{name.split(" ")[0]} <span className="text-fuchsia-400">{name.split(" ").slice(1).join(" ")}</span></> : <>Bybit <span className="text-fuchsia-400">Lab{suffix}</span></>);
+const brandOf = (suffix, name) => ({
+  title: titleOf(suffix, name),
   subtitle: (s) => `Investigación de estrategias · ${s.live_capable ? (s.mode === "REAL" ? "REAL · subcuenta propia" : "paper · puede pasar a REAL") : "solo paper"} · test cruce EMA 9/21`,
   icon: FlaskConical,
   liveLabel: (s) => `Modo REAL · Bybit ${s.env}`,
@@ -32,7 +33,7 @@ const brandOf = (suffix) => ({
 });
 const INTRO = (s) => `Test cruce EMA 9/21 sobre las últimas 1.000 velas reales con los ajustes guardados del laboratorio (entrada confirmada, filtro ADX, cierre parcial, trailing y breakeven): ${s.risk_per_trade}% por operación, ${s.leverage}x y comisiones 0.055%.`;
 
-export default function LabDashboard({ onLogout, bot = "lab", suffix = "" }) {
+export default function LabDashboard({ onLogout, bot = "lab", suffix = "", name = "" }) {
   setApiBase(bot);
   const nav = useNavigate();
   const [meta, setMeta] = useState(null);
@@ -41,9 +42,9 @@ export default function LabDashboard({ onLogout, bot = "lab", suffix = "" }) {
   const { data, refresh } = usePolling(() => http.get("/dashboard").then((r) => r.data), 3000);
 
   useEffect(() => {
-    document.title = `Bybit Lab${suffix} · Investigación`;
+    document.title = name ? `${name} · Bybit` : `Bybit Lab${suffix} · Investigación`;
     http.get("/meta").then((r) => setMeta(r.data)).catch(() => toast.error("No se pudo cargar la configuración"));
-  }, [suffix]);
+  }, [suffix, name]);
 
   const pairs = data?.settings.ema_test_symbols;
   useEffect(() => {
@@ -80,7 +81,7 @@ export default function LabDashboard({ onLogout, bot = "lab", suffix = "" }) {
 
   return (
     <div data-testid="lab-dashboard" className="app-bg grain min-h-screen">
-      <Header status={data.status} busy={busy} onToggle={toggleBot} view="panel" onLogout={onLogout} onSwitchBot={() => nav("/")} bot={bot} brand={brandOf(suffix)} hideChat stickyMobile={false}
+      <Header status={data.status} busy={busy} onToggle={toggleBot} view="panel" onLogout={onLogout} onSwitchBot={() => nav("/")} bot={bot} brand={brandOf(suffix, name)} hideChat stickyMobile={false}
         onScan={() => act(() => http.post("/bot/scan"), "Escaneo solicitado")}
         resetCapital={data.account.initial_balance}
         onReset={(capital) => act(() => http.post("/account/reset", { initial_balance: capital }), `Cuenta del laboratorio reiniciada con $${capital} USDT`)} />

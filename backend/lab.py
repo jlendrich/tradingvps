@@ -28,6 +28,7 @@ NAME = "Bybit Lab"
 DEFAULT_PAIRS = ["BTCUSDT", "ETHUSDT", "SOLUSDT", "XRPUSDT"]
 
 logger = logging.getLogger(__name__)
+LIVE_LABS = ("lab", "cripto2")
 
 
 class LabEngine(TradingEngine):
@@ -121,7 +122,7 @@ class LabEngine(TradingEngine):
         self.bot_key, self.name, self.tg_prefix = key, name, f"🧪 <b>{name}</b>\n"
         self.source, self.seed_timeframe, self.seed_capital = source, timeframe, capital
         self.market = main.market  # shared tickers and candle cache: no extra requests for prices
-        self.live_capable = key == "lab"  # Bybit Lab (1h) can trade REAL with its own sub-account; Lab 4H stays paper
+        self.live_capable = key in LIVE_LABS  # Bybit Lab (1h) and Cripto Bot 2 trade REAL with their own sub-account; Lab 4H stays paper
         self.live_store = LabBybitStore(self.db) if self.live_capable else None
         self.cfg = LabBybitConfig()
         self._partial_fail = {}

@@ -32,7 +32,7 @@ TOOLS = [
     _t("get_learned_rules", "TODAS las reglas aprendidas de un bot, sin recortar: texto completo, activa/apagada, automática o manual, ámbito (par, lado, estrategia), fecha, operación y veredicto de origen, "
        "señales bloqueadas y su resultado, ganadoras que habría bloqueado, nota de la IA, y la actividad reciente del aprendizaje (nuevas, reescritas, apagadas, eliminadas, fusiones). "
        "Cada bot tiene su propio banco de reglas. Úsala siempre que pregunten por reglas aprendidas.",
-       {"bot": {"type": "string", "enum": ["crypto", "fx", "pepper", "lab", "lab4h"], "description": "'crypto' (Bybit), 'fx' (HotForex), 'pepper' (Pepperstone), 'lab' (Bybit Lab) o 'lab4h' (Bybit Lab 4H)"},
+       {"bot": {"type": "string", "enum": ["crypto", "fx", "pepper", "lab", "lab4h", "cripto2"], "description": "'crypto' (Bybit), 'fx' (HotForex), 'pepper' (Pepperstone), 'lab' (Bybit Lab), 'lab4h' (Bybit Lab 4H) o 'cripto2' (Cripto Bot 2)"},
         "only_active": {"type": "boolean", "description": "true = solo las activas; por defecto todas"},
         "search": {"type": "string", "description": "texto a buscar en la regla o el par (opcional)"}}, ["bot"]),
     _t("get_trades", "Últimas operaciones cerradas del bot (historial).", {"bot": BOT_PARAM, "limit": {"type": "integer", "description": "1-50, por defecto 20"}}, ["bot"]),

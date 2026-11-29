@@ -40,6 +40,13 @@ const BOTS = [
     desc: "Segundo laboratorio independiente: mismo Test cruce EMA 9/21 que Bybit Lab pero en 4H por defecto, con su propia cuenta paper, historial y ajustes.",
     tags: ["Test cruce EMA 9/21", "4H por defecto", "Solo paper"],
   },
+  {
+    key: "cripto2", path: "/cripto2", icon: FlaskConical, accent: "fuchsia",
+    title: <>Cripto <span className="text-fuchsia-400">Bot 2</span></>,
+    subtitle: "Clon completo de Bybit Lab (1h) · paper o REAL con su propia subcuenta",
+    desc: "Bot independiente con la misma estrategia y ajustes iniciales que Bybit Lab 1h: cuenta paper, historial, ajustes y conexión Bybit propios, con selector para operar en REAL.",
+    tags: ["Test cruce EMA 9/21", "Ajustes de Bybit Lab", "Paper o REAL"],
+  },
 ];
 const ACCENT = {
   fuchsia: { ring: "hover:border-fuchsia-500/60 hover:shadow-[0_0_0_1px_rgba(217,70,239,0.35),0_30px_80px_-30px_rgba(217,70,239,0.35)]", mark: "bg-fuchsia-500 text-[#07090E]", btn: "bg-fuchsia-500 text-[#07090E] hover:bg-fuchsia-400", tag: "border-fuchsia-500/30 text-fuchsia-300" },
@@ -93,9 +100,9 @@ export default function BotSelector({ onLogout }) {
     setApiBase("");
     document.title = "AI Trading · Selecciona un bot";
     const load = async () => {
-      const [c, f, p, l, l4] = await Promise.allSettled([api.get("/overview"), api.get("/fx/overview"), api.get("/pepper/overview"), api.get("/lab/overview"), api.get("/lab4h/overview")]);
+      const [c, f, p, l, l4, c2] = await Promise.allSettled([api.get("/overview"), api.get("/fx/overview"), api.get("/pepper/overview"), api.get("/lab/overview"), api.get("/lab4h/overview"), api.get("/cripto2/overview")]);
       const v = (r) => (r.status === "fulfilled" ? r.value.data : { error: true });
-      setStatus({ crypto: v(c), fx: v(f), pepper: v(p), lab: v(l), lab4h: v(l4) });
+      setStatus({ crypto: v(c), fx: v(f), pepper: v(p), lab: v(l), lab4h: v(l4), cripto2: v(c2) });
     };
     load();
     const t = setInterval(load, 30000);  // keeps the terminal status and last heartbeat fresh

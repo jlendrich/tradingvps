@@ -27,12 +27,12 @@ const withAuth = (client) => {
 
 // One shared client: the active bot (crypto → /api, HotForex → /api/fx, Pepperstone → /api/pepper) switches the base URL so every panel is reusable.
 export const http = withAuth(axios.create({ baseURL: API, timeout: 90000 }));
-export const BOT_API = { fx: "/api/fx", pepper: "/api/pepper", lab: "/api/lab", lab4h: "/api/lab4h" };
+export const BOT_API = { fx: "/api/fx", pepper: "/api/pepper", lab: "/api/lab", lab4h: "/api/lab4h", cripto2: "/api/cripto2" };
 export const EMA_MAIN_NAME = "Cruce EMA 9 y 21 Personalizado";
 let NO_TP = false;
 export const noTp = () => NO_TP;  // Pepperstone and the Bybit Labs: no take profit (exit on the EMA rules), so nothing TP-related is shown
 export const setApiBase = (bot) => {
-  NO_TP = ["pepper", "lab", "lab4h"].includes(bot);
+  NO_TP = ["pepper", "lab", "lab4h", "cripto2"].includes(bot);
   http.defaults.baseURL = BOT_API[bot] ? `${BACKEND}${BOT_API[bot]}` : API;
   DISPLAY_TZ = null;
   MONEY = "$";

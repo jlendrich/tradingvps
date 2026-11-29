@@ -829,3 +829,7 @@
 - Opcional `ema27_touch_partial_on` + `ema27_touch_partial_pct`: parcial N% al tocar la EMA27 en contra con PnL positivo (una vez por posición, respeta lote mínimo).
 - Módulo backend/ema27_touch.py; backtests (backend/backtest.py, fx/backtest.py) simulan ambas reglas. Tests: tests/test_ema27_touch_lab.py; tests/conftest.py desactiva la regla de color solo en suites antiguas con velas doji sintéticas.
 - Pendiente/backlog: filtro de sesiones en el backtest del Lab; E2E real con Bybit (el preview tiene bloqueo geográfico 403).
+
+## 2026-11 — Cripto Bot 2
+- Nuevo bot `cripto2` («Cripto Bot 2»): LabEngine clon de Bybit Lab 1h (lab.LIVE_LABS), colecciones propias `cripto2_*`, conexión Bybit/subcuenta propia y selector paper⇄REAL, ajustes iniciales copiados de Bybit Lab en el primer arranque.
+- Rutas /api/cripto2/*, página /cripto2 (LabDashboard name="Cripto Bot 2"), tarjeta en el selector, Telegram (bot "cripto2"), chat IA, nombre de descarga del historial.

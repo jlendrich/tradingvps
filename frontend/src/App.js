@@ -212,6 +212,7 @@ export default function App() {
           <Route path="/hotforex" element={<FxDashboard onLogout={logout} bot="fx" />} />
           <Route path="/lab" element={<LabDashboard onLogout={logout} />} />
           <Route path="/lab4h" element={<LabDashboard key="lab4h" onLogout={logout} bot="lab4h" suffix=" 4H" />} />
+          <Route path="/cripto2" element={<LabDashboard key="cripto2" onLogout={logout} bot="cripto2" name="Cripto Bot 2" />} />
           <Route path="/pepperstone" element={<FxDashboard onLogout={logout} bot="pepper" />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
