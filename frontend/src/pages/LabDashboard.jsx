@@ -17,15 +17,16 @@ import AiSignals from "@/components/bot/AiSignals";
 import SettingsPanel from "@/components/bot/SettingsPanel";
 import Terminal from "@/components/bot/Terminal";
 import { Panel } from "@/components/bot/Panel";
+import LabLiveSettings from "@/components/bot/LabLiveSettings";
 
 const TAB_CLS = "rounded-sm px-3 py-1.5 font-mono text-[11px] uppercase tracking-wider data-[state=active]:bg-fuchsia-500 data-[state=active]:text-[#07090E]";
 const brandOf = (suffix) => ({
   title: <>Bybit <span className="text-fuchsia-400">Lab{suffix}</span></>,
-  subtitle: () => "Investigación de estrategias · solo paper · test cruce EMA 9/21",
+  subtitle: (s) => `Investigación de estrategias · ${s.live_capable ? (s.mode === "REAL" ? "REAL · subcuenta propia" : "paper · puede pasar a REAL") : "solo paper"} · test cruce EMA 9/21`,
   icon: FlaskConical,
-  liveLabel: () => "Paper",
+  liveLabel: (s) => `Modo REAL · Bybit ${s.env}`,
   dataLabel: (s) => (s.provider === "bitget" ? "Datos: Bitget (espejo)" : "Datos: Bybit"),
-  dataTooltip: () => "Comparte los precios y velas del bot de Bybit. Este bot nunca envía órdenes reales.",
+  dataTooltip: (s) => (s.live_capable ? "Comparte los precios y velas del bot de Bybit. En modo REAL envía las órdenes a su propia subcuenta de Bybit." : "Comparte los precios y velas del bot de Bybit. Este bot nunca envía órdenes reales."),
   resetHint: "Se borrarán posiciones, historial, cruces detectados y curva de equidad del laboratorio. Elige abajo el capital ficticio con el que empieza la cuenta.",
 });
 const INTRO = (s) => `Test cruce EMA 9/21 sobre las últimas 1.000 velas reales con los ajustes guardados del laboratorio (entrada confirmada, filtro ADX, cierre parcial, trailing y breakeven): ${s.risk_per_trade}% por operación, ${s.leverage}x y comisiones 0.055%.`;
@@ -84,7 +85,9 @@ export default function LabDashboard({ onLogout, bot = "lab", suffix = "" }) {
         onReset={(capital) => act(() => http.post("/account/reset", { initial_balance: capital }), `Cuenta del laboratorio reiniciada con $${capital} USDT`)} />
       <main className="mx-auto max-w-[1920px] space-y-4 p-4 md:p-6">
         <div data-testid="lab-banner" className="rounded-md border border-fuchsia-500/30 bg-fuchsia-500/[0.07] px-4 py-2 text-[12px] text-fuchsia-100">
-          Clon de Bybit solo para investigar: opera únicamente el <b>Test cruce EMA 9/21</b> en paper, con su propia cuenta, historial y ajustes. No usa IA, noticias ni reglas aprendidas y no puede pasar a modo REAL.
+          {data.status.live_capable
+            ? <>Clon de Bybit para investigar: opera únicamente el <b>Test cruce EMA 9/21</b>, con su propia cuenta, historial y ajustes. No usa IA, noticias ni reglas aprendidas. Puede pasar a modo REAL con su <b>propia subcuenta de Bybit</b> (abajo, «Bybit · cuenta real»).{data.status.mode === "REAL" && <b className="text-rose-300"> Ahora mismo opera con dinero real.</b>}</>
+            : <>Clon de Bybit solo para investigar: opera únicamente el <b>Test cruce EMA 9/21</b> en paper, con su propia cuenta, historial y ajustes. No usa IA, noticias ni reglas aprendidas y no puede pasar a modo REAL.</>}
         </div>
         <KpiStrip account={data.account} />
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
@@ -121,7 +124,8 @@ export default function LabDashboard({ onLogout, bot = "lab", suffix = "" }) {
             onSave={(body) => act(() => http.put("/settings", body), "Ajustes del laboratorio guardados")} />
           <Terminal logs={data.logs} onClear={() => act(() => http.delete("/logs"))} />
         </div>
-        <p className="pb-4 pt-2 font-mono text-[10px] uppercase tracking-wider text-slate-600">Simulación con precios reales · No es asesoría financiera</p>
+        {data.status.live_capable && <LabLiveSettings refresh={refresh} />}
+        <p className="pb-4 pt-2 font-mono text-[10px] uppercase tracking-wider text-slate-600">{data.status.mode === "REAL" ? "Operando con dinero real" : "Simulación con precios reales"} · No es asesoría financiera</p>
       </main>
     </div>
   );

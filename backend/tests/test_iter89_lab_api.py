@@ -35,7 +35,7 @@ def test_lab_dashboard(h):
     assert r.status_code == 200, r.text
     d = r.json()
     assert d["status"]["mode"] == "PAPER"
-    assert d["status"].get("paper_only") is True
+    assert d["status"].get("paper_only") is False and d["status"].get("live_capable") is True  # Lab 1h can go REAL with its own sub-account (stays PAPER by default)
     assert isinstance(d.get("watchlist"), list) and len(d["watchlist"]) >= 1
 
 

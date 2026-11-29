@@ -17,6 +17,7 @@ from backtest import run_backtest
 from risk import trade_rules, pnl, partial_qty, FEE_RATE, SLIPPAGE
 from fx import risk as fx_risk
 import maintenance
+from lab_live import LabBybitStore, LabBybitConfig, add_live_routes
 from performance import performance
 
 NAME = "Bybit Lab"
@@ -65,17 +66,59 @@ class LabEngine(TradingEngine):
                 await self.log("RISK", f"{p.symbol}: +{rules['ema_be_atr']:g}×ATR alcanzado · stop movido a breakeven ({ex['sl']:.6g})")
         await self.db.positions.update_one({"_id": ObjectId(p.id)}, {"$set": updates})
 
+    async def _ema_partial_live(self, p: Position, price: float, rules: dict, updates: dict):
+        """REAL: the same three exits on Bybit · partial = reduce-only market close, breakeven / trailing = move the position stop."""
+        ex = fx_risk.ema_exits(rules, p.side, p.entry_price, p.atr, price, p.sl, self._ema_be(p), p.partial_done)
+        if ex["partial"]:
+            pct, k = rules["ema_partial_pct"], rules["ema_partial_at_atr"]
+            part = partial_qty(p.symbol, p.qty, pct, await self.broker.lot(p.symbol))
+            updates["partial_done"] = True
+            if part <= 0 or part >= p.qty:
+                await self.log("RISK", f"{p.symbol}: +{k:g}×ATR alcanzado · cierre parcial del {pct:g}% omitido (el lote mínimo no permite dividir la posición)")
+            else:
+                try:
+                    r = await self.broker.close(p.symbol, p.side, part)
+                    exit_price = r["exit"] or price
+                    gross = pnl(p.side, p.entry_price, exit_price, part)
+                    rest = round(p.qty - part, 8)
+                    updates.update(qty=rest, margin=round(p.margin * rest / p.qty, 6), fees=round(p.fees + r["fee"], 6), partial_gross=round(p.partial_gross + gross, 6),
+                                   partial_fees=round(p.partial_fees + r["fee"], 6), initial_qty=p.initial_qty or p.qty)
+                    p.qty = rest
+                    msg = f"cerrado {pct:g}% ({part:.6g}) @ {exit_price:.6g} a +{k:g}×ATR · PnL {gross - r['fee']:+.2f} USDT · resto {rest:.6g}"
+                    await self.log("ORDER", f"PARCIAL REAL {p.side.upper()} {p.symbol} · {msg}")
+                    await self.tg(f"🎯 <b>PARCIAL REAL {p.side.upper()} {p.symbol}</b>\n{msg[0].upper() + msg[1:]}", "orders")
+                except Exception as e:
+                    updates.pop("partial_done")
+                    await self.log("ERROR", f"{p.symbol}: cierre parcial REAL fallido · {str(e)[:120]}")
+        if ex["sl"] is not None and ex["sl"] != p.sl:
+            try:
+                await self.broker.set_stop(p.symbol, ex["sl"])
+                updates.update(sl=ex["sl"], breakeven=True)
+                if ex["why"] == "breakeven":
+                    await self.log("RISK", f"{p.symbol}: +{rules['ema_be_atr']:g}×ATR alcanzado · stop REAL movido a breakeven ({ex['sl']:.6g})")
+            except Exception as e:
+                await self.log("ERROR", f"{p.symbol}: no se pudo mover el stop ({ex['why']}) en Bybit · {str(e)[:120]}")
+
     def __init__(self, db, main: TradingEngine, key: str = "lab", name: str = NAME, source: "LabEngine" = None, timeframe: str = None, capital: float = None):
         """`source`: another lab whose current settings seed this clone on its first start (with `timeframe` and `capital` overriding)."""
         super().__init__(PrefixedDB(db, f"{key}_"))
         self.bot_key, self.name, self.tg_prefix = key, name, f"🧪 <b>{name}</b>\n"
         self.source, self.seed_timeframe, self.seed_capital = source, timeframe, capital
         self.market = main.market  # shared tickers and candle cache: no extra requests for prices
+        self.live_capable = key == "lab"  # Bybit Lab (1h) can trade REAL with its own sub-account; Lab 4H stays paper
+        self.live_store = LabBybitStore(self.db) if self.live_capable else None
+        self.cfg = LabBybitConfig()
 
     async def apply_config(self, cfg):
-        self.cfg = cfg  # always paper: no broker, no REAL mode
+        """The main app config never drives a lab: the 1h lab has its own Bybit connection (apply_live)."""
+
+    async def apply_live(self):
+        await TradingEngine.apply_config(self, self.live_store.cfg)
 
     async def init(self):
+        if self.live_capable:
+            await self.live_store.load()
+            await self.apply_live()
         if not await self.db.settings.find_one({"_id": "main"}):
             seed = (await self.source.get_settings()).model_dump() if self.source else Settings(ema_test_enabled=True, ema_test_symbols=DEFAULT_PAIRS, symbols=DEFAULT_PAIRS).model_dump()
             seed.update(bot_running=False, **({"timeframe": self.seed_timeframe} if self.seed_timeframe else {}))
@@ -86,7 +129,7 @@ class LabEngine(TradingEngine):
         async for s in self.db.signals.find({}, {"key": 1}).sort("_id", -1).limit(500):
             if s.get("key"):
                 self.signal_keys.add(s["key"])
-        await self.log("INFO", f"{self.name} iniciado · solo paper · test cruce EMA · bot {'ACTIVO' if self.running else 'DETENIDO'}")
+        await self.log("INFO", f"{self.name} iniciado · {'REAL · Bybit ' + self.env if self.live else 'paper'} · test cruce EMA · bot {'ACTIVO' if self.running else 'DETENIDO'}")
         self.tasks = [asyncio.create_task(self._monitor_loop()), asyncio.create_task(self._scan_loop())]
 
     async def shutdown(self):
@@ -106,7 +149,7 @@ class LabEngine(TradingEngine):
         self.running = False
         await self.db.settings.update_one({"_id": "main"}, {"$set": {"bot_running": False}})
         await self.log("INFO", "Bot DETENIDO · las posiciones abiertas siguen protegidas por su SL de seguridad")
-        await self.tg("⏹ <b>Bot DETENIDO</b> · paper", "orders")
+        await self.tg(f"⏹ <b>Bot DETENIDO</b> · {'REAL' if self.live else 'paper'}", "orders")
 
     def _after_close(self, trade: Trade):
         pass  # research bot: no AI analysis, no learned rules
@@ -118,8 +161,20 @@ class LabEngine(TradingEngine):
         tickers = self.market.tickers  # refreshed every 5 s by the main Bybit engine
         settings = await self.get_settings()
         rules = trade_rules(settings)
+        ex = None
+        if self.live and self.broker:
+            try:
+                ex = {x["symbol"]: x for x in await self.broker.positions()}
+                self.exchange_error = None
+            except Exception as e:
+                self.exchange_error = str(e)[:160]
+            await self._bybit_health(ex is not None)
         async for doc in self.db.positions.find():
             p = Position.from_mongo(doc)
+            if p.live:
+                if ex is not None:
+                    await self._sync_live_position(p, ex.get(p.symbol), tickers.get(p.symbol), settings, rules)
+                continue
             t = tickers.get(p.symbol)
             if t:
                 await self._manage_paper_position(p, t["price"], rules)
@@ -176,12 +231,14 @@ class LabEngine(TradingEngine):
 def build_router(lab: LabEngine, require_auth) -> APIRouter:
     r = APIRouter(prefix=f"/api/{lab.bot_key}", dependencies=[Depends(require_auth)])
     db = lab.db
+    if lab.live_capable:
+        add_live_routes(r, lab)
 
     def status() -> dict:
         return {"running": lab.running, "scanning": lab.scanning, "provider": lab.market.provider, "last_scan": lab.last_scan,
                 "next_scan_in": max(0, int(lab.next_scan_ts - time.time())) if lab.next_scan_ts else None,
-                "mode": "PAPER", "env": "paper", "market": "USDT Perpetual", "telegram": notify.is_on(), "ai": None, "ai_usage": None,
-                "exchange_error": None, "broker_health": None, "paper_only": True}
+                "mode": lab.mode_label, "env": lab.env if lab.live else "paper", "market": "USDT Perpetual", "telegram": notify.is_on(), "ai": None, "ai_usage": None,
+                "exchange_error": lab.exchange_error if lab.live else None, "broker_health": lab.broker_health(), "paper_only": not lab.live_capable, "live_capable": lab.live_capable}
 
     async def docs(col, model, limit):
         return [model.from_mongo(d).model_dump() async for d in db[col].find().sort("_id", -1).limit(limit)]
@@ -194,7 +251,7 @@ def build_router(lab: LabEngine, require_auth) -> APIRouter:
     @r.get("/overview")
     async def overview():
         acc = await lab.account_summary()
-        return {"running": lab.running, "mode": "PAPER", "equity": acc["equity"], "total_return_pct": acc["total_return_pct"], "open_positions": acc["open_positions"]}
+        return {"running": lab.running, "mode": lab.mode_label, "equity": acc["equity"], "total_return_pct": acc["total_return_pct"], "open_positions": acc["open_positions"]}
 
     @r.get("/dashboard")
     async def dashboard():
