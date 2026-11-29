@@ -1,5 +1,6 @@
 import { X, LineChart, Search, Sparkles, SlidersHorizontal, Download } from "lucide-react";
 import { fetchAndDownloadTrade } from "./tradesCsv";
+import PathBadge from "./PathBadge";
 import { SideBadge } from "./Panel";
 import PositionAiReviewButton from "./PositionAiReviewButton";
 import PartialCloseButton from "./PartialCloseButton";
@@ -53,6 +54,7 @@ export function TradeCard({ t, onOpen }) {
         <div className="min-w-0">
           <p className="flex items-center gap-2 font-display text-sm font-semibold text-slate-100">{t.symbol} <SideBadge side={t.side} /></p>
           <p className="truncate text-[10px] text-slate-500">{fmtDateTime(t.closed_at)} · {STRATEGY_LABELS[t.strategy]}</p>
+          <PathBadge t={t} />
         </div>
         <div className={`text-right ${pnlClass(t.pnl)}`}>
           <p className="num text-sm font-semibold">{fmtSignedUsd(t.pnl)}</p>

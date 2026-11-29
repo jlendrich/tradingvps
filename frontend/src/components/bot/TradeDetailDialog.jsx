@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Download, Loader2 } from "lucide-react";
 import TradeChartDialog from "./TradeChartDialog";
 import { downloadTrade } from "./tradesCsv";
+import PathBadge from "./PathBadge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { SideBadge } from "./Panel";
 import TradeMiniChart from "./TradeMiniChart";
@@ -48,6 +49,7 @@ function TradeDetailBody({ trade: t, signal: s, currency, onSaved, autoAnalyze, 
         <SideBadge side={t.side} />
         <span className="font-display text-sm font-semibold text-slate-100">{t.symbol}</span>
         <span className="text-xs text-slate-400">{STRATEGY_LABELS[t.strategy] || t.strategy}</span>
+        <PathBadge t={t} />
         <span className="rounded-sm border border-slate-600/60 px-1.5 py-0.5 font-mono text-[10px] uppercase text-slate-300">{REASON_LABELS[t.reason] || t.reason}</span>
         <span className="rounded-sm border border-slate-600/60 px-1.5 py-0.5 font-mono text-[10px] uppercase text-slate-300">{t.live ? "Real" : "Simulado"}</span>
         <span data-testid="trade-detail-pnl" className={`ml-auto font-display text-base font-semibold ${pnlClass(t.pnl)}`}>

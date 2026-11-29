@@ -1,4 +1,5 @@
 import { toast } from "sonner";
+import { pathLabel } from "./PathBadge";
 import { http, errMsg, REASON_LABELS, STRATEGY_LABELS } from "@/lib/api";
 
 const esc = (v) => {
@@ -10,7 +11,7 @@ const dt = (iso) => (iso ? new Date(iso).toLocaleString("es-ES", { hour12: false
 
 const COLUMNS = [
   ["Apertura", (t) => dt(t.opened_at)], ["Cierre", (t) => dt(t.closed_at)], ["Símbolo", (t) => t.symbol], ["Lado", (t) => (t.side === "long" ? "LONG" : "SHORT")],
-  ["Estrategia", (t) => STRATEGY_LABELS[t.strategy] || t.strategy], ["Tipo entrada", (t) => t.entry_type || ""], ["Horizonte", (t) => t.horizon || ""],
+  ["Estrategia", (t) => STRATEGY_LABELS[t.strategy] || t.strategy], ["Vía", (t) => pathLabel(t)], ["Tipo entrada", (t) => t.entry_type || ""], ["Horizonte", (t) => t.horizon || ""],
   ["Entrada", (t) => num(t.entry_price)], ["Salida", (t) => num(t.exit_price)], ["SL inicial", (t) => num(t.initial_sl)], ["SL final", (t) => num(t.sl)], ["TP", (t) => num(t.tp)], ["ATR", (t) => num(t.atr)],
   ["Cantidad", (t) => num(t.qty)], ["Apalancamiento", (t) => num(t.leverage)], ["Margen", (t) => num(t.margin)], ["Comisiones", (t) => num(t.fees)],
   ["PnL", (t) => num(t.pnl)], ["PnL %", (t) => num(t.pnl_pct)], ["Pips", (t) => num(t.pips)], ["Motivo cierre", (t) => REASON_LABELS[t.reason] || t.reason], ["Duración (min)", (t) => num(t.hold_min)],

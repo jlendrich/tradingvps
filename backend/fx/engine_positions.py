@@ -349,7 +349,7 @@ class PositionsMixin:
         mfe = max(p.mfe_r, risk.move_in_r(p.side, p.entry_price, p.initial_sl, price))
         hold = (datetime.now(timezone.utc) - datetime.fromisoformat(p.opened_at)).total_seconds() / 60
         margin = p.margin * (p.initial_qty / p.qty) if p.initial_qty and p.qty else p.margin
-        trade = Trade(symbol=p.symbol, side=p.side, strategy=p.strategy, entry_price=p.entry_price, exit_price=price, qty=p.initial_qty or p.qty,
+        trade = Trade(symbol=p.symbol, side=p.side, strategy=p.strategy, rr_target=p.rr_target, entry_price=p.entry_price, exit_price=price, qty=p.initial_qty or p.qty,
                       leverage=p.leverage, margin=round(margin, 6), pnl=round(net, 4), pnl_pct=round(net / margin * 100, 2) if margin else 0,
                       fees=round(fees, 4), reason=reason, opened_at=p.opened_at, live=p.live, horizon=p.horizon, entry_type=p.entry_type,
                       mfe_r=round(mfe, 2), mae_r=round(p.mae_r, 2), mfe_tp_pct=round(mfe / tp_r * 100, 1) if tp_r else 0.0,

@@ -256,3 +256,17 @@ async def test_strong_model_prompt(monkeypatch, turn):
     assert ("CONTRATENDENCIA CON GIRO CONFIRMADO (GIRO_ALCISTA_CONFIRMADO)" in seen["system"]) is turn
     assert ("ANTES de la EMA 50 de 1D / 4H, de la EMA 200 de 4H / 1h" in seen["system"]) is turn and ("objetivo 1.3:1 antes de la EMA50 de 1D/4H" in seen["prompt"]) is turn
     assert "1.3× en contratendencia con giro de estructura confirmado" in seen["system"] and "2× la distancia del stop final" in seen["system"] and "CONTRATENDENCIA (contra 1D)" in seen["prompt"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("rr", [2.0, 1.0, 1.3, None])
+async def test_closed_trade_keeps_its_target_path(rr):
+    """Iter130: the history shows the path of each trade (trend / range / counter-trend), so Trade carries rr_target."""
+    import inspect
+    import engine
+    from fx import engine_positions
+    from models import Trade
+    assert Trade(symbol="BTCUSDT", side="long", strategy="ai_funnel", rr_target=rr, entry_price=1, exit_price=1, qty=1, leverage=1, margin=1, pnl=0, pnl_pct=0, fees=0,
+                 reason="TP", opened_at="2026-01-01T00:00:00+00:00").to_mongo().get("rr_target") == rr
+    for mod in (engine, engine_positions):
+        assert "strategy=p.strategy, rr_target=p.rr_target," in inspect.getsource(mod)

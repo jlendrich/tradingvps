@@ -337,6 +337,7 @@ class Trade(BaseDocument):
     period: str = ""
     horizon: str = "short"
     exit_mode: Optional[str] = None  # "cross": no SL/TP, closes on the opposite EMA cross (Test cruce EMA 10/20)
+    rr_target: Optional[float] = None  # target path of the AI funnel: 2.0 trend · 1.0 range · 1.3 counter-trend with a confirmed turn
     pips: Optional[float] = None
 
     @model_validator(mode="after")
