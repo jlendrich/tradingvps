@@ -279,7 +279,7 @@ def build_router(lab: LabEngine, require_auth) -> APIRouter:
     @r.get("/overview")
     async def overview():
         acc = await lab.account_summary()
-        return {"running": lab.running, "mode": lab.mode_label, "equity": acc["equity"], "total_return_pct": acc["total_return_pct"], "open_positions": acc["open_positions"]}
+        return {"running": lab.running, "mode": lab.mode_label, "equity": acc["equity"], "balance": acc["balance"], "available": acc["available"], "wallet_live": acc["wallet_live"], "total_return_pct": acc["total_return_pct"], "open_positions": acc["open_positions"]}
 
     @r.get("/dashboard")
     async def dashboard():

@@ -833,3 +833,7 @@
 ## 2026-11 — Cripto Bot 2
 - Nuevo bot `cripto2` («Cripto Bot 2»): LabEngine clon de Bybit Lab 1h (lab.LIVE_LABS), colecciones propias `cripto2_*`, conexión Bybit/subcuenta propia y selector paper⇄REAL, ajustes iniciales copiados de Bybit Lab en el primer arranque.
 - Rutas /api/cripto2/*, página /cripto2 (LabDashboard name="Cripto Bot 2"), tarjeta en el selector, Telegram (bot "cripto2"), chat IA, nombre de descarga del historial.
+
+## 2026-11 — Selector: saldo real y texto del Lab
+- /overview de todos los bots devuelve balance, available y wallet_live (saldo leído del exchange/bróker). En REAL la tarjeta del selector muestra «Saldo real de la cuenta · disponible» o «Saldo real no disponible».
+- Tarjeta de Bybit Lab: ahora indica paper o REAL con su propia subcuenta.

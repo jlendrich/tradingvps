@@ -29,9 +29,9 @@ const BOTS = [
   {
     key: "lab", path: "/lab", icon: FlaskConical, accent: "fuchsia",
     title: <>Bybit <span className="text-fuchsia-400">Lab</span></>,
-    subtitle: "Investigación de estrategias · solo paper",
-    desc: "Clon de Bybit para probar el Test cruce EMA 9/21 sin riesgo: cuenta paper, historial y ajustes propios, backtest y gráfico. Sin IA, sin noticias y sin modo REAL.",
-    tags: ["Test cruce EMA 9/21", "Solo paper", "Datos del bot Bybit"],
+    subtitle: "Investigación de estrategias · paper o REAL con su propia subcuenta",
+    desc: "Clon de Bybit para el Test cruce EMA 9/21: cuenta paper, historial y ajustes propios, backtest y gráfico, y selector para operar en REAL con su propia subcuenta de Bybit. Sin IA ni noticias.",
+    tags: ["Test cruce EMA 9/21", "Paper o REAL", "Subcuenta Bybit propia"],
   },
   {
     key: "lab4h", path: "/lab4h", icon: FlaskConical, accent: "fuchsia",
@@ -86,6 +86,9 @@ function Status({ s, botKey }) {
       <span className={`num ${pnlClass(s.total_return_pct)}`}>{fmtPct(s.total_return_pct)}</span>
       <span className="text-slate-400">{s.open_positions} {s.open_positions === 1 ? "posición" : "posiciones"}</span>
       {s.mode && <span className={`rounded-sm border px-1.5 py-px text-[9px] uppercase ${s.mode === "REAL" ? "border-rose-500/50 text-rose-300" : "border-[#1E293B] text-slate-400"}`}>{s.mode}</span>}
+      {s.mode === "REAL" && (s.wallet_live
+        ? <span data-testid={`bot-card-real-balance-${botKey}`} className="basis-full text-rose-200">Saldo real de la cuenta <span className="num text-slate-100">{fmtUsd(s.balance, 2, s.currency)}</span> <span className="text-slate-400">· disponible <span className="num">{fmtUsd(s.available, 2, s.currency)}</span></span></span>
+        : <span data-testid={`bot-card-real-balance-${botKey}`} className="basis-full text-amber-300">Saldo real no disponible · sin respuesta de la cuenta</span>)}
       {s.market_open === false && <span className="rounded-sm border border-slate-600 px-1.5 py-px text-[9px] uppercase text-slate-400">Mercado cerrado</span>}
       {s.bridge && <div className="basis-full"><BridgeStatus b={s.bridge} botKey={botKey} /></div>}
     </div>

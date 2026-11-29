@@ -166,7 +166,7 @@ def register(router, engine, store, news):
     @router.get("/overview")
     async def overview():
         acc = await engine.account_summary()
-        return {"running": engine.running, "mode": engine.mode_label, "equity": acc["equity"], "currency": acc["currency"], "total_return_pct": acc["total_return_pct"],
+        return {"running": engine.running, "mode": engine.mode_label, "equity": acc["equity"], "currency": acc["currency"], "balance": acc["balance"], "available": acc["available"], "wallet_live": acc["wallet_live"], "total_return_pct": acc["total_return_pct"],
                 "open_positions": acc["open_positions"], "market_open": market_status()["open"], "bridge": await engine.bridge_status()}
 
     @router.get("/settings")

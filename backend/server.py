@@ -112,7 +112,7 @@ async def meta():
 @api.get("/overview")
 async def overview():
     acc = await engine.account_summary()
-    return {"running": engine.running, "mode": engine.mode_label, "equity": acc["equity"], "total_return_pct": acc["total_return_pct"], "open_positions": acc["open_positions"]}
+    return {"running": engine.running, "mode": engine.mode_label, "equity": acc["equity"], "balance": acc["balance"], "available": acc["available"], "wallet_live": acc["wallet_live"], "total_return_pct": acc["total_return_pct"], "open_positions": acc["open_positions"]}
 
 
 @api.post("/profile")

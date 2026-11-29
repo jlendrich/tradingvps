@@ -208,7 +208,7 @@ class TradingEngine:
         st = await maintenance.trade_totals(self)
         daily = equity - acc["day_start_equity"]
         return {
-            "initial_balance": acc["initial_balance"], "balance": round(balance, 2),
+            "initial_balance": acc["initial_balance"], "balance": round(balance, 2), "wallet_live": bool(w),
             "equity": round(equity, 2), "unrealized_pnl": round(unreal, 2),
             "unrealized_pct": round(unreal / balance * 100, 2) if balance else 0,
             "used_margin": round(used, 2), "available": round(available, 2),

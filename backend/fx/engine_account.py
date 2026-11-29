@@ -99,7 +99,7 @@ class AccountMixin:
         st = await maintenance.trade_totals(self)
         daily = equity - acc["day_start_equity"]
         return {
-            "initial_balance": acc["initial_balance"], "balance": round(balance, 2), "equity": round(equity, 2),
+            "initial_balance": acc["initial_balance"], "balance": round(balance, 2), "equity": round(equity, 2), "wallet_live": bool(info),
             "unrealized_pnl": round(unreal, 2), "unrealized_pct": round(unreal / balance * 100, 2) if balance else 0,
             "used_margin": round(used, 2), "available": round(available, 2),
             "daily_pnl": round(daily, 2), "daily_pnl_pct": round(daily / acc["day_start_equity"] * 100, 2) if acc["day_start_equity"] else 0,
