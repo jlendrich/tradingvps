@@ -112,7 +112,7 @@ function TradeRow({ t, onOpen }) {
   );
 }
 
-export default function TradeHistory({ trades }) {
+export default function TradeHistory({ trades, maxH = "max-h-[420px]" }) {
   const [all, setAll] = useState(null);
   const [edits, setEdits] = useState({});
   const [filters, setFilters] = useState(EMPTY_FILTERS);
@@ -136,7 +136,7 @@ export default function TradeHistory({ trades }) {
   return (
     <div>
       <TradeFilters trades={source} filters={filters} onChange={setFilters} shown={shown.length} onExport={() => downloadCsv(shown, botLabel())} />
-      <div className="max-h-[420px] overflow-auto thin-scroll">
+      <div data-testid="trades-scroll" className={`${maxH} overflow-auto thin-scroll`}>
         {!shown.length ? <Empty testId="trades-filter-empty" text="Ninguna operación coincide con los filtros." /> : mobile ? (
           <div data-testid="trades-cards" className="grid gap-3 p-3">{shown.map((t) => <TradeCard key={t.id} t={t} onOpen={open} />)}</div>
         ) : (

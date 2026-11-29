@@ -78,7 +78,7 @@ export default function LabDashboard({ onLogout, bot = "lab", suffix = "" }) {
 
   return (
     <div data-testid="lab-dashboard" className="app-bg grain min-h-screen">
-      <Header status={data.status} busy={busy} onToggle={toggleBot} view="panel" onLogout={onLogout} onSwitchBot={() => nav("/")} bot={bot} brand={brandOf(suffix)} hideChat
+      <Header status={data.status} busy={busy} onToggle={toggleBot} view="panel" onLogout={onLogout} onSwitchBot={() => nav("/")} bot={bot} brand={brandOf(suffix)} hideChat stickyMobile={false}
         onScan={() => act(() => http.post("/bot/scan"), "Escaneo solicitado")}
         resetCapital={data.account.initial_balance}
         onReset={(capital) => act(() => http.post("/account/reset", { initial_balance: capital }), `Cuenta del laboratorio reiniciada con $${capital} USDT`)} />
@@ -97,7 +97,7 @@ export default function LabDashboard({ onLogout, bot = "lab", suffix = "" }) {
             <Tabs defaultValue="positions" className="flex h-full flex-col">
               <div className="flex items-center gap-3 border-b border-[#1E293B] px-4 py-2.5">
                 <Layers className="h-4 w-4 shrink-0 text-fuchsia-400" />
-                <TabsList className="h-auto w-full justify-start gap-1 overflow-x-auto bg-transparent p-0 [scrollbar-width:none]">
+                <TabsList className="h-auto w-full flex-wrap justify-start gap-1 bg-transparent p-0">
                   <TabsTrigger data-testid="tab-positions" value="positions" className={TAB_CLS}>Posiciones ({data.positions.length})</TabsTrigger>
                   <TabsTrigger data-testid="tab-history" value="history" className={TAB_CLS}>Historial</TabsTrigger>
                   <TabsTrigger data-testid="tab-backtest" value="backtest" className={TAB_CLS}>Backtest</TabsTrigger>
@@ -105,10 +105,10 @@ export default function LabDashboard({ onLogout, bot = "lab", suffix = "" }) {
                 </TabsList>
               </div>
               <TabsContent value="positions" className="mt-0">
-                <PositionsTable aiReview={false} positions={data.positions} onClose={(id) => act(() => http.post(`/positions/${id}/close`), "Posición cerrada")}
+                <PositionsTable aiReview={false} maxH="md:max-h-[840px]" positions={data.positions} onClose={(id) => act(() => http.post(`/positions/${id}/close`), "Posición cerrada")}
                   onCloseAll={() => act(() => http.post("/positions/close-all"), "Todas las posiciones cerradas")} />
               </TabsContent>
-              <TabsContent value="history" className="mt-0"><TradeHistory trades={data.trades} /></TabsContent>
+              <TabsContent value="history" className="mt-0"><TradeHistory trades={data.trades} maxH="max-h-none md:max-h-[840px]" /></TabsContent>
               <TabsContent value="backtest" className="mt-0"><Backtest meta={meta} settings={btSettings} intro={INTRO} /></TabsContent>
               <TabsContent value="performance" className="mt-0">
                 <Performance tradeCount={data.account.total_trades} settings={data.settings} strategyKeys={[]} onSave={() => {}} />

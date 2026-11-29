@@ -1,12 +1,12 @@
 export const Panel = ({ title, icon: Icon, actions, children, className = "", bodyClass = "", testId, delay = 0 }) => (
   <section data-testid={testId} className={`panel rise flex flex-col min-w-0 ${className}`} style={{ animationDelay: `${delay}ms` }}>
     {title && (
-      <header className="flex items-center justify-between gap-3 px-4 py-3 border-b border-[#1E293B]">
+      <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-3 border-b border-[#1E293B]">
         <div className="flex items-center gap-2 min-w-0">
           {Icon && <Icon className="h-4 w-4 text-amber-400 shrink-0" strokeWidth={2.2} />}
           <h3 className="font-display text-[13px] font-semibold uppercase tracking-[0.14em] text-slate-200 truncate">{title}</h3>
         </div>
-        {actions && <div className="flex items-center gap-2 shrink-0">{actions}</div>}
+        {actions && <div className="flex flex-wrap items-center justify-end gap-2">{actions}</div>}
       </header>
     )}
     <div className={`flex-1 min-h-0 ${bodyClass}`}>{children}</div>

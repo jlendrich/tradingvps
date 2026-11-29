@@ -35,7 +35,7 @@ const StatusPill = ({ status }) => {
   );
 };
 
-export default function Header({ status, onToggle, onScan, onReset, busy, onSettings, onDocs, onDeploy, onLogout, view, onSwitchBot, brand = CRYPTO_BRAND, bot = "crypto", onRefresh, hideChat = false, resetCapital }) {
+export default function Header({ status, onToggle, onScan, onReset, busy, onSettings, onDocs, onDeploy, onLogout, view, onSwitchBot, brand = CRYPTO_BRAND, bot = "crypto", onRefresh, hideChat = false, resetCapital, stickyMobile = true }) {
   const [capital, setCapital] = useState(resetCapital ?? "");
   useEffect(() => { if (resetCapital != null) setCapital(resetCapital); }, [resetCapital]);
   const capitalOk = resetCapital == null || (Number(capital) >= 10 && Number(capital) <= 10000000);
@@ -48,7 +48,7 @@ export default function Header({ status, onToggle, onScan, onReset, busy, onSett
   const Icon = brand.icon;
 
   return (
-    <header data-testid="app-header" className="sticky top-0 z-30 border-b border-[#1E293B] bg-[#07090E]/85 backdrop-blur-xl">
+    <header data-testid="app-header" className={`${stickyMobile ? "sticky" : "relative md:sticky"} top-0 z-30 border-b border-[#1E293B] bg-[#07090E]/85 backdrop-blur-xl`}>
       <div className="flex flex-wrap items-center gap-3 px-4 py-3 md:px-6">
         <div className="mr-auto flex items-center gap-3">
           <div className="logo-mark"><Icon className="h-5 w-5" strokeWidth={2.6} /></div>

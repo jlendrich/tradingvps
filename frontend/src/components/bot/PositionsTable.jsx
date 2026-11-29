@@ -44,7 +44,7 @@ const TD = ({ children, right, className = "" }) => (
   <td className={`whitespace-nowrap px-3 py-2.5 ${right ? "text-right" : ""} ${className}`}>{children}</td>
 );
 
-export default function PositionsTable({ positions, onClose, onCloseAll, aiReview = true }) {
+export default function PositionsTable({ positions, onClose, onCloseAll, aiReview = true, maxH = "" }) {
   const mobile = useIsMobile();
   const [chart, setChart] = useState(null);
   if (!positions.length) return <Empty testId="positions-empty" text="Sin posiciones abiertas. El bot abrirá operaciones cuando una señal pase los filtros de riesgo y la IA." />;
@@ -79,8 +79,9 @@ export default function PositionsTable({ positions, onClose, onCloseAll, aiRevie
           {positions.map((p) => <PositionCard key={p.id} p={p} onClose={onClose} onChart={setChart} aiAnalyze={aiReview} />)}
         </div>
       ) : (
+      <div data-testid="positions-scroll" className={maxH ? `${maxH} overflow-y-auto thin-scroll` : ""}>
       <table data-testid="positions-table" className="w-full text-sm">
-        <thead className="border-b border-[#1E293B]">
+        <thead className={`border-b border-[#1E293B] ${maxH ? "sticky top-0 z-10 bg-[#0D111A]" : ""}`}>
           <tr><TH>Herram.</TH><TH>Símbolo</TH><TH>Lado</TH><TH right>Entrada</TH><TH right>Marca</TH><TH right>SL</TH><TH right>TP</TH><TH right>Tamaño</TH><TH right>Margen</TH><TH right>PnL</TH><TH right>Acción</TH></tr>
         </thead>
         <tbody className="num text-[12px]">
@@ -136,6 +137,7 @@ export default function PositionsTable({ positions, onClose, onCloseAll, aiRevie
           })}
         </tbody>
       </table>
+      </div>
       )}
     </div>
   );
