@@ -1,3 +1,4 @@
+import ema27_touch
 """Position sizing in lots, PnL in USD and trailing logic for forex/metals (paper account in USD, HFM-style spreads, no commission)."""
 import math
 from fx.symbols import SPECS
@@ -131,7 +132,7 @@ DEFAULT_RULES = {"trailing_enabled": True, "breakeven_enabled": True, "be_start_
                  "partial_tp_enabled": False, "partial_tp_r": 1.5, "partial_tp_pct": 50,
                  "ema_test_partial_enabled": False, "ema_test_partial_atr": 1.5, "ema_touch_exit_enabled": False,
                  "weekend_hold_be_only": True, "weekend_hold_fx_only": True,
-                 "ema_partial_on": False, "ema_partial_pct": 50.0, "ema_partial_at_atr": 1.5, "ema_trail_on": False, "ema_trail_atr": 2.0, "ema_be_on": False, "ema_be_atr": 1.0}
+                 "ema_partial_on": False, "ema_partial_pct": 50.0, "ema_partial_at_atr": 1.5, "ema_trail_on": False, "ema_trail_atr": 2.0, "ema_be_on": False, "ema_be_atr": 1.0, **ema27_touch.DEFAULTS}
 
 
 WEEKEND_BE_ROOM_ATR = 0.5  # profit (in ATR, beyond breakeven) needed on Friday to move the stop to breakeven and keep the trade over the weekend

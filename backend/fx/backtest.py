@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 import numpy as np
 from indicators import build_df
 from backtest import scan_signals, _levels, _iso
+from ema27_touch import TOUCH_CLOSE_REASON
 from strategies import exit_signal, closed_beyond_exit_ema, EXIT_REASON, CROSS_ONLY, CLOSE_EMA_REASON
 from risk import check_exit as bar_exit, EMA_PARTIAL_PCT
 from fx import risk
@@ -84,13 +85,26 @@ def simulate(df, signals: dict, risk_pct: float, leverage: int, trailing, initia
                 pos["mfe"], pos["mae"] = max(pos["mfe"], fav / r_dist), max(pos["mae"], adv / r_dist)
             cross_only = pos["strategy"] in CROSS_ONLY  # Test cruce EMA: only the safety SL, no TP / partial / trailing
             price, reason = bar_exit(pos["side"], pos["sl"], (float("inf") if pos["side"] == "long" else 0.0) if cross_only else pos["tp"], highs[i], lows[i])
+            d = 1 if pos["side"] == "long" else -1
+            touch = cross_only and i > 0 and price is None and (lows[i] <= e27[i - 1] if d == 1 else highs[i] >= e27[i - 1])  # the EMA27 of the last closed candle, as live
+            if touch and rules["ema27_touch_partial_on"] and not pos.get("touch_partial") and (e27[i - 1] - pos["entry"]) * d > 0:
+                part = risk.partial_lots(pos["lots"], rules["ema27_touch_partial_pct"])
+                if 0 < part < pos["lots"]:
+                    pfee = _cost(symbol, part, tickers, costs)
+                    pgross = _pnl(symbol, pos["side"], pos["entry"], e27[i - 1], part, tickers)
+                    balance += pgross - pfee
+                    pos.update(lots=round(pos["lots"] - part, 8), fee=pos["fee"] + pfee, partial_gross=pos["partial_gross"] + pgross)
+                pos["touch_partial"] = True
+            lvl = e27[i - 1] - d * rules["ema27_touch_close_atr"] * pos["atr"] if i > 0 else None
             if price is not None:
                 close(price, reason, i)
+            elif cross_only and rules["ema27_touch_close_on"] and lvl is not None and (lows[i] <= lvl if d == 1 else highs[i] >= lvl) and (lvl - pos["entry"]) * d > 0:
+                close(lvl, TOUCH_CLOSE_REASON, i)
             elif pos.get("expires_ts") and ts[i] / 1000 >= pos["expires_ts"]:
                 close(closes[i], "TIEMPO", i)
             elif exit_signal(pos["strategy"], pos["side"], {"ema9": e9[i], "ema21": e21[i], "ema10": e10[i], "ema20": e20[i]}):
                 close(closes[i], EXIT_REASON, i)
-            elif cross_only and closed_beyond_exit_ema(pos["side"], {"close": closes[i], "ema27": e27[i]}):
+            elif cross_only and not rules["ema27_touch_close_on"] and closed_beyond_exit_ema(pos["side"], {"close": closes[i], "ema27": e27[i]}):
                 close(closes[i], CLOSE_EMA_REASON, i)
             elif cross_only and ema_only:
                 d = 1 if pos["side"] == "long" else -1

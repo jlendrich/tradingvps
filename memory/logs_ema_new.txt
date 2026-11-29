@@ -1,0 +1,24 @@
+ERROR    learning:trade_learning.py:121 learn
+FAILED tests/test_iter105_pepper_http.py::test_backtest[EURUSD]
+FAILED tests/test_iter123_account_currency.py::test_backtest_runs_in_the_account_currency
+FAILED tests/test_iter80_ema_test.py::TestApi::test_backtest_api[1h]
+FAILED tests/test_iter80_ema_test.py::TestApi::test_backtest_api[5m]
+FAILED tests/test_iter80_ema_test.py::TestApi::test_fx_settings_no_ema
+FAILED tests/test_iter80_ema_test.py::TestEngineIntegration::test_f_paper_tick_no_exit
+FAILED tests/test_iter80_ema_test.py::TestEngineIntegration::test_h_real_path_no_sl_tp
+FAILED tests/test_iter80_ema_test.py::TestPositionReview::test_breakeven_not_applicable
+FAILED tests/test_iter80_ema_test.py::TestPositionReview::test_cerrar_closes
+FAILED tests/test_iter80_ema_test.py::TestStrategyUnit::test_long_on_up_cross
+FAILED tests/test_iter80_ema_test.py::TestStrategyUnit::test_short_on_down_cross
+FAILED tests/test_iter82_safety_sl_pips.py::TestPips::test_pips_for
+FAILED tests/test_iter82_safety_sl_pips.py::TestPips::test_position_pips_from_mark
+FAILED tests/test_iter82_safety_sl_pips.py::TestRealPath::test_broker_gets_sl_not_tp
+FAILED tests/test_iter82_safety_sl_pips.py::TestReviewImmunity::test_cross_plus_normal_only_normal_reviewed
+FAILED tests/test_iter83_fx_ema_test.py::TestApi::test_backtest_ema_test
+FAILED tests/test_iter84_fx_ema_test_api.py::test_backtest_bad_strategy
+FAILED tests/test_iter84_fx_ema_test_api.py::test_backtest_ema_test[/api/pepper]
+FAILED tests/test_iter84_fx_ema_test_api.py::test_put_and_independence[/api/pepper-/api/fx]
+FAILED tests/test_iter85_extra.py::TestFxLiveSetStop::test_modify_position_payload_omits_takeProfit_when_none
+FAILED tests/test_iter89_rules_gate_lab.py::test_lab_is_isolated_paper_and_tagged
+FAILED tests/test_iter89_rules_gate_lab.py::test_learning_adds_rule_and_counts_misses
+FAILED tests/test_iter92_hfm_rules_only.py::test_weekend_flat_keeps_ema_test_positions_on_hfm_only

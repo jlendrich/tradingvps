@@ -155,6 +155,15 @@ class BybitClient:
         return {"status": o.get("orderStatus"), "avg_price": f(o.get("avgPrice")), "exec_qty": f(o.get("cumExecQty")),
                 "fee": f(o.get("cumExecFee")), "order_id": o.get("orderId")}
 
+    async def open_orders(self) -> list:
+        """Active (and untriggered conditional) USDT-perpetual orders of the account."""
+        res = await self.call("GET", "/v5/order/realtime", {"category": "linear", "settleCoin": "USDT", "openOnly": 0, "limit": 50})
+        f = lambda v: float(v) if v not in (None, "") else 0.0  # noqa: E731
+        return [{"symbol": o.get("symbol"), "side": "long" if o.get("side") == "Buy" else "short", "type": o.get("orderType"), "status": o.get("orderStatus"),
+                 "qty": f(o.get("qty")), "price": f(o.get("price")), "trigger": f(o.get("triggerPrice")), "reduce_only": bool(o.get("reduceOnly")),
+                 "stop_type": o.get("stopOrderType") or "", "created_ms": int(o.get("createdTime") or 0), "order_id": o.get("orderId")}
+                for o in res.get("list") or []]
+
     async def positions(self, symbol: str = None) -> list:
         params = {"category": "linear", "settleCoin": "USDT"} if not symbol else {"category": "linear", "symbol": symbol}
         res = await self.call("GET", "/v5/position/list", params)

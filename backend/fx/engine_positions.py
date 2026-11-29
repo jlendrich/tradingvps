@@ -5,6 +5,7 @@ import asyncio
 import trade_learning
 import maintenance
 import manual_ops
+import ema27_touch
 from datetime import datetime, timezone
 from bson import ObjectId
 from models import Position, Trade, now_iso
@@ -34,6 +35,8 @@ class PositionsMixin:
                 await self.close_position(p.id, p.sl, self._ema_sl_reason(p))
                 return
             updates.update(mark_price=price, unrealized_pnl=round(self.pnl_ccy(p.symbol, p.side, p.entry_price, price, p.qty, tickers), 4))
+            if not rollover and await ema27_touch.apply(self, p, price, rules, updates, updates["unrealized_pnl"] - p.fees, lambda v: fmt_price(p.symbol, v)):
+                return
             if self.profile.ema_only and not rollover:
                 await self._ema_exits(p, price, rules, updates)
             if not rollover and ema_partial_due(rules, p.side, p.entry_price, p.atr, price, p.partial_done):
@@ -254,6 +257,9 @@ class PositionsMixin:
             updates["qty"] = ex["volume"]
             p.qty = ex["volume"]
         if p.exit_mode == "cross":  # Test cruce EMA: safety SL travels in the order; only the optional partial + breakeven rule is managed here
+            net = self.pnl_ccy(p.symbol, p.side, p.entry_price, price, p.qty, self.market.tickers) - p.fees
+            if await ema27_touch.apply(self, p, price, rules, updates, net, lambda v: fmt_price(p.symbol, v)):
+                return
             await (self._ema_exits if self.profile.ema_only else self._ema_partial_live)(p, price, rules, updates)
             await self.db.positions.update_one({"_id": ObjectId(p.id)}, {"$set": updates})
             return

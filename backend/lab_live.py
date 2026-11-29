@@ -107,6 +107,20 @@ def add_live_routes(r: APIRouter, lab):
         return {"ok": True, "env": client.env, "base_url": client.base_url, "server_offset_ms": int((srv - t0) * 1000) if srv else None,
                 "wallet": wallet, "open_positions": len(positions), "positions": positions, "saved_credentials": not typed}
 
+    @r.get("/exchange")
+    async def exchange():
+        """REAL panel: sub-account wallet, positions and open orders straight from Bybit + connection health."""
+        c = store.cfg
+        base = {"mode": c.trading_mode, "env": c.bybit_env, "configured": bool(c.bybit_api_key and c.bybit_api_secret), "verified_at": c.bybit_verified_at,
+                "health": lab.broker_health(), "exchange_error": lab.exchange_error if lab.live else None}
+        if not (lab.live and lab.broker):
+            return {**base, "connected": False}
+        try:
+            wallet, positions, orders = await lab.broker.wallet(), await lab.broker.positions(), await lab.broker.client.open_orders()
+        except Exception as e:
+            return {**base, "connected": False, "error": str(e)[:200]}
+        return {**base, "connected": True, "wallet": wallet, "positions": positions, "orders": orders, "fetched_at": now_iso()}
+
     async def checks() -> dict:
         c = store.cfg
         open_pos = await lab.db.positions.count_documents({})

@@ -24,6 +24,7 @@ from fx.backtest import build_fx_df
 from fx.shadow import open_shadow
 import followup as fu_mod
 import overextension
+import ema27_touch
 from fx.engine_core import logger, BLOCK_BY, FX_STRATEGY_INFO
 
 
@@ -126,6 +127,7 @@ class SignalsMixin:
     async def _exit_on_cross(self, symbol: str, df, i: int, settings: FxSettings = None):
         """Strategy exits decided at candle close (ema_cross: the EMAs crossed back against the position; cross-exit trades: the candle closed beyond the EMA27)."""
         row = df.iloc[i]
+        self.ema27[symbol] = float(row["ema27"])
         closed_ms = int(row["ts"]) + TF_SECONDS[settings.timeframe] * 1000 if settings else 0
         prev = df.iloc[i - 1]
         f, s, pf, ps = float(row["ema9"]), float(row["ema21"]), float(prev["ema9"]), float(prev["ema21"])
@@ -140,7 +142,7 @@ class SignalsMixin:
                     continue
             after_entry = bool(settings) and d.get("exit_mode") == "cross" and closed_ms > datetime.fromisoformat(d["opened_at"]).timestamp() * 1000  # only candles that closed after the entry
             # the candle must CLOSE on the wrong side of the EMA27 (a manual order needs the close to cross it, since it may have been opened beyond it)
-            beyond = after_entry and closed_beyond_exit_ema(d["side"], row) and (d["strategy"] != "manual" or not closed_beyond_exit_ema(d["side"], prev))
+            beyond = after_entry and ema27_touch.candle_close_rule_on(settings) and closed_beyond_exit_ema(d["side"], row) and (d["strategy"] != "manual" or not closed_beyond_exit_ema(d["side"], prev))
             if beyond and not exit_signal(d["strategy"], d["side"], row):
                 await self.log("INFO", f"{symbol}: la vela cerró {'por debajo' if d['side'] == 'long' else 'por encima'} de la EMA27 ({float(row['ema27']):.6g}) con la posición {d['side'].upper()} abierta · cierre por la regla «cierre de vela al otro lado de la EMA27»")
                 await self.close_position(str(d["_id"]), None, CLOSE_EMA_REASON)

@@ -95,10 +95,14 @@ export default function SettingsPanel({ settings, meta, profileActive, onSave, o
       body[k] = Math.min(max, Math.max(min, v || def));
       if (body[k] !== v) clamped.push(`${label} → ${body[k]}`);
     });
-    for (const [k, def, label] of [["ema_partial_pct", 50, "Parcial (%)"], ["ema_partial_at_atr", 1.5, "Parcial (×ATR)"], ["ema_trail_atr", 2, "Trailing (×ATR)"], ["ema_be_atr", 1, "Breakeven (×ATR)"]]) {
+    if ("ema27_touch_close_atr" in body) {
+      const v = Number(body.ema27_touch_close_atr);
+      body.ema27_touch_close_atr = v >= 0 && v <= 10 ? v : 0.5;
+    }
+    for (const [k, def, label] of [["ema_partial_pct", 50, "Parcial (%)"], ["ema_partial_at_atr", 1.5, "Parcial (×ATR)"], ["ema_trail_atr", 2, "Trailing (×ATR)"], ["ema_be_atr", 1, "Breakeven (×ATR)"], ["ema27_touch_partial_pct", 50, "Parcial al tocar EMA27 (%)"]]) {
       if (!(k in body)) continue;
       const v = Number(body[k]);  // no range limit: only a positive number (and at most 100 %)
-      body[k] = v > 0 ? (k === "ema_partial_pct" ? Math.min(100, v) : v) : def;
+      body[k] = v > 0 ? (k === "ema_partial_pct" || k === "ema27_touch_partial_pct" ? Math.min(99, v) : v) : def;
       if (body[k] !== v) clamped.push(`${label} → ${body[k]}`);
     }
     delete body.bot_running;

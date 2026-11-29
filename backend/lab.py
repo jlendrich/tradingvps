@@ -18,6 +18,8 @@ from risk import trade_rules, pnl, partial_qty, FEE_RATE, SLIPPAGE
 from fx import risk as fx_risk
 import maintenance
 import cashflow
+import ema27_touch
+from fx.market import SESSIONS
 from lab_live import LabBybitStore, LabBybitConfig, add_live_routes
 from performance import performance
 
@@ -40,6 +42,8 @@ class LabEngine(TradingEngine):
             await self.close_position(p.id, p.sl, reason)
             return
         updates.update(mark_price=price, unrealized_pnl=round(pnl(p.side, p.entry_price, price, p.qty), 4))
+        if await ema27_touch.apply(self, p, price, rules, updates, updates["unrealized_pnl"] - p.fees):
+            return
         ex = fx_risk.ema_exits(rules, p.side, p.entry_price, p.atr, price, p.sl, self._ema_be(p), p.partial_done)
         if ex["partial"]:
             pct, k = rules["ema_partial_pct"], rules["ema_partial_at_atr"]
@@ -70,6 +74,8 @@ class LabEngine(TradingEngine):
     async def _ema_partial_live(self, p: Position, price: float, rules: dict, updates: dict):
         """REAL: the same three exits on Bybit · partial = reduce-only market close, breakeven / trailing = move the position stop."""
         p.qty = updates.get("qty", p.qty)  # size just read from the exchange
+        if await ema27_touch.apply(self, p, price, rules, updates, pnl(p.side, p.entry_price, price, p.qty) - p.fees):
+            return
         ex = fx_risk.ema_exits(rules, p.side, p.entry_price, p.atr, price, p.sl, self._ema_be(p), p.partial_done)
         if ex["partial"] and time.time() - self._partial_fail.get(p.id, 0) < 60:
             ex["partial"] = False  # a failed REAL partial is retried at most once a minute
@@ -210,7 +216,7 @@ class LabEngine(TradingEngine):
             await self.db.equity.insert_one({"ts": now_iso(), "equity": s["equity"], "balance": s["balance"], "net_deposits": nd})
 
     candle_sync, candle_only, candle_delay = True, True, 7  # one scan per closed candle of the lab timeframe, 7 s after the close (entries and exits are candle-close decisions)
-    ai_gate, close_beyond_exit_ema = False, True
+    ai_gate, close_beyond_exit_ema, sessions_filter = False, True, True
 
     async def scan_once(self, settings: Settings, normal: bool = True):
         self.scanning = True
@@ -224,7 +230,7 @@ class LabEngine(TradingEngine):
                     i = len(df) - 2
                     row = df.iloc[i]
                     if self.running:
-                        await self._exit_on_cross(symbol, df, i, settings.timeframe)
+                        await self._exit_on_cross(symbol, df, i, settings.timeframe, settings)
                     tsig = ema_test(df, i, params=ema_test_params(settings)) if symbol in test_syms else None
                     self.analysis[symbol] = {"trend": trend_label(row), "rsi": round(float(row["rsi"]), 1), "macd_hist": float(row["macd_hist"]),
                                              "adx": round(float(row["adx"]), 1), "htf": None, "signal": tsig["side"] if tsig else None,
@@ -259,7 +265,7 @@ def build_router(lab: LabEngine, require_auth) -> APIRouter:
     @r.get("/meta")
     async def meta():
         return {"symbols": AVAILABLE_SYMBOLS, "timeframes": TIMEFRAMES, "strategies": [EMA_TEST], "strategy_keys": [], "strategy_info": STRATEGY_INFO,
-                "long_horizon_keys": [], "signal_modes": [], "mode_info": {}, "profiles": []}
+                "long_horizon_keys": [], "signal_modes": [], "mode_info": {}, "profiles": [], "session_list": [{"id": x[0], "name": x[1]} for x in SESSIONS]}
 
     @r.get("/overview")
     async def overview():

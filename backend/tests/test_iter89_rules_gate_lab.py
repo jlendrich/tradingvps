@@ -177,6 +177,9 @@ def test_ema_test_trades_are_not_learned(monkeypatch):
 
 
 def test_lab_is_isolated_paper_and_tagged(monkeypatch):
+    import engine as eng_mod
+    monkeypatch.setattr(eng_mod, "in_sessions", lambda allowed, now=None: True)  # Lab session filter: not under test here
+
     async def run():
         sent = patch_tg(monkeypatch)
         main, db = await mk("f")

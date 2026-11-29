@@ -18,6 +18,7 @@ import SettingsPanel from "@/components/bot/SettingsPanel";
 import Terminal from "@/components/bot/Terminal";
 import { Panel } from "@/components/bot/Panel";
 import LabLiveSettings from "@/components/bot/LabLiveSettings";
+import LabExchangePanel from "@/components/bot/LabExchangePanel";
 
 const TAB_CLS = "rounded-sm px-3 py-1.5 font-mono text-[11px] uppercase tracking-wider data-[state=active]:bg-fuchsia-500 data-[state=active]:text-[#07090E]";
 const brandOf = (suffix) => ({
@@ -120,10 +121,11 @@ export default function LabDashboard({ onLogout, bot = "lab", suffix = "" }) {
           </Panel>
         </div>
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-start">
-          <SettingsPanel testOnly settings={data.settings} meta={meta} hide={["scan_interval_sec", "followup_scans", "followup_every_min", "max_positions", "ai_min_confidence", "min_rr", "ai_enabled", "ai_funnel_enabled", "breakeven_enabled", "trailing_enabled", "htf_filter"]}
+          <SettingsPanel testOnly settings={data.settings} meta={meta} extraChips={[{ k: "sessions_allowed", label: "Sesiones para abrir posiciones", emptyLabel: "ninguna", options: meta?.session_list || [], hint: "El laboratorio solo abre nuevas operaciones del cruce EMA mientras alguna de las sesiones marcadas está abierta (Sídney, Tokio, Londres, Nueva York; horario de cada ciudad). Todas activadas = opera las 24 h. Sin ninguna marcada no abre operaciones. Las posiciones abiertas se gestionan igual en cualquier momento." }]} hide={["scan_interval_sec", "followup_scans", "followup_every_min", "max_positions", "ai_min_confidence", "min_rr", "ai_enabled", "ai_funnel_enabled", "breakeven_enabled", "trailing_enabled", "htf_filter"]}
             onSave={(body) => act(() => http.put("/settings", body), "Ajustes del laboratorio guardados")} />
           <Terminal logs={data.logs} onClear={() => act(() => http.delete("/logs"))} />
         </div>
+        {data.status.live_capable && <LabExchangePanel />}
         {data.status.live_capable && <LabLiveSettings refresh={refresh} />}
         <p className="pb-4 pt-2 font-mono text-[10px] uppercase tracking-wider text-slate-600">{data.status.mode === "REAL" ? "Operando con dinero real" : "Simulación con precios reales"} · No es asesoría financiera</p>
       </main>

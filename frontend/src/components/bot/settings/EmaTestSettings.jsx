@@ -19,6 +19,13 @@ const EXITS = [
     [["ema_be_atr", "Activar a + (×ATR)", 0.1, 1]]],
 ];
 
+const TOUCH = [
+  ["touch-close", "Cierre al tocar la EMA27 + N × ATR", "Cierra la operación cuando el precio en vivo toca la EMA27 en contra y avanza N × ATR más allá de ella (en compra: EMA27 − N × ATR; en venta: EMA27 + N × ATR), solo si en ese momento el PnL es positivo. Mientras esté activo, la regla de cerrar cuando una vela cierra al otro lado de la EMA27 queda desactivada.",
+    [["ema27_touch_close_atr", "Distancia más allá de la EMA27 (×ATR)", 0.1, 0.5]], "ema27_touch_close_on"],
+  ["touch-partial", "Parcial al tocar la EMA27: N %", "Cuando el precio en vivo toca la EMA27 en contra de la operación y el PnL es positivo en ese momento, cierra ese porcentaje de la posición (una sola vez por operación). Si el lote mínimo no permite dividir la posición, el parcial se omite.",
+    [["ema27_touch_partial_pct", "Porcentaje a cerrar (%)", 5, 50]], "ema27_touch_partial_on"],
+];
+
 export default function EmaTestSettings({ form, set, meta, main = false, lab = false }) {
   if (!("ema_test_enabled" in form)) return null;
   const on = main || !!form.ema_test_enabled;
@@ -63,7 +70,7 @@ export default function EmaTestSettings({ form, set, meta, main = false, lab = f
         <p className="text-[11px] text-slate-500">Pulsa un par para encenderlo o apagarlo en el test. Operan aunque no estén en «Pares a operar». Las operaciones del test llevan la etiqueta «Cruce EMAs Especial» en posiciones e historial.</p>
       </div>
       </>}
-      {main && (
+      {(main || lab) && (
         <div className="mt-3 flex flex-wrap items-center gap-3 rounded-sm border border-[#1E293B] bg-[#07090E]/60 p-2.5">
           <div className="min-w-[180px] flex-1">
             <p className="text-sm text-slate-200">Stop loss (N × ATR)</p>
@@ -127,16 +134,16 @@ export default function EmaTestSettings({ form, set, meta, main = false, lab = f
           </div>
         )}
       </div>
-      {(main || lab) && EXITS.map(([key, title, hint, fields]) => (
+      {[...(main || lab ? EXITS : []), ...TOUCH].map(([key, title, hint, fields, onKey = `ema_${key}_on`]) => (
         <div key={key} data-testid={`ema-exit-${key}`} className="mt-3 rounded-sm border border-[#1E293B] bg-[#07090E]/60 p-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="min-w-[180px] flex-1">
               <p className="text-sm text-slate-200">{title}</p>
               <p className="text-[11px] text-slate-500">{hint}</p>
             </div>
-            <Switch data-testid={`settings-ema-${key}-switch`} checked={!!form[`ema_${key}_on`]} onCheckedChange={(v) => set(`ema_${key}_on`, v)} className="data-[state=checked]:bg-fuchsia-500" />
+            <Switch data-testid={`settings-ema-${key}-switch`} checked={!!form[onKey]} onCheckedChange={(v) => set(onKey, v)} className="data-[state=checked]:bg-fuchsia-500" />
           </div>
-          {form[`ema_${key}_on`] && (
+          {form[onKey] && (
             <div className="mt-2 flex flex-wrap items-end gap-3">
               {fields.map(([k, label, step, def]) => (
                 <label key={k} className="block">

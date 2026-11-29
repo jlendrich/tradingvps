@@ -392,12 +392,19 @@ def _ema_test_confirmed(df, i, c: dict) -> Optional[dict]:
     if gap >= c["dist_atr"]:
         return None
     long = bool(up)
+    if not candle_colour_ok(a, long):
+        return None
     sl_k = float(c.get("sl_atr") or SAFETY_SL_ATR)
     sl, tp = _atr_levels(a, long, None, sl_k, 2 * sl_k)
     reasons = [f"EMA9 cruzó {'al alza' if long else 'a la baja'} la EMA21 hace {i - cross} vela(s) (máx. {int(c['bars'])})",
                f"Entrada confirmada: ADX {adx[i]:.1f} > {c['adx']:g} con las EMAs a {gap:.2f}×ATR (máx. {c['dist_atr']:g}×ATR)",
-               f"SL de seguridad {sl_k:g}×ATR · salida en el siguiente cruce contrario"]
+               f"Vela de la señal {'verde' if long else 'roja'} al cierre · SL de seguridad {sl_k:g}×ATR · salida en el siguiente cruce contrario"]
     return {**_signal("long" if long else "short", a, sl, tp, EMA_TEST, reasons, 3, int(a["ts"])), "exit_mode": "cross"}
+
+
+def candle_colour_ok(a, long: bool) -> bool:
+    """The signal candle must close green for a buy and red for a sell."""
+    return float(a["close"]) > float(a["open"]) if long else float(a["close"]) < float(a["open"])
 
 
 def ema_test(df, i, htf=None, params=None, m=None) -> Optional[dict]:
@@ -412,13 +419,15 @@ def ema_test(df, i, htf=None, params=None, m=None) -> Optional[dict]:
     else:
         return None
     long = side == "long"
+    if not candle_colour_ok(a, long):
+        return None  # the cross candle closed against the side (red for a buy / green for a sell)
     adx_min = float((params or {}).get("ema_test_adx_min") or 0)
     adx = float(a["adx"]) if "adx" in a else 0.0
     if adx_min and adx < adx_min:
         return None  # sideways filter: ignore the cross (the exit on the opposite cross still applies to open positions)
     sl_k = float((params or {}).get("ema_test_sl_atr") or SAFETY_SL_ATR)
     sl, tp = _atr_levels(a, long, None, sl_k, 2 * sl_k)  # SL = safety net only (executed); TP virtual (never executed)
-    reasons = [f"EMA9 cruza {'al alza' if long else 'a la baja'} la EMA21 al cierre de la vela",
+    reasons = [f"EMA9 cruza {'al alza' if long else 'a la baja'} la EMA21 al cierre de una vela {'verde' if long else 'roja'}",
                (f"Filtro de lateral: ADX {adx:.1f} ≥ {adx_min:g} · " if adx_min else "Test experimental · ") + f"SL de seguridad {sl_k:g}×ATR · salida y giro en el siguiente cruce contrario"]
     return {**_signal(side, a, sl, tp, EMA_TEST, reasons, 3, int(a["ts"])), "exit_mode": "cross"}
 

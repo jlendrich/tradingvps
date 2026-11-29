@@ -24,6 +24,8 @@ from live import LiveBroker
 from shadow import open_shadow, monitor_shadows
 import followup as fu_mod
 import manual_ops
+import ema27_touch
+from fx.market import in_sessions, session_names
 import overextension
 import evolution
 import funding
@@ -90,6 +92,7 @@ class TradingEngine:
         self.news = None
         self.cfg = None
         self._last_equity = None
+        self.ema27 = {}  # symbol → EMA27 of the last closed candle (EMA27-touch exits of EMA-cross trades)
         self._cash_checked = 0.0
         self.bybit = broker_health.fresh_health()
 
@@ -760,13 +763,16 @@ class TradingEngine:
             self.scanning = False
 
     close_beyond_exit_ema = False  # Bybit Labs: an EMA-cross trade also leaves when a candle CLOSES on the wrong side of the EMA27
+    sessions_filter = False  # Bybit Labs: test entries only inside the selected forex sessions
 
-    async def _exit_on_cross(self, symbol: str, df, i: int, tf: str = None):
+    async def _exit_on_cross(self, symbol: str, df, i: int, tf: str = None, settings: Settings = None):
         """Strategy exits decided at candle close (ema_cross / ema_test: the EMAs crossed back against the position; labs: the candle closed beyond the EMA27)."""
         row = df.iloc[i]
+        self.ema27[symbol] = float(row["ema27"])
         closed_ms = int(row["ts"]) + TF_SECONDS[tf] * 1000 if tf else 0
+        candle_rule = not settings or ema27_touch.candle_close_rule_on(settings)
         async for d in self.db.positions.find({"symbol": symbol, "strategy": {"$in": list(EXIT_ON_CROSS)}}, {"_id": 1, "side": 1, "strategy": 1, "opened_at": 1}):
-            beyond = (self.close_beyond_exit_ema and tf and d["strategy"] == EMA_TEST and closed_beyond_exit_ema(d["side"], row)
+            beyond = (self.close_beyond_exit_ema and candle_rule and tf and d["strategy"] == EMA_TEST and closed_beyond_exit_ema(d["side"], row)
                       and closed_ms > datetime.fromisoformat(d["opened_at"]).timestamp() * 1000)  # only candles that closed after the entry
             if beyond and not exit_signal(d["strategy"], d["side"], row):
                 await self.log("INFO", f"{symbol}: la vela cerró {'por debajo' if d['side'] == 'long' else 'por encima'} de la EMA27 ({float(row['ema27']):.6g}) con la posición {d['side'].upper()} abierta · cierre por la regla «cierre de vela al otro lado de la EMA27»")
@@ -790,6 +796,7 @@ class TradingEngine:
         open_syms = [p["symbol"] for p in await self._open_and_pending()]
         block = ("límite de pérdida diaria alcanzado" if acc["daily_paused"] else "ya existe una posición abierta en el par" if symbol in open_syms
                  else "Bybit sin respuesta · sin conexión con el exchange" if self.live and self.bybit["down_since"]
+                 else f"fuera de las sesiones permitidas ({session_names(settings.sessions_allowed) or 'ninguna'})" if self.sessions_filter and not (settings.sessions_allowed and in_sessions(settings.sessions_allowed))
                  else await ai_advisor.balance_block() if self.ai_gate else None)
         if block:
             signal.ai_decision, signal.note = "BLOQUEADA", f"Bloqueada por riesgo: {block}"

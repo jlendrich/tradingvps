@@ -73,6 +73,7 @@ class FxEngine(AccountMixin, PositionsMixin, SignalsMixin):
         self.store = None
         self.hfm = _fresh_health()
         self._last_equity = None
+        self.ema27 = {}  # symbol → EMA27 of the last closed candle (EMA27-touch exits)
         self._cash_checked = 0.0
 
     async def apply_config(self, cfg):

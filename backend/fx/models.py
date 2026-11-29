@@ -85,6 +85,10 @@ class FxSettings(BaseModel):
     ema_test_confirm_dist_atr: float = 0.5
     ema_test_confirm_bars: int = 20
     ema_sl_atr: float = 3.0
+    ema27_touch_close_on: bool = False   # EMA-cross trades: close when the live price touches the EMA27 and goes N×ATR beyond it, with PnL > 0 (replaces the candle-close EMA27 rule)
+    ema27_touch_close_atr: float = 0.5
+    ema27_touch_partial_on: bool = False  # EMA-cross trades: take N % profit when the live price touches the EMA27, with PnL > 0 (once)
+    ema27_touch_partial_pct: float = 50.0
     ema_partial_on: bool = False     # Pepperstone exits, each with its own toggle: partial close of ema_partial_pct % at +ema_partial_at_atr × ATR
     ema_partial_pct: float = 50.0
     ema_partial_at_atr: float = 1.5
@@ -288,6 +292,10 @@ class FxSettingsUpdate(BaseModel):
     ema_test_confirm_dist_atr: Optional[float] = Field(default=None, ge=0.1, le=3.0)
     ema_test_confirm_bars: Optional[int] = Field(default=None, ge=1, le=100)
     ema_sl_atr: Optional[float] = Field(default=None, ge=0.5, le=10)
+    ema27_touch_close_on: Optional[bool] = None
+    ema27_touch_close_atr: Optional[float] = Field(default=None, ge=0, le=10)
+    ema27_touch_partial_on: Optional[bool] = None
+    ema27_touch_partial_pct: Optional[float] = Field(default=None, gt=0, lt=100)
     ema_partial_on: Optional[bool] = None
     ema_partial_pct: Optional[float] = Field(default=None, gt=0, le=100)
     ema_partial_at_atr: Optional[float] = Field(default=None, gt=0)

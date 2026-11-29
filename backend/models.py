@@ -77,6 +77,12 @@ class Settings(BaseModel):
     ema_trail_atr: float = 2.0
     ema_be_on: bool = False          # stop to breakeven (entry + fees) at +ema_be_atr × ATR
     ema_be_atr: float = 1.0
+    ema_sl_atr: float = 3.0          # Bybit Labs: safety SL of the EMA-cross trades (N × ATR)
+    sessions_allowed: List[str] = ["sydney", "tokyo", "london", "newyork"]  # Bybit Labs: new entries only while one of these sessions is open
+    ema27_touch_close_on: bool = False   # EMA-cross trades: close when the live price touches the EMA27 and goes N×ATR beyond it, with PnL > 0 (replaces the candle-close EMA27 rule)
+    ema27_touch_close_atr: float = 0.5
+    ema27_touch_partial_on: bool = False  # EMA-cross trades: take N % profit when the live price touches the EMA27, with PnL > 0 (once)
+    ema27_touch_partial_pct: float = 50.0
     ema_test_confirm_enabled: bool = False
     ema_test_confirm_adx: float = 24.0
     ema_test_confirm_dist_atr: float = 0.5
@@ -116,6 +122,11 @@ class Settings(BaseModel):
     partial_tp_r: float = 1.5
     partial_tp_pct: int = 50
     bot_running: bool = False
+
+    @field_validator("sessions_allowed")
+    @classmethod
+    def _sessions(cls, v):
+        return [x for x in dict.fromkeys(v or []) if x in ("sydney", "tokyo", "london", "newyork")]
 
     @field_validator("be_start_r", "trail_start_r", "partial_tp_r")
     @classmethod
@@ -242,6 +253,12 @@ class SettingsUpdate(BaseModel):
     ema_trail_atr: Optional[float] = Field(default=None, gt=0)
     ema_be_on: Optional[bool] = None
     ema_be_atr: Optional[float] = Field(default=None, gt=0)
+    ema_sl_atr: Optional[float] = Field(default=None, ge=0.5, le=10)
+    sessions_allowed: Optional[List[str]] = None
+    ema27_touch_close_on: Optional[bool] = None
+    ema27_touch_close_atr: Optional[float] = Field(default=None, ge=0, le=10)
+    ema27_touch_partial_on: Optional[bool] = None
+    ema27_touch_partial_pct: Optional[float] = Field(default=None, gt=0, lt=100)
     ema_test_confirm_enabled: Optional[bool] = None
     ema_test_confirm_adx: Optional[float] = Field(default=None, ge=5, le=60)
     ema_test_confirm_dist_atr: Optional[float] = Field(default=None, ge=0.1, le=3.0)
@@ -316,6 +333,7 @@ class Position(BaseDocument):
     mfe_r: float = 0.0
     mae_r: float = 0.0
     partial_done: bool = False
+    touch_partial_done: bool = False  # EMA27-touch partial already taken
     partial_gross: float = 0.0
     partial_fees: float = 0.0
     ai_review: Optional[Dict[str, Any]] = None
