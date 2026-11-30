@@ -11,6 +11,10 @@ from orderflow.engine import clean
 SORT_DESC = -1
 
 
+class OfResetRequest(BaseModel):
+    initial: float = Field(ge=100, le=1_000_000)
+
+
 class OfSettingsUpdate(BaseModel):
     running: Optional[bool] = None
     risk_pct: Optional[float] = Field(default=None, ge=0.1, le=3.0)
@@ -42,9 +46,14 @@ def build_router(bot):
                 await bot.log("INFO", "Bot iniciado (paper)" if patch["running"] else "Bot detenido")
         return (await bot.state())["settings"]
 
+    @r.post("/of/reset")
+    async def of_reset(body: OfResetRequest):
+        acc = await bot.reset(round(body.initial, 2))
+        return clean(acc)
+
     @r.get("/of/signals")
     async def of_signals(limit: int = 30):
-        rows = await bot.db.of_signals.find({}, {"context.gamma.strikes": 0, "context.cot.weeks": 0}).sort("_id", SORT_DESC).limit(min(limit, 100)).to_list(100)
+        rows = await bot.db.of_signals.find({"archived": {"$ne": True}}, {"context.gamma.strikes": 0, "context.cot.weeks": 0}).sort("_id", SORT_DESC).limit(min(limit, 100)).to_list(100)
         return [clean(x) for x in rows]
 
     @r.get("/of/signals/{sid}")
@@ -59,7 +68,7 @@ def build_router(bot):
 
     @r.get("/of/trades")
     async def of_trades(limit: int = 100):
-        return [clean(x) for x in await bot.db.of_trades.find().sort("_id", SORT_DESC).limit(min(limit, 500)).to_list(500)]
+        return [clean(x) for x in await bot.db.of_trades.find({"archived": {"$ne": True}}).sort("_id", SORT_DESC).limit(min(limit, 500)).to_list(500)]
 
     @r.get("/of/logs")
     async def of_logs(limit: int = 60):

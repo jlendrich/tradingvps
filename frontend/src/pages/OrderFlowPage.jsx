@@ -10,6 +10,7 @@ import OfSignals from "@/components/orderflow/OfSignals";
 import OfContext from "@/components/orderflow/OfContext";
 import OfTrades from "@/components/orderflow/OfTrades";
 import OfSettings from "@/components/orderflow/OfSettings";
+import OfResetButton from "@/components/orderflow/OfResetButton";
 import { OfReadiness, OfRegistry } from "@/components/orderflow/OfStatus";
 
 const load = async () => {
@@ -17,7 +18,7 @@ const load = async () => {
   return { ...s.data, signals: sig.data, trades: tr.data };
 };
 
-function Header({ d, onToggle }) {
+function Header({ d, onToggle, onReset }) {
   const nav = useNavigate();
   const f = d.feed;
   return (
@@ -34,6 +35,7 @@ function Header({ d, onToggle }) {
           {f.connected ? `Flujo en vivo · ${f.source}` : `Sin conexión${f.error ? ` · ${f.error}` : ""}`}
         </span>
         <span data-testid="of-equity" className="flex items-center gap-1.5 font-mono text-sm text-slate-100"><Wallet className="h-4 w-4 text-slate-500" />{fmtUsd(d.account.equity)}</span>
+        <OfResetButton current={d.account.initial} onReset={onReset} />
         <Button data-testid="of-toggle-btn" onClick={onToggle} className={`h-9 rounded-sm font-mono text-[11px] font-bold uppercase tracking-wider ${d.settings.running ? "bg-rose-500 hover:bg-rose-400" : "bg-cyan-500 text-[#07090E] hover:bg-cyan-400"}`}>
           {d.settings.running ? <><Square className="mr-1.5 h-3.5 w-3.5" />Detener</> : <><Play className="mr-1.5 h-3.5 w-3.5" />Iniciar paper</>}
         </Button>
@@ -65,7 +67,8 @@ export default function OrderFlowPage() {
   return (
     <div data-testid="orderflow-page" className="min-h-screen bg-[#07090E] px-4 py-6 text-slate-200 sm:px-8">
       <div className="mx-auto max-w-[1500px] space-y-5">
-        <Header d={data} onToggle={() => call(() => api.put("/of/settings", { running: !data.settings.running }), data.settings.running ? "Bot detenido" : "Bot iniciado en paper")} />
+        <Header d={data} onToggle={() => call(() => api.put("/of/settings", { running: !data.settings.running }), data.settings.running ? "Bot detenido" : "Bot iniciado en paper")}
+          onReset={(initial) => { setSel(null); call(() => api.post("/of/reset", { initial }), `Cuenta paper reiniciada con ${initial.toLocaleString("es")} USDT`); }} />
         <Warmup feed={data.feed} />
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
           <Panel testId="of-signals-panel" title="Señales y veredicto de la IA" icon={Radar} className="lg:col-span-5" bodyClass="p-3" delay={60}>

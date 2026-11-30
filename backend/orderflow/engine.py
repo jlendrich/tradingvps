@@ -213,6 +213,17 @@ class OrderFlowBot:
         await self.close(p, self.feed.state[p["symbol"]].last or p["entry"], "manual")
         return True
 
+    async def reset(self, initial: float) -> dict:
+        """New paper account: open orders/positions cancelled and the history archived (kept in the DB, hidden from the panel and the readiness checklist)."""
+        now = iso()
+        await self.db.of_orders.update_many({"status": "open"}, {"$set": {"status": "cancelled", "cancelled_at": now}})
+        await self.db.of_positions.update_many({"status": "open"}, {"$set": {"status": "cancelled", "cancelled_at": now}})
+        for col in (self.db.of_trades, self.db.of_signals):
+            await col.update_many({"archived": {"$ne": True}}, {"$set": {"archived": True, "archived_at": now}})
+        await self.db.of_account.update_one({"_id": "main"}, {"$set": {"initial": initial, "balance": initial, "peak": initial, "reset_at": now}})
+        await self.log("INFO", f"Cuenta paper reiniciada con {initial:,.2f} USDT")
+        return await self.db.of_account.find_one({"_id": "main"})
+
     # ---------- weekly walk-forward ----------
     async def _maybe_revalidate(self, now: float):
         reg = await self.db.of_registry.find_one({"_id": "main"})
@@ -241,7 +252,7 @@ class OrderFlowBot:
 
     # ---------- read models ----------
     async def readiness(self) -> dict:
-        tr = await self.db.of_trades.find({}, {"r": 1, "closed_at": 1, "opened_at": 1}).sort("closed_at", 1).to_list(5000)
+        tr = await self.db.of_trades.find({"archived": {"$ne": True}}, {"r": 1, "closed_at": 1, "opened_at": 1}).sort("closed_at", 1).to_list(5000)
         r = np.array([t["r"] for t in tr]) if tr else np.array([])
         eq = np.cumsum(r) if len(r) else np.array([0.0])
         days = (time.time() - datetime.fromisoformat(tr[0]["opened_at"]).timestamp()) / 86400 if tr else 0

@@ -137,3 +137,26 @@ def test_readiness_needs_trades_and_keys(monkeypatch):
     monkeypatch.delenv("BYBIT_OF_API_KEY", raising=False)
     rd = with_bot(lambda bot: bot.readiness())
     assert not rd["ready"] and [c["id"] for c in rd["checks"]] == ["trades", "avg_r", "pf", "dd_r", "days", "keys"]
+
+
+def test_reset_archives_history_and_sets_new_balance():
+    async def run(bot):
+        await bot.db.of_trades.insert_one({"r": 1.0, "opened_at": "2026-01-01T00:00:00+00:00", "closed_at": "2026-01-01T01:00:00+00:00"})
+        await bot.db.of_signals.insert_one({"symbol": "ETHUSDT"})
+        await bot.db.of_orders.insert_one({"symbol": "ETHUSDT", "status": "open"})
+        await bot.db.of_positions.insert_one({"symbol": "SOLUSDT", "status": "open"})
+        acc = await bot.reset(2500.0)
+        assert acc["initial"] == acc["balance"] == acc["peak"] == 2500.0 and acc["reset_at"]
+        assert await bot.db.of_orders.count_documents({"status": "open"}) == 0 and await bot.db.of_positions.count_documents({"status": "cancelled"}) == 1
+        assert await bot.db.of_trades.count_documents({"archived": True}) == 1 and await bot.db.of_signals.count_documents({"archived": True}) == 1
+        assert (await bot.readiness())["metrics"]["trades"] == 0      # history kept in the DB but not counted
+    with_bot(run)
+
+
+def test_reset_api_validates_amount():
+    from orderflow.routes import OfResetRequest
+    with pytest.raises(ValueError):
+        OfResetRequest(initial=50)
+    with pytest.raises(ValueError):
+        OfResetRequest(initial=2_000_000)
+    assert OfResetRequest(initial=5000).initial == 5000
