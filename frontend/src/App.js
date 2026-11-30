@@ -6,6 +6,7 @@ import { Layers, Loader2 } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { http, errMsg, getToken, setToken, setApiBase, fmtTime } from "@/lib/api";
 import BotSelector from "@/pages/BotSelector";
+import OrderFlowPage from "@/pages/OrderFlowPage";
 import FxDashboard from "@/fx/FxDashboard";
 import { usePolling } from "@/hooks/usePolling";
 import Header from "@/components/bot/Header";
@@ -195,6 +196,7 @@ export default function App() {
           <Route path="/bybit" element={<Dashboard onLogout={logout} />} />
           <Route path="/hotforex" element={<FxDashboard onLogout={logout} bot="fx" />} />
           <Route path="/pepperstone" element={<FxDashboard onLogout={logout} bot="pepper" />} />
+          <Route path="/orderflow" element={<OrderFlowPage />} />
           <Route path="/hotforex-v2" element={<FxDashboard onLogout={logout} bot="fx2" />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Zap, Landmark, Flame, Crosshair, FlaskConical, ArrowRight, LogOut, Loader2 } from "lucide-react";
+import { Zap, Landmark, Flame, Crosshair, Radar, FlaskConical, ArrowRight, LogOut, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { api, setApiBase, fmtUsd, fmtPct, pnlClass } from "@/lib/api";
 
@@ -33,8 +33,16 @@ const BOTS = [
     desc: "Rupturas del rango de apertura de cada sesión y del rango asiático. Antes de cada orden, la Máquina del tiempo simula 10.000 veces el resto de la sesión y repite la regla en los últimos 60 días: solo entra con ventaja clara. Sin IA, cierre al final de la sesión.",
     tags: ["Rupturas de sesión", "Máquina del tiempo · 10.000 simulaciones", "Paper / REAL HFM (cuenta propia)"],
   },
+  {
+    key: "of", path: "/orderflow", icon: Radar, accent: "cyan",
+    title: <>Order Flow <span className="text-cyan-300">AI</span></>,
+    subtitle: "ETH · SOL en Bybit · flujo de órdenes real",
+    desc: "Footprint, CVD, VWAP y perfil de volumen con cada operación real de Bybit. Solo opera los setups validados en el backtest de 90 días (se revalidan cada semana); la IA decide con el mapa de calor, la gamma de Deribit, el COT y las noticias. Órdenes límite, en paper.",
+    tags: ["Order flow real", "IA juez final", "Paper · luego subcuenta Bybit"],
+  },
 ];
 const ACCENT = {
+  cyan: { ring: "hover:border-cyan-400/60 hover:shadow-[0_0_0_1px_rgba(34,211,238,0.35),0_30px_80px_-30px_rgba(34,211,238,0.35)]", mark: "bg-cyan-400 text-[#07090E]", btn: "bg-cyan-400 text-[#07090E] hover:bg-cyan-300", tag: "border-cyan-400/30 text-cyan-300" },
   fuchsia: { ring: "hover:border-fuchsia-500/60 hover:shadow-[0_0_0_1px_rgba(217,70,239,0.35),0_30px_80px_-30px_rgba(217,70,239,0.35)]", mark: "bg-fuchsia-500 text-[#07090E]", btn: "bg-fuchsia-500 text-[#07090E] hover:bg-fuchsia-400", tag: "border-fuchsia-500/30 text-fuchsia-300" },
   amber: { ring: "hover:border-amber-500/60 hover:shadow-[0_0_0_1px_rgba(247,166,0,0.35),0_30px_80px_-30px_rgba(247,166,0,0.35)]", mark: "bg-amber-500 text-[#07090E]", btn: "bg-amber-500 text-[#07090E] hover:bg-amber-400", tag: "border-amber-500/30 text-amber-300" },
   sky: { ring: "hover:border-sky-500/60 hover:shadow-[0_0_0_1px_rgba(56,189,248,0.35),0_30px_80px_-30px_rgba(56,189,248,0.35)]", mark: "bg-sky-500 text-[#07090E]", btn: "bg-sky-500 text-[#07090E] hover:bg-sky-400", tag: "border-sky-500/30 text-sky-300" },
@@ -66,9 +74,9 @@ export default function BotSelector({ onLogout }) {
     setApiBase("");
     document.title = "AI Trading · Selecciona un bot";
     const load = async () => {
-      const [c, f, p, f2] = await Promise.allSettled([api.get("/overview"), api.get("/fx/overview"), api.get("/pepper/overview"), api.get("/fx2/overview")]);
+      const [c, f, p, f2, of] = await Promise.allSettled([api.get("/overview"), api.get("/fx/overview"), api.get("/pepper/overview"), api.get("/fx2/overview"), api.get("/of/overview")]);
       const v = (r) => (r.status === "fulfilled" ? r.value.data : { error: true });
-      setStatus({ crypto: v(c), fx: v(f), pepper: v(p), fx2: v(f2) });
+      setStatus({ crypto: v(c), fx: v(f), pepper: v(p), fx2: v(f2), of: v(of) });
     };
     load();
   }, []);

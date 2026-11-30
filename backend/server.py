@@ -269,6 +269,10 @@ app.include_router(market_routes.router)
 app.include_router(chat_routes.router)
 for _eng, _st in FX_BOTS:
     app.include_router(fx_routes.build_router(_eng, _st))
+from orderflow.engine import OrderFlowBot  # noqa: E402
+from orderflow import routes as of_routes  # noqa: E402
+of_bot = OrderFlowBot(db)
+app.include_router(of_routes.build_router(of_bot))
 app.add_middleware(
     CORSMiddleware,
     allow_credentials=True,
@@ -296,10 +300,12 @@ async def startup():
         st.listeners.append(eng.apply_config)
         await st.load()
         await eng.init()
+    await of_bot.init()
 
 
 @app.on_event("shutdown")
 async def shutdown():
+    await of_bot.shutdown()
     for eng, _st in reversed(FX_BOTS):
         await eng.shutdown()
     await trade_guard.calendar.aclose()
