@@ -71,7 +71,31 @@ class FxSettings(BaseModel):
     atr_tp_mult: float = 4.0
     ema_test_partial_enabled: bool = False
     ema_test_partial_atr: float = 1.5
+    v2_sessions: List[str] = ["asia", "london", "newyork"]   # Hotforex V2 only: session breakouts + Time Machine
+    v2_target_r: float = 1.5
+    v2_edge_min: float = 10.0
+    v2_replays: int = 10000
+    v2_or_minutes: int = 15
+    v2_max_trades_day: int = 6
+    v2_trend_filter: bool = True
+    v2_asia_range: bool = True
     bot_running: bool = False
+
+    @field_validator("v2_sessions")
+    @classmethod
+    def _v2_sessions(cls, v):
+        from fx.v2.sessions import SESSION_IDS as V2_IDS
+        v = [s for s in dict.fromkeys(v or []) if s in V2_IDS]
+        if not v:
+            raise ValueError("Selecciona al menos una sesión")
+        return v
+
+    @field_validator("v2_or_minutes")
+    @classmethod
+    def _v2_or(cls, v):
+        if v not in (5, 10, 15, 30):
+            raise ValueError("Rango de apertura inválido (5, 10, 15 o 30 minutos)")
+        return v
 
     @field_validator("ai_min_confidence", mode="before")
     @classmethod
@@ -254,6 +278,14 @@ class FxSettingsUpdate(BaseModel):
     atr_tp_mult: Optional[float] = Field(default=None, ge=0.5, le=20)
     ema_test_partial_enabled: Optional[bool] = None
     ema_test_partial_atr: Optional[float] = Field(default=None, ge=0.5, le=3.0)
+    v2_sessions: Optional[List[str]] = None
+    v2_target_r: Optional[float] = Field(default=None, ge=1.0, le=3.0)
+    v2_edge_min: Optional[float] = Field(default=None, ge=0, le=30)
+    v2_replays: Optional[int] = Field(default=None, ge=1000, le=20000)
+    v2_or_minutes: Optional[int] = None
+    v2_max_trades_day: Optional[int] = Field(default=None, ge=1, le=20)
+    v2_trend_filter: Optional[bool] = None
+    v2_asia_range: Optional[bool] = None
 
 
 class HfmTestRequest(BaseModel):

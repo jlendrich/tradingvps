@@ -1,5 +1,5 @@
 import { createContext, useContext } from "react";
-import { Landmark, Flame } from "lucide-react";
+import { Landmark, Flame, Crosshair } from "lucide-react";
 import { dataLabel, dataTooltip } from "./feedLabels";
 
 // Branding of the two MetaTrader bots that share the FX dashboard. `bot` = "fx" (HotForex) | "pepper" (Pepperstone).
@@ -21,10 +21,17 @@ export const BRANDS = {
     header: { title: <>Pepperstone <span className="text-teal-300">AI</span> trading</>, subtitle: (s) => `Forex · Metales · ${s.costs?.label || "Razor"} · ${s.ai?.label || "IA"}`, icon: Flame,
       liveLabel: liveLabel("Pepperstone"), dataLabel: dataLabel("Pepperstone"), dataTooltip: dataTooltip("Pepperstone"), resetHint: resetHint("Pepperstone") },
   },
+  fx2: {
+    bot: "fx2", path: "/hotforex-v2", api: "/api/fx2", name: "Hotforex V2", short: "Hotforex V2", broker: "HFM", brokerLong: "Hotforex V2", accent: "fuchsia", v2: true,
+    accentText: "text-fuchsia-300", chip: "border-fuchsia-500/40 bg-fuchsia-500/10 text-fuchsia-300", spinner: "text-fuchsia-300",
+    costsNote: "spread HFM como único coste", icon: Crosshair,
+    header: { title: <>Hotforex <span className="text-fuchsia-300">V2</span></>, subtitle: () => "Rupturas de sesión · Máquina del tiempo · sin IA", icon: Crosshair,
+      liveLabel: liveLabel("HFM"), dataLabel: dataLabel("HFM"), dataTooltip: dataTooltip("HFM"), resetHint: resetHint("HFM") },
+  },
 };
 
 export const BrandContext = createContext(BRANDS.fx);
 export const useBrand = () => useContext(BrandContext);
 // Human names for every bot key used by shared components (chat, backups, docs).
-export const BOT_NAMES = { crypto: "Bybit", fx: "HotForex", pepper: "Pepperstone" };
-export const BROKER_NAMES = { crypto: "Bybit", fx: "HFM", pepper: "Pepperstone" };
+export const BOT_NAMES = { crypto: "Bybit", fx: "HotForex", pepper: "Pepperstone", fx2: "Hotforex V2" };
+export const BROKER_NAMES = { crypto: "Bybit", fx: "HFM", pepper: "Pepperstone", fx2: "HFM" };

@@ -7,7 +7,7 @@ import trade_guard
 from fx.market import market_status
 from deps import engine, store, FX_BOTS, ai_usage
 
-PANEL_LABEL = {"crypto": "Bybit (cripto)", "fx": "HotForex (forex/metales)", "pepper": "Pepperstone (forex/metales)"}
+PANEL_LABEL = {"crypto": "Bybit (cripto)", "fx": "HotForex (forex/metales)", "pepper": "Pepperstone (forex/metales)", "fx2": "Hotforex V2 (rupturas de sesión + Máquina del tiempo)"}
 
 logger = logging.getLogger("chat.context")
 SKIP_SETTINGS = {"bot_running", "symbol_params", "strategy", "disabled_strategies", "signal_mode", "risk_profile"}

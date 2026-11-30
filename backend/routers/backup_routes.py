@@ -12,7 +12,7 @@ from pydantic import BaseModel
 import backup
 import notify
 import migrations
-from deps import engine, db, store, fx_engine, pep_engine, FX_BOTS, ALL_ENGINES, ai_usage, protected_router
+from deps import engine, db, store, fx_engine, pep_engine, v2_engine, FX_BOTS, ALL_ENGINES, ai_usage, protected_router
 from routers import cron_routes
 
 logger = logging.getLogger(__name__)
@@ -77,7 +77,7 @@ async def backup_status():
         logger.exception("backup list")
         backups, error = [], f"No se pudo leer la carpeta de copias ({backup.DIR}): {str(e)[:120]}"
     return {"backups": backups, "last": meta, "keep_days": backup.KEEP_DAYS, "max_upload_mb": backup.MAX_UPLOAD_MB, "error": error,
-            "bots_running": {"crypto": engine.running, "fx": fx_engine.running, "pepper": pep_engine.running}, "telegram": notify.is_on("system"), "confirm_word": CONFIRM}
+            "bots_running": {"crypto": engine.running, "fx": fx_engine.running, "pepper": pep_engine.running, "fx2": v2_engine.running}, "telegram": notify.is_on("system"), "confirm_word": CONFIRM}
 
 
 @router.post("/backup/create")

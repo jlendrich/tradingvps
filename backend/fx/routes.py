@@ -258,4 +258,7 @@ def build_router(engine, store):
     register(router, engine, store)
     routes_analysis.register(router, engine, store)
     routes_hfm.register(router, engine, store)
+    if engine.profile.key == "hfm2":
+        from fx.v2 import routes as v2_routes
+        v2_routes.register(router, engine)
     return router

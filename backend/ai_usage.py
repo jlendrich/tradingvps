@@ -5,6 +5,7 @@ BOT_KINDS = {
     "crypto": {"signals": ("signal", "signal-fast"), "reviews": ("advisor",)},
     "fx": {"signals": ("fx-signal", "fx-signal-fast"), "reviews": ("fx-advisor",)},
     "pepper": {"signals": ("pep-signal", "pep-signal-fast"), "reviews": ("pep-advisor",)},
+    "fx2": {"signals": ("fx2-signal",), "reviews": ("fx2-advisor",)},
 }
 
 

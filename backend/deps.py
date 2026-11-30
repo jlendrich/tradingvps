@@ -24,13 +24,14 @@ ai_advisor.set_usage_hook(ai_usage.record)
 from fx.engine import FxEngine  # noqa: E402
 from fx.config import FxConfigStore  # noqa: E402
 from fx.market import FxMarket  # noqa: E402
-from fx.broker import HFM, PEPPERSTONE  # noqa: E402
+from fx.broker import HFM, PEPPERSTONE, HFM_V2  # noqa: E402
+from fx.v2.engine import FxV2Engine  # noqa: E402
 
 fx_market = FxMarket()  # one Yahoo Finance client shared by every MetaTrader bot (same symbols, half the requests)
 
 
-def _fx_bot(profile):
-    eng = FxEngine(db, profile, fx_market)
+def _fx_bot(profile, cls=FxEngine):
+    eng = cls(db, profile, fx_market)
     st = FxConfigStore(db, profile)
     eng.store = st
     return eng, st
@@ -38,9 +39,10 @@ def _fx_bot(profile):
 
 fx_engine, fx_store = _fx_bot(HFM)
 pep_engine, pep_store = _fx_bot(PEPPERSTONE)
+v2_engine, v2_store = _fx_bot(HFM_V2, FxV2Engine)
 fx_market._shared_owner = fx_engine
-FX_BOTS = ((fx_engine, fx_store), (pep_engine, pep_store))
-ALL_ENGINES = (engine, fx_engine, pep_engine)
+FX_BOTS = ((fx_engine, fx_store), (pep_engine, pep_store), (v2_engine, v2_store))
+ALL_ENGINES = (engine, fx_engine, pep_engine, v2_engine)
 
 async def _ai_health_event(event: str, h: dict):
     """AI provider down/up → log in both bots (they share the AI config) + Telegram 'system' alert."""

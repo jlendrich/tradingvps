@@ -78,6 +78,12 @@ PEPPERSTONE = BrokerProfile(
     default_account_type="razor",
 )
 
-PROFILES = {p.key: p for p in (HFM, PEPPERSTONE)}
+HFM_V2 = BrokerProfile(
+    key="hfm2", prefix="fx2_", api_prefix="/api/fx2", panel="fx2", ai_kind="fx2", bot_name="Hotforex V2", tg_name="Hotforex V2", tg_icon="🎯",
+    broker="HFM", broker_long="Hotforex V2", bridge_account="hfm_v3", default_suffix="b",
+    symbol_aliases=HFM.symbol_aliases, suffixes=HFM.suffixes, suffix_hint=HFM.suffix_hint, account_types=HFM.account_types, default_account_type="premium",
+)
+
+PROFILES = {p.key: p for p in (HFM, PEPPERSTONE, HFM_V2)}
 BY_PANEL = {p.panel: p for p in PROFILES.values()}
 DEFAULT_COSTS = HFM.costs()

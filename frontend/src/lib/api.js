@@ -27,7 +27,7 @@ const withAuth = (client) => {
 
 // One shared client: the active bot (crypto → /api, HotForex → /api/fx, Pepperstone → /api/pepper) switches the base URL so every panel is reusable.
 export const http = withAuth(axios.create({ baseURL: API, timeout: 90000 }));
-export const BOT_API = { fx: "/api/fx", pepper: "/api/pepper", lab: "/api/lab" };
+export const BOT_API = { fx: "/api/fx", pepper: "/api/pepper", fx2: "/api/fx2", lab: "/api/lab" };
 export const setApiBase = (bot) => { http.defaults.baseURL = BOT_API[bot] ? `${BACKEND}${BOT_API[bot]}` : API; };
 // Global features (chat, backups, VPS package) always talk to /api, whichever dashboard is open. Use relative paths ("/chat").
 // (In the VPS build REACT_APP_BACKEND_URL is "" so API is relative and could not be used as an absolute URL with `http`.)
@@ -71,6 +71,8 @@ export const STRATEGY_LABELS = {
   double_divergence: "Divergencia doble RSI+MACD",
   fix_reversion: "Reversión fin de mes (fix)",
   news_event: "Noticia macro",
+  v2_orb: "V2 · Ruptura de apertura",
+  v2_asia_range: "V2 · Ruptura rango asiático",
 };
 export const STRATEGY_KEYS = ["trend_ema", "mean_reversion", "breakout_turtle", "supertrend_momentum", "ema_pullback", "ema_cross"];
 export const LONG_HORIZON_KEYS = ["multi_horizon", "double_divergence", "fix_reversion"];

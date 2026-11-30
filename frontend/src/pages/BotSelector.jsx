@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Zap, Landmark, Flame, FlaskConical, ArrowRight, LogOut, Loader2 } from "lucide-react";
+import { Zap, Landmark, Flame, Crosshair, FlaskConical, ArrowRight, LogOut, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { api, setApiBase, fmtUsd, fmtPct, pnlClass } from "@/lib/api";
 
@@ -25,6 +25,13 @@ const BOTS = [
     subtitle: "Forex y metales · Pepperstone vía puente MetaTrader propio (MT4 / MT5)",
     desc: "Instancia independiente del motor forex para Pepperstone: cuenta Razor (spread crudo + comisión) o Standard, símbolos sin sufijo, sus propios ajustes, plan, revisión IA y Telegram.",
     tags: ["XAUUSD · XAGUSD · EURUSD…", "Razor / Standard", "Paper: Yahoo · Real: datos Pepperstone"],
+  },
+  {
+    key: "fx2", path: "/hotforex-v2", icon: Crosshair, accent: "fuchsia",
+    title: <>Hotforex <span className="text-fuchsia-300">V2</span></>,
+    subtitle: "Day trading forex · Tokio, Londres y Nueva York",
+    desc: "Rupturas del rango de apertura de cada sesión y del rango asiático. Antes de cada orden, la Máquina del tiempo simula 10.000 veces el resto de la sesión y repite la regla en los últimos 60 días: solo entra con ventaja clara. Sin IA, cierre al final de la sesión.",
+    tags: ["Rupturas de sesión", "Máquina del tiempo · 10.000 simulaciones", "Paper / REAL HFM (cuenta propia)"],
   },
 ];
 const ACCENT = {
@@ -59,9 +66,9 @@ export default function BotSelector({ onLogout }) {
     setApiBase("");
     document.title = "AI Trading · Selecciona un bot";
     const load = async () => {
-      const [c, f, p] = await Promise.allSettled([api.get("/overview"), api.get("/fx/overview"), api.get("/pepper/overview")]);
+      const [c, f, p, f2] = await Promise.allSettled([api.get("/overview"), api.get("/fx/overview"), api.get("/pepper/overview"), api.get("/fx2/overview")]);
       const v = (r) => (r.status === "fulfilled" ? r.value.data : { error: true });
-      setStatus({ crypto: v(c), fx: v(f), pepper: v(p) });
+      setStatus({ crypto: v(c), fx: v(f), pepper: v(p), fx2: v(f2) });
     };
     load();
   }, []);
@@ -73,7 +80,7 @@ export default function BotSelector({ onLogout }) {
           <div>
             <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-slate-500">Panel de control · acceso verificado</p>
             <h1 className="font-display mt-2 text-3xl font-extrabold uppercase leading-none tracking-tight text-slate-50 md:text-4xl">¿Qué bot quieres operar?</h1>
-            <p className="mt-3 max-w-xl text-sm text-slate-400">Bots independientes, cada uno con su cuenta paper, su historial y sus ajustes. Los tres operan con el mismo embudo de IA, horario operativo y bloqueo por eventos rojos.</p>
+            <p className="mt-3 max-w-xl text-sm text-slate-400">Bots independientes, cada uno con su cuenta paper, su historial y sus ajustes. Bybit, HotForex y Pepperstone operan con el embudo de IA; Hotforex V2 opera rupturas de sesión validadas por simulación. Todos respetan el bloqueo por eventos rojos.</p>
           </div>
           <Button data-testid="selector-logout-button" variant="ghost" onClick={onLogout} className="h-9 font-mono text-[11px] uppercase tracking-wider text-slate-400 hover:bg-[#111827] hover:text-rose-300">
             <LogOut className="mr-1.5 h-3.5 w-3.5" /> Cerrar sesión

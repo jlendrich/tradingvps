@@ -195,6 +195,7 @@ export default function App() {
           <Route path="/bybit" element={<Dashboard onLogout={logout} />} />
           <Route path="/hotforex" element={<FxDashboard onLogout={logout} bot="fx" />} />
           <Route path="/pepperstone" element={<FxDashboard onLogout={logout} bot="pepper" />} />
+          <Route path="/hotforex-v2" element={<FxDashboard onLogout={logout} bot="fx2" />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       ) : <Login onLogin={() => setAuthed(true)} />}

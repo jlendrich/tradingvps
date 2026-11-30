@@ -8,7 +8,7 @@ import {
 import { useChat } from "./useChat";
 import { BOT_NAMES } from "@/fx/brand";
 
-const CHIP = { fx: "border-sky-500/40 text-sky-300", pepper: "border-teal-500/40 text-teal-300", crypto: "border-amber-500/40 text-amber-300" };
+const CHIP = { fx: "border-sky-500/40 text-sky-300", pepper: "border-teal-500/40 text-teal-300", fx2: "border-fuchsia-500/40 text-fuchsia-300", crypto: "border-amber-500/40 text-amber-300" };
 import { ChatMessage } from "./ChatMessage";
 import { MemoryDialog } from "./MemoryDialog";
 

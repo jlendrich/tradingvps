@@ -27,6 +27,7 @@ import FxAdminSettings from "./FxAdminSettings";
 import Documentation from "@/components/docs/Documentation";
 import VpsInstall from "@/components/deploy/VpsInstall";
 import { BRANDS, BrandContext } from "./brand";
+import V2Panel from "./v2/V2Panel";
 
 const TAB_CLS = "rounded-sm px-3 py-1.5 font-mono text-[11px] uppercase tracking-wider data-[state=active]:bg-amber-500 data-[state=active]:text-[#07090E]";
 const FX_TFS = ["5m", "15m", "1h", "4h", "1d"];
@@ -109,7 +110,7 @@ export default function FxDashboard({ onLogout, bot = "fx" }) {
       {view === "deploy" ? (
         <main className="mx-auto max-w-[1920px] p-4 md:p-6"><VpsInstall onBack={() => setView("panel")} /></main>
       ) : view === "docs" ? (
-        <main className="mx-auto max-w-[1920px] p-4 md:p-6"><Documentation bot={bot} onBack={() => setView("panel")} /></main>
+        <main className="mx-auto max-w-[1920px] p-4 md:p-6"><Documentation bot={bot === "fx2" ? "fx" : bot} onBack={() => setView("panel")} /></main>
       ) : view === "settings" ? (
         <main className="mx-auto max-w-[1920px] p-4 md:p-6"><FxAdminSettings account={data.account} refresh={refresh} /></main>
       ) : (
@@ -146,6 +147,7 @@ export default function FxDashboard({ onLogout, bot = "fx" }) {
             trade={{ settings: data.settings, riskPct: data.settings.risk_per_trade, equity: data.account.equity, live: data.status.mode === "REAL", currency: "USD", onDone: refresh }} />
           <BotPanel mtf settings={data.settings} meta={meta} account={data.account} equity={data.equity} fmtLeverage={fmtLev} />
         </div>
+        {brand.v2 && <V2Panel onSave={(body) => act(() => http.put("/settings", body), "Estrategia V2 guardada")} />}
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-start">
           <Panel testId="fx-operations-panel" className="lg:col-span-12" delay={220}>
             <Tabs defaultValue="positions" className="flex h-full flex-col">
@@ -184,8 +186,13 @@ export default function FxDashboard({ onLogout, bot = "fx" }) {
               </TabsContent>
             </Tabs>
           </Panel>
-          <AiSignals signals={data.signals} ai={data.status.ai} usage={data.status.ai_usage} minConfidence={data.settings.ai_min_confidence} title="Decisiones del embudo IA" className="lg:col-span-12" wide
-            emptyText="Aquí aparece cada análisis del modelo potente (BUY, SELL o PASS) con su porcentaje de confianza: las BUY / SELL que superan el umbral se ejecutan y el resto se sigue como sombra." />
+          {brand.v2 ? (
+            <AiSignals signals={data.signals} minConfidence={null} title="Decisiones de la Máquina del tiempo" gateLabel="Objetivo primero" className="lg:col-span-12" wide
+              emptyText="Cada ruptura de sesión que dispara aparece aquí: aprobada (abre), descartada por la Máquina del tiempo o bloqueada por riesgo, con sus probabilidades." />
+          ) : (
+            <AiSignals signals={data.signals} ai={data.status.ai} usage={data.status.ai_usage} minConfidence={data.settings.ai_min_confidence} title="Decisiones del embudo IA" className="lg:col-span-12" wide
+              emptyText="Aquí aparece cada análisis del modelo potente (BUY, SELL o PASS) con su porcentaje de confianza: las BUY / SELL que superan el umbral se ejecutan y el resto se sigue como sombra." />
+          )}
         </div>
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
           <SettingsPanel settings={data.settings} meta={meta} leverageMax={500} maxPositions={12}

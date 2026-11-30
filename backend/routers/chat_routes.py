@@ -10,7 +10,7 @@ router = protected_router()
 
 class MessageIn(BaseModel):
     text: str = Field(min_length=1, max_length=6000)
-    panel: Literal["crypto", "fx", "pepper"] = "crypto"
+    panel: Literal["crypto", "fx", "pepper", "fx2"] = "crypto"
 
 
 class MemoryIn(BaseModel):

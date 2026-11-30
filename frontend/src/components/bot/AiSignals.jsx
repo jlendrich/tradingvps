@@ -33,7 +33,7 @@ const NO_AI_BAR = ["SIN_IA", "ERROR", "BLOQUEADA", "NOTICIAS", "FUNDING", "MERCA
 const RISK_CLS = { BAJO: "text-emerald-400", MEDIO: "text-amber-300", ALTO: "text-rose-400" };
 const GATE_TIP = "Se ejecuta solo si la confianza del modelo potente supera «Confianza IA para abrir operación»; si no, se sigue como operación sombra.";
 
-function SignalCard({ s, minConfidence, rulesOnly }) {
+function SignalCard({ s, minConfidence, rulesOnly, gateLabel }) {
   const min = s.ai_min_confidence ?? minConfidence;
   const belowMin = s.ai_decision === "APROBADA" && !s.executed && Number.isInteger(min) && s.ai_confidence < min;
   const showMin = Number.isInteger(min) && ["APROBADA", "BAJA_CONFIANZA", "PASS", "CONTRA_4H", "TARDIA"].includes(s.ai_decision);
@@ -60,7 +60,7 @@ function SignalCard({ s, minConfidence, rulesOnly }) {
       {!NO_AI_BAR.includes(s.ai_decision) && !rulesOnly && (
         <div data-testid={`ai-gate-${s.id}`} title={GATE_TIP} className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[10px]">
           <span className="flex min-w-[180px] flex-1 items-center gap-2">
-            <span className="uppercase tracking-wider text-slate-500">Confianza IA</span>
+            <span className="uppercase tracking-wider text-slate-500">{gateLabel}</span>
             <span className="relative h-1 flex-1 overflow-hidden rounded-full bg-[#1E293B]">
               <span className={`absolute inset-y-0 left-0 ${belowMin ? "bg-amber-400" : "bg-purple-500"}`} style={{ width: `${s.ai_confidence}%` }} />
               {showMin && <span className="absolute inset-y-0 w-px bg-slate-200/70" style={{ left: `${min}%` }} />}
@@ -106,11 +106,11 @@ const UsageChip = ({ usage, ai }) => {
   );
 };
 
-export default function AiSignals({ signals, ai, usage, minConfidence, rulesOnly = false, title = "Evaluación IA", emptyText = "Cuando el bot detecte una señal, la IA la evaluará aquí con su razonamiento.", className = "lg:col-span-4", wide = false }) {
+export default function AiSignals({ signals, ai, usage, minConfidence, rulesOnly = false, gateLabel = "Confianza IA", title = "Evaluación IA", emptyText = "Cuando el bot detecte una señal, la IA la evaluará aquí con su razonamiento.", className = "lg:col-span-4", wide = false }) {
   return (
     <Panel testId="ai-signals-panel" title={title} icon={Sparkles} className={className} bodyClass={`max-h-[480px] overflow-y-auto thin-scroll ${wide && signals.length ? "md:grid md:grid-cols-2 md:items-start 2xl:grid-cols-3" : ""}`} delay={260}
       actions={<UsageChip usage={usage} ai={ai} />}>
-      {signals.length ? signals.map((s) => <SignalCard key={s.id} s={s} minConfidence={minConfidence} rulesOnly={rulesOnly} />) : (
+      {signals.length ? signals.map((s) => <SignalCard key={s.id} s={s} minConfidence={minConfidence} rulesOnly={rulesOnly} gateLabel={gateLabel} />) : (
         <Empty testId="ai-signals-empty" text={emptyText} />
       )}
     </Panel>

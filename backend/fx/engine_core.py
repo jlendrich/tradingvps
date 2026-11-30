@@ -16,7 +16,8 @@ BLOCK_BY = {"NOTICIAS": "noticias", "BLOQUEADA": "riesgo", "MERCADO": "mercado c
             "PRECIO_EXTENDIDO": "precio extendido", "RR_BAJO": "R:R insuficiente", "SPREAD": "spread", "HORARIO": "horario operativo"}
 HORIZON_LABEL = {"short": "corto plazo", "long": "largo plazo"}
 import funnel  # noqa: E402
-FX_STRATEGY_INFO = {**LEGACY_INFO, **funnel.INFO}
+from fx.v2.setups import INFO as V2_INFO  # noqa: E402
+FX_STRATEGY_INFO = {**LEGACY_INFO, **funnel.INFO, **V2_INFO}
 
 
 def today() -> str:

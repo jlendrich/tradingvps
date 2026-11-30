@@ -18,7 +18,7 @@ FXB = {e.profile.panel: (e, s) for e, s in FX_BOTS}
 from chat import code_reader, proposals
 
 logger = logging.getLogger("chat.tools")
-BOT_PARAM = {"type": "string", "enum": ["crypto", "fx", "pepper"], "description": "Bot: 'crypto' (Bybit), 'fx' (HotForex/HFM) o 'pepper' (Pepperstone)"}
+BOT_PARAM = {"type": "string", "enum": ["crypto", "fx", "pepper", "fx2"], "description": "Bot: 'crypto' (Bybit), 'fx' (HotForex/HFM), 'pepper' (Pepperstone) o 'fx2' (Hotforex V2)"}
 
 
 def _t(name, desc, props=None, required=None):
