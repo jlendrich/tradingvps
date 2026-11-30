@@ -1,0 +1,30 @@
+{
+  "summary": "Backend-only test of Hotforex V2 (3rd FX engine, /api/fx2), run in-process with TestClient against scratch Mongo DBs, as the brief asked (the preview backend returns 502 because the env vars are missing). Covered: endpoints with and without auth, defaults, the v2/state shape, a bad run id giving 404, settings validation and persistence, the existing /api/fx and /api/pepper bots, and the engine _v2_evaluate flow with tm.run monkeypatched: an approved trigger opens a paper position with the rules override and expires_at, and the same pair in the same session, a PASS verdict and the daily trade cap are all rejected. The Time Machine also ran on real Yahoo 5m/60d USDJPY data: two runs gave identical results, no look-ahead, about 0.04 s for 10k replays, and the real-history veto fired. All 50 Hotforex V2 tests pass (20 existing + 30 new). Full suite: 819 passed, with only the known env-blocked failures (2 failed + 10 errors in iter100/115/116/117).",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "PUT /api/fx2/settings", "issue": "v2_sessions=['asia','mars'] returns 200 and silently saves ['asia']. The FxSettings._v2_sessions validator drops unknown ids instead of rejecting them. Only an empty list or a list with no valid id gets 422. Consider returning 422 for any unknown session id."},
+      {"endpoint": "FxV2Engine._v2_evaluate (one trade per pair and session)", "issue": "The day_key 'v2trade:{sym}:{sid}:{day}' is kept only in the in-memory signal_keys. FxEngine.init rebuilds signal_keys from signals.key, and the day_key is never saved there. After a backend restart in the middle of a session, a second setup on the same pair (for example asia_range after orb already ran and closed in London) can trade again. An open position is still blocked by _blocks ('ya existe una posición abierta'). Fix: save the day_key, for example on the executed signal doc, or check db.positions/trades for strategy ^v2_ + symbol + session date."},
+      {"endpoint": "fx/v2/engine._v2_pair trend filter", "issue": "The live 1H filter uses the broker/Yahoo 1h frame's ema50, but the Time Machine history uses an EMA50 rebuilt from 5m candles (Bars.trend_at, 50h warm-up). The two can disagree slightly at the edges, so the live gate and the history are not exactly the same rule."}
+    ]
+  },
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": ["/app/backend/tests/test_iter131_hotforex_v2_api.py", "/app/backend/tests/test_iter131_v2_timemachine_real.py", "/app/backend/tests/test_iter130_hotforex_v2.py", "/app/test_reports/pytest/iter131_full.xml"],
+  "action_items": [
+    "Optional: reject unknown ids in v2_sessions with 422 instead of silently filtering them",
+    "Save the per-pair/session trade guard (day_key) so it survives a restart",
+    "Optional: use the same EMA50 source for the live trend filter and the Time Machine history"
+  ],
+  "critical_code_review_comments": [
+    "Rule, Time Machine and verdict logic match the spec: a close on the level or a wick is not a trigger; the stop sits at the range midpoint rounded away from the entry; tp = R x risk; chase filter at 50% of the range; stop floor of 3 spreads or 0.02%; spread charged in R; seed 19 is reproducible; the history veto applies at 8 or more fires.",
+    "Real-data check (USDJPY asia orb, 2026-11-25 long): the Monte Carlo showed +12.1 pts edge, but the real history had 17 fires with avg R -0.295. The strict gate rejected it correctly. The conditioned pool can make the Monte Carlo optimistic, so the history veto matters.",
+    "_v2_trades_today counts by UTC calendar day, not trading day (fine with the current session hours)."
+  ],
+  "updated_files": ["/app/backend/tests/test_iter131_hotforex_v2_api.py", "/app/backend/tests/test_iter131_v2_timemachine_real.py"],
+  "success_rate": {"backend": "100% of Hotforex V2 tests (50/50); full suite 819 passed, only the known env-blocked failures", "frontend": "not tested (backend only requested)"},
+  "test_credentials": "In-process only: INITIAL_PASSWORD=Test12345!, POST /api/auth/login {password}. /app/memory/test_credentials.md missing/empty.",
+  "seed_data_creation": "None kept. Temporary positions, signals, timemachine runs and trades went into scratch DBs t1_scratch_v2_131*; the tests deleted them by id and the DBs were dropped afterwards. test_database was not touched.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run in-process: export MONGO_URL=mongodb://localhost:27017 DB_NAME=<scratch> JWT_SECRET=testsecret INITIAL_PASSWORD='Test12345!'; pytest tests/test_iter131_hotforex_v2_api.py. It is a single class so xdist loadscope keeps it sequential (concurrent settings writes would race). Engine tests use client.portal.call so Motor runs on the app loop; a second TestClient in the same process breaks Motor (different event loop). The real-data Time Machine test calls Yahoo and skips if Yahoo is unreachable."
+}

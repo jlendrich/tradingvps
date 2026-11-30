@@ -85,7 +85,10 @@ class FxSettings(BaseModel):
     @classmethod
     def _v2_sessions(cls, v):
         from fx.v2.sessions import SESSION_IDS as V2_IDS
-        v = [s for s in dict.fromkeys(v or []) if s in V2_IDS]
+        v = list(dict.fromkeys(v or []))
+        bad = [s for s in v if s not in V2_IDS]
+        if bad:
+            raise ValueError(f"Sesión desconocida: {', '.join(bad)} (asia, london o newyork)")
         if not v:
             raise ValueError("Selecciona al menos una sesión")
         return v

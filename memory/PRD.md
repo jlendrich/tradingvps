@@ -855,3 +855,15 @@ Decisión del usuario: contratendencia = 2:1 como tendencia (sustituye al TP cor
 
 ## Implemented (2026-11, iteration 130 · etiqueta de vía en el historial)
 - Trade.rr_target (copiado de la posición al cerrar, ambos motores). components/bot/PathBadge.jsx: «Tendencia 2:1» / «Rango 1:1» / «Contratendencia 1.3:1» en filas, tarjetas y detalle del historial + columna «Vía» en los CSV. Operaciones cerradas antes de este cambio y manuales no llevan etiqueta. Compila; sin verificar en navegador.
+
+## Implemented (2026-11, iteration 130 · Hotforex V2)
+- New 3rd FX engine «Hotforex V2» (profile hfm2, collections fx2_*, API /api/fx2, panel /hotforex-v2, default bridge account hfm_v3, paper + REAL). Adapted from github.com/Jakeschincariol/day-trader-skill (scanner → entry → exit → timemachine → risk), no AI.
+- backend/fx/v2: sessions.py (Asia 09:00–15:00 Tokio, Londres 08:00–16:00, Nueva York 09:30–16:30, DST-aware, entry windows, currencies per session), setups.py (opening-range breakout on the first CLOSED 5m candle beyond the range, London Asian-range breakout, stop at range midpoint, target R×risk, chase filter ½ range, 1H EMA50 filter, stop ≥ 3 spreads/0.02 %), timemachine.py (10,000 replays from the pair's own 5m candles of the last ~60 days at the same session time ±2 candles, conditioned pool when ≥8 same-side fires, real history of the same rule, strict verdict: edge ≥ v2_edge_min pts over 1/(1+R), avg R net of spread > 0, history veto with ≥8 fires), engine.py (FxV2Engine: scan every 5m close +5 s, one trade per pair/session — persisted via executed signal key —, max trades/day, positions = pure brackets: no BE/trailing/partial, expires_at = session flat time), routes.py (GET /v2/state, /v2/runs/{id}).
+- Settings v2_sessions, v2_target_r (1.5), v2_edge_min (10), v2_replays (10000), v2_or_minutes (15), v2_max_trades_day (6), v2_trend_filter, v2_asia_range.
+- Frontend: BotSelector card, brand fx2 (fucsia), FxDashboard V2Panel (sessions, pair scanner states, Time Machine runs with fan chart, strategy settings), AiSignals «Decisiones de la Máquina del tiempo», PathBadge V2 labels, strategy labels.
+- Tests: test_iter130 (20) + test_iter131 api/real (30) → 50/50; iteration_120.json.
+- Known env issue: this pod has no injected env (app.env empty, no .env files) → supervisor backend fails with KeyError MONGO_URL, preview 502; tests run in-process with exported env.
+
+## Backlog
+- P1: verify V2 live in preview/VPS once env is restored (frontend e2e of /hotforex-v2).
+- P2: V2 backtest over the 60-day pool per pair/session to pick the sessions/setups with edge; Telegram summary of Time Machine verdicts.

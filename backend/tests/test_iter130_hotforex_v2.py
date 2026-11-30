@@ -143,6 +143,8 @@ class TestBot:
         with pytest.raises(ValueError):
             FxSettings(v2_sessions=["mars"])
         with pytest.raises(ValueError):
+            FxSettings(v2_sessions=["asia", "mars"])   # unknown ids are rejected, not silently dropped
+        with pytest.raises(ValueError):
             FxSettings(v2_or_minutes=7)
 
     def test_positions_are_pure_brackets(self):

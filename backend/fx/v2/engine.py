@@ -97,12 +97,7 @@ class FxV2Engine(FxEngine):
         i = funnel.closed_index(df, "5m", now)
         bars = setups.Bars(df[["ts", "open", "high", "low", "close", "volume"]].values[: i + 1].tolist())
         spread, digits = self._spread(sym), SPECS[sym]["digits"]
-        trend_at = None
-        if settings.v2_trend_filter:
-            d1, _ = await self.funnel_frame(sym, "1h", 300)
-            j = funnel.closed_index(d1, "1h", now)
-            tr = (float(d1["close"].iloc[j]), float(d1["ema50"].iloc[j]))
-            trend_at = lambda t: tr  # noqa: E731
+        trend_at = (await self._v2_bars(sym)).trend_at if settings.v2_trend_filter else None   # same 1H EMA50 as the Time Machine history
         price = self.funnel_price(sym, float(bars.c[-1]))
         out = []
         for name in names:
@@ -132,8 +127,9 @@ class FxV2Engine(FxEngine):
         return await self.db.trades.count_documents(q) + await self.db.positions.count_documents(q)
 
     async def _v2_pool(self, sym: str) -> list:
-        hit = self._pools.get(sym)
-        if hit and time.time() - hit[0] < POOL_TTL_SEC:
+        hit, now = self._pools.get(sym), time.time()
+        hour = now - now % 3600 + 300   # refetch once the last hour has closed (+5 min), so the 1H EMA50 is current
+        if hit and now - hit[0] < POOL_TTL_SEC and not (hit[0] < hour <= now):
             return hit[1]
         try:
             res = await self.market._chart(SPECS[sym]["yahoo"], {"interval": "5m", "range": "60d", "includePrePost": "false"})
@@ -146,6 +142,13 @@ class FxV2Engine(FxEngine):
         self._pools[sym] = (time.time(), rows)
         return rows
 
+    async def _v2_bars(self, sym: str) -> setups.Bars:
+        rows = await self._v2_pool(sym)
+        hit = self.__dict__.setdefault("_pool_bars", {}).get(sym)
+        if not hit or hit[0] is not rows:
+            hit = self._pool_bars[sym] = (rows, setups.Bars(rows))
+        return hit[1]
+
     async def _v2_evaluate(self, sym, sid, name, res, settings, st, b, key, atr, price, spread, digits, or_bars) -> str:
         self.signal_keys.add(key)
         side, p = res["side"], res.get("plan")
@@ -156,7 +159,7 @@ class FxV2Engine(FxEngine):
             decision = "TARDIA" if why and why.startswith("entrada tardía") else "BLOQUEADA"
         elif (late := setups.chase_block(side, price, res["hi"], res["lo"])):
             decision, why = "TARDIA", f"precio actual · {late}"
-        elif day_key in self.signal_keys:
+        elif day_key in self.signal_keys or await self.db.signals.find_one({"key": {"$regex": f"^v2:{sym}:{sid}:[a-z_]+:{key.rsplit(':', 1)[1]}$"}, "executed": True}, {"_id": 1}):
             why = "el par ya operó en esta sesión (una operación por par y sesión)"
         elif (n := await self._v2_trades_today()) >= settings.v2_max_trades_day:
             why = f"máximo de operaciones del día alcanzado ({n}/{settings.v2_max_trades_day})"
