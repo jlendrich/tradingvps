@@ -48,7 +48,7 @@ async def judge(sig: dict, b, ctx: dict, combo: dict) -> dict:
         d = parse_llm_json(text) or {}
         dec = str(d.get("decision", "PASS")).upper()
         want = "BUY" if sig["side"] == 1 else "SELL"
-        return {"decision": dec if dec in (want, "PASS") else "PASS", "confidence": int(float(d.get("confidence") or 0)),
+        return {"decision": dec if dec in (want, "PASS") else "PASS", "confidence": max(0, min(100, int(float(d.get("confidence") or 0)))),
                 "reasoning": str(d.get("reasoning") or "")[:1200], "risks": [str(x)[:200] for x in (d.get("risks") or [])][:5], "model": ai_advisor.label()}
     except Exception as e:
         logger.warning(f"orderflow judge: {e}")

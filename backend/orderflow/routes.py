@@ -80,7 +80,8 @@ def build_router(bot):
         if bot.revalidating:
             raise HTTPException(409, "El walk-forward ya está en marcha")
         import asyncio
-        asyncio.create_task(bot.revalidate())
+        bot.revalidating = True
+        asyncio.create_task(bot.revalidate(force=True))
         return {"started": True}
 
     @r.get("/of/context/{symbol}")

@@ -77,8 +77,9 @@ async def history(sym: str, days: int = DAYS) -> tuple:
                     logger.warning(f"orderflow archive {sym} {d}: {e}")
                     return d, None
         got = [x for x in await asyncio.gather(*(one(d) for d in want)) if x[1]]
+    oldest = (end - timedelta(days=DAYS)).isoformat()
     for p in glob.glob(f"{CACHE}/{sym}_*.pkl"):
-        if p.rsplit("_", 1)[1][:10] not in want:
+        if p.rsplit("_", 1)[1][:10] < oldest:   # only days that fell out of the 90-day window
             os.remove(p)
     m = pd.concat([x["m"] for _, x in got]) if got else pd.DataFrame(columns=core.M1_COLS)
     fp = pd.concat([x["fp"] for _, x in got]) if got else pd.DataFrame(columns=["stb", "sts"])

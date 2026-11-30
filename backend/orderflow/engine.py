@@ -146,11 +146,15 @@ class OrderFlowBot:
         await self.log("SIGNAL", f"{combo['symbol']} {'BUY' if side == 1 else 'SELL'} · {sig['setup_name']} · {sig['decision']}" + (f" · {sig.get('note')}" if sig.get("note") else ""))
 
     async def _place(self, sig, sig_id, combo, s):
+        last = self.feed.state[sig["symbol"]].last
+        if last is not None and ((sig["side"] == 1 and last < sig["entry"]) or (sig["side"] == -1 and last > sig["entry"])):
+            sig["entry"] = last   # post-only: re-quote at the touch so the order rests as maker instead of crossing the book
+            sig["risk"] = abs(last - sig["sl"])
         acc = await self.db.of_account.find_one({"_id": "main"})
         qty = acc["balance"] * s["risk_pct"] / 100 / sig["risk"]
         qty = min(qty, acc["balance"] * s["leverage_cap"] / sig["entry"])
         await self.db.of_orders.insert_one({"symbol": sig["symbol"], "side": sig["side"], "limit": sig["entry"], "sl": sig["sl"], "tp": sig["tp"], "risk": sig["risk"],
-                                            "qty": qty, "combo_id": combo["id"], "setup": combo["setup"], "hold": combo["hold"], "R": combo["R"], "signal_id": sig_id,
+                                            "qty": qty, "requoted": sig["entry"] != sig.get("price"), "combo_id": combo["id"], "setup": combo["setup"], "hold": combo["hold"], "R": combo["R"], "signal_id": sig_id,
                                             "created_at": iso(), "expires": time.time() + s["order_ttl_bars"] * core.TF, "status": "open"})
         await self.db.of_signals.update_one({"_id": ObjectId(sig_id)}, {"$set": {"executed": True}})
 
@@ -162,10 +166,12 @@ class OrderFlowBot:
             st.hi = st.lo = last
             if last is None:
                 continue
+            fresh = set()
             async for o in self.db.of_orders.find({"symbol": sym, "status": "open"}):
                 filled = (lo <= o["limit"]) if o["side"] == 1 else (hi >= o["limit"])
                 if filled:
                     await self.db.of_orders.update_one({"_id": o["_id"]}, {"$set": {"status": "filled", "filled_at": iso()}})
+                    fresh.add(o["signal_id"])
                     await self.db.of_positions.insert_one({**{k: o[k] for k in ("symbol", "side", "sl", "tp", "risk", "qty", "combo_id", "setup", "hold", "R", "signal_id")},
                                                            "entry": o["limit"], "opened_at": iso(), "opened_ts": now, "fee_in": o["limit"] * o["qty"] * core.MAKER, "status": "open"})
                     await self.log("FILL", f"{sym} orden límite ejecutada a {o['limit']:.4f}")
@@ -174,6 +180,8 @@ class OrderFlowBot:
                     await self.db.of_signals.update_one({"_id": ObjectId(o["signal_id"])}, {"$set": {"note": "orden límite caducada sin ejecutarse"}})
                     await self.log("CANCEL", f"{sym} orden límite caducada sin ejecutarse")
             async for p in self.db.of_positions.find({"symbol": sym, "status": "open"}):
+                if p["signal_id"] in fresh:   # just filled: this window's extremes may predate the fill
+                    continue
                 d = p["side"]
                 if (lo <= p["sl"]) if d == 1 else (hi >= p["sl"]):
                     await self.close(p, p["sl"], "stop")
@@ -213,8 +221,8 @@ class OrderFlowBot:
         if stale and datetime.fromtimestamp(now, timezone.utc).weekday() == 0 and not self.revalidating:
             asyncio.create_task(self.revalidate())
 
-    async def revalidate(self):
-        if self.revalidating:
+    async def revalidate(self, force: bool = False):
+        if self.revalidating and not force:
             return False
         self.revalidating = True
         try:

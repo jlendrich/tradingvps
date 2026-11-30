@@ -64,9 +64,12 @@ class SymbolState:
         b[8] += q
         b[9] += 1
         b15 = mnt // core.TF * core.TF
-        tick = self.ticks.setdefault(b15, price * 0.0002)
-        lv = self.levels.setdefault(b15, {}).setdefault(round(price / tick), [0.0, 0.0])
-        lv[0 if buy else 1] += size
+        if b15 in self.fp:   # late trade of an already closed footprint
+            b15 = None
+        if b15 is not None:
+            tick = self.ticks.setdefault(b15, price * 0.0002)
+            lv = self.levels.setdefault(b15, {}).setdefault(round(price / tick), [0.0, 0.0])
+            lv[0 if buy else 1] += size
         day = time.strftime("%Y-%m-%d", time.gmtime(ts))
         step = self.steps.setdefault(day, price * 0.0005)
         h = self.hist.setdefault(day, {})
