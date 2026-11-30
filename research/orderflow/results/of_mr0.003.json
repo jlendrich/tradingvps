@@ -1,0 +1,5723 @@
+[
+ {
+  "symbol": "BTCUSDT",
+  "setup": "vwap_reclaim",
+  "trend": true,
+  "R": 1.5,
+  "all": {
+   "n": 95,
+   "win": 0.4,
+   "avg_r": -0.299,
+   "pf": 0.61,
+   "dd_r": 28.0,
+   "total_r": -28.4
+  },
+  "is": {
+   "n": 54,
+   "win": 0.315,
+   "avg_r": -0.519,
+   "pf": 0.41,
+   "dd_r": 27.82,
+   "total_r": -28.0
+  },
+  "oos": {
+   "n": 41,
+   "win": 0.512,
+   "avg_r": -0.011,
+   "pf": 0.98,
+   "dd_r": 8.86,
+   "total_r": -0.4
+  },
+  "long": {
+   "n": 28,
+   "win": 0.286,
+   "avg_r": -0.559,
+   "pf": 0.38,
+   "dd_r": 15.24,
+   "total_r": -15.7
+  },
+  "short": {
+   "n": 67,
+   "win": 0.448,
+   "avg_r": -0.191,
+   "pf": 0.73,
+   "dd_r": 19.75,
+   "total_r": -12.8
+  }
+ },
+ {
+  "symbol": "BTCUSDT",
+  "setup": "vwap_reclaim",
+  "trend": true,
+  "R": 2.0,
+  "all": {
+   "n": 94,
+   "win": 0.351,
+   "avg_r": -0.263,
+   "pf": 0.68,
+   "dd_r": 29.73,
+   "total_r": -24.7
+  },
+  "is": {
+   "n": 54,
+   "win": 0.259,
+   "avg_r": -0.537,
+   "pf": 0.43,
+   "dd_r": 27.66,
+   "total_r": -29.0
+  },
+  "oos": {
+   "n": 40,
+   "win": 0.475,
+   "avg_r": 0.108,
+   "pf": 1.16,
+   "dd_r": 8.86,
+   "total_r": 4.3
+  },
+  "long": {
+   "n": 28,
+   "win": 0.286,
+   "avg_r": -0.416,
+   "pf": 0.54,
+   "dd_r": 11.6,
+   "total_r": -11.7
+  },
+  "short": {
+   "n": 66,
+   "win": 0.379,
+   "avg_r": -0.198,
+   "pf": 0.75,
+   "dd_r": 23.56,
+   "total_r": -13.1
+  }
+ },
+ {
+  "symbol": "BTCUSDT",
+  "setup": "vwap_reclaim",
+  "trend": true,
+  "R": 3.0,
+  "all": {
+   "n": 93,
+   "win": 0.28,
+   "avg_r": -0.213,
+   "pf": 0.76,
+   "dd_r": 26.92,
+   "total_r": -19.8
+  },
+  "is": {
+   "n": 54,
+   "win": 0.222,
+   "avg_r": -0.458,
+   "pf": 0.53,
+   "dd_r": 23.36,
+   "total_r": -24.7
+  },
+  "oos": {
+   "n": 39,
+   "win": 0.359,
+   "avg_r": 0.126,
+   "pf": 1.16,
+   "dd_r": 8.86,
+   "total_r": 4.9
+  },
+  "long": {
+   "n": 28,
+   "win": 0.214,
+   "avg_r": -0.399,
+   "pf": 0.59,
+   "dd_r": 12.11,
+   "total_r": -11.2
+  },
+  "short": {
+   "n": 65,
+   "win": 0.308,
+   "avg_r": -0.133,
+   "pf": 0.85,
+   "dd_r": 20.6,
+   "total_r": -8.6
+  }
+ },
+ {
+  "symbol": "BTCUSDT",
+  "setup": "value_absorption",
+  "trend": true,
+  "R": 1.5,
+  "all": {
+   "n": 7,
+   "win": 0.429,
+   "avg_r": -0.261,
+   "pf": 0.66,
+   "dd_r": 3.95,
+   "total_r": -1.8
+  },
+  "is": {
+   "n": 3,
+   "win": 0.333,
+   "avg_r": -0.571,
+   "pf": 0.4,
+   "dd_r": 1.42,
+   "total_r": -1.7
+  },
+  "oos": {
+   "n": 4,
+   "win": 0.5,
+   "avg_r": -0.029,
+   "pf": 0.95,
+   "dd_r": 1.15,
+   "total_r": -0.1
+  },
+  "long": {
+   "n": 3,
+   "win": 0.333,
+   "avg_r": -0.511,
+   "pf": 0.45,
+   "dd_r": 1.38,
+   "total_r": -1.5
+  },
+  "short": {
+   "n": 4,
+   "win": 0.5,
+   "avg_r": -0.074,
+   "pf": 0.88,
+   "dd_r": 2.57,
+   "total_r": -0.3
+  }
+ },
+ {
+  "symbol": "BTCUSDT",
+  "setup": "value_absorption",
+  "trend": true,
+  "R": 2.0,
+  "all": {
+   "n": 7,
+   "win": 0.429,
+   "avg_r": -0.047,
+   "pf": 0.94,
+   "dd_r": 3.95,
+   "total_r": -0.3
+  },
+  "is": {
+   "n": 3,
+   "win": 0.333,
+   "avg_r": -0.404,
+   "pf": 0.57,
+   "dd_r": 1.42,
+   "total_r": -1.2
+  },
+  "oos": {
+   "n": 4,
+   "win": 0.5,
+   "avg_r": 0.221,
+   "pf": 1.35,
+   "dd_r": 1.15,
+   "total_r": 0.9
+  },
+  "long": {
+   "n": 3,
+   "win": 0.333,
+   "avg_r": -0.345,
+   "pf": 0.63,
+   "dd_r": 1.38,
+   "total_r": -1.0
+  },
+  "short": {
+   "n": 4,
+   "win": 0.5,
+   "avg_r": 0.176,
+   "pf": 1.27,
+   "dd_r": 2.57,
+   "total_r": 0.7
+  }
+ },
+ {
+  "symbol": "BTCUSDT",
+  "setup": "value_absorption",
+  "trend": true,
+  "R": 3.0,
+  "all": {
+   "n": 7,
+   "win": 0.286,
+   "avg_r": -0.19,
+   "pf": 0.8,
+   "dd_r": 5.33,
+   "total_r": -1.3
+  },
+  "is": {
+   "n": 3,
+   "win": 0.0,
+   "avg_r": -1.404,
+   "pf": 0.0,
+   "dd_r": 2.8,
+   "total_r": -4.2
+  },
+  "oos": {
+   "n": 4,
+   "win": 0.5,
+   "avg_r": 0.721,
+   "pf": 2.14,
+   "dd_r": 1.15,
+   "total_r": 2.9
+  },
+  "long": {
+   "n": 3,
+   "win": 0.333,
+   "avg_r": -0.011,
+   "pf": 0.99,
+   "dd_r": 1.38,
+   "total_r": -0.0
+  },
+  "short": {
+   "n": 4,
+   "win": 0.25,
+   "avg_r": -0.324,
+   "pf": 0.67,
+   "dd_r": 2.57,
+   "total_r": -1.3
+  }
+ },
+ {
+  "symbol": "BTCUSDT",
+  "setup": "cvd_divergence",
+  "trend": true,
+  "R": 1.5,
+  "all": {
+   "n": 15,
+   "win": 0.2,
+   "avg_r": -0.774,
+   "pf": 0.24,
+   "dd_r": 10.33,
+   "total_r": -11.6
+  },
+  "is": {
+   "n": 9,
+   "win": 0.111,
+   "avg_r": -1.043,
+   "pf": 0.1,
+   "dd_r": 7.97,
+   "total_r": -9.4
+  },
+  "oos": {
+   "n": 6,
+   "win": 0.333,
+   "avg_r": -0.372,
+   "pf": 0.54,
+   "dd_r": 2.38,
+   "total_r": -2.2
+  },
+  "long": {
+   "n": 6,
+   "win": 0.167,
+   "avg_r": -0.887,
+   "pf": 0.19,
+   "dd_r": 5.23,
+   "total_r": -5.3
+  },
+  "short": {
+   "n": 9,
+   "win": 0.222,
+   "avg_r": -0.699,
+   "pf": 0.28,
+   "dd_r": 4.88,
+   "total_r": -6.3
+  }
+ },
+ {
+  "symbol": "BTCUSDT",
+  "setup": "cvd_divergence",
+  "trend": true,
+  "R": 2.0,
+  "all": {
+   "n": 15,
+   "win": 0.2,
+   "avg_r": -0.753,
+   "pf": 0.26,
+   "dd_r": 10.51,
+   "total_r": -11.3
+  },
+  "is": {
+   "n": 9,
+   "win": 0.111,
+   "avg_r": -0.987,
+   "pf": 0.15,
+   "dd_r": 7.47,
+   "total_r": -8.9
+  },
+  "oos": {
+   "n": 6,
+   "win": 0.333,
+   "avg_r": -0.401,
+   "pf": 0.5,
+   "dd_r": 2.38,
+   "total_r": -2.4
+  },
+  "long": {
+   "n": 6,
+   "win": 0.167,
+   "avg_r": -0.804,
+   "pf": 0.26,
+   "dd_r": 5.23,
+   "total_r": -4.8
+  },
+  "short": {
+   "n": 9,
+   "win": 0.222,
+   "avg_r": -0.719,
+   "pf": 0.26,
+   "dd_r": 5.05,
+   "total_r": -6.5
+  }
+ },
+ {
+  "symbol": "BTCUSDT",
+  "setup": "cvd_divergence",
+  "trend": true,
+  "R": 3.0,
+  "all": {
+   "n": 15,
+   "win": 0.2,
+   "avg_r": -0.62,
+   "pf": 0.39,
+   "dd_r": 9.51,
+   "total_r": -9.3
+  },
+  "is": {
+   "n": 9,
+   "win": 0.111,
+   "avg_r": -0.876,
+   "pf": 0.25,
+   "dd_r": 6.47,
+   "total_r": -7.9
+  },
+  "oos": {
+   "n": 6,
+   "win": 0.333,
+   "avg_r": -0.235,
+   "pf": 0.71,
+   "dd_r": 2.38,
+   "total_r": -1.4
+  },
+  "long": {
+   "n": 6,
+   "win": 0.167,
+   "avg_r": -0.637,
+   "pf": 0.42,
+   "dd_r": 5.23,
+   "total_r": -3.8
+  },
+  "short": {
+   "n": 9,
+   "win": 0.222,
+   "avg_r": -0.608,
+   "pf": 0.37,
+   "dd_r": 4.14,
+   "total_r": -5.5
+  }
+ },
+ {
+  "symbol": "BTCUSDT",
+  "setup": "div_at_value",
+  "trend": true,
+  "R": 1.5,
+  "all": {
+   "n": 1,
+   "win": 0.0,
+   "avg_r": -1.375,
+   "pf": 0.0,
+   "dd_r": 0.0,
+   "total_r": -1.4
+  },
+  "is": {
+   "n": 1,
+   "win": 0.0,
+   "avg_r": -1.375,
+   "pf": 0.0,
+   "dd_r": 0.0,
+   "total_r": -1.4
+  },
+  "oos": {
+   "n": 0
+  },
+  "long": {
+   "n": 0
+  },
+  "short": {
+   "n": 1,
+   "win": 0.0,
+   "avg_r": -1.375,
+   "pf": 0.0,
+   "dd_r": 0.0,
+   "total_r": -1.4
+  }
+ },
+ {
+  "symbol": "BTCUSDT",
+  "setup": "div_at_value",
+  "trend": true,
+  "R": 2.0,
+  "all": {
+   "n": 1,
+   "win": 0.0,
+   "avg_r": -1.375,
+   "pf": 0.0,
+   "dd_r": 0.0,
+   "total_r": -1.4
+  },
+  "is": {
+   "n": 1,
+   "win": 0.0,
+   "avg_r": -1.375,
+   "pf": 0.0,
+   "dd_r": 0.0,
+   "total_r": -1.4
+  },
+  "oos": {
+   "n": 0
+  },
+  "long": {
+   "n": 0
+  },
+  "short": {
+   "n": 1,
+   "win": 0.0,
+   "avg_r": -1.375,
+   "pf": 0.0,
+   "dd_r": 0.0,
+   "total_r": -1.4
+  }
+ },
+ {
+  "symbol": "BTCUSDT",
+  "setup": "div_at_value",
+  "trend": true,
+  "R": 3.0,
+  "all": {
+   "n": 1,
+   "win": 0.0,
+   "avg_r": -1.375,
+   "pf": 0.0,
+   "dd_r": 0.0,
+   "total_r": -1.4
+  },
+  "is": {
+   "n": 1,
+   "win": 0.0,
+   "avg_r": -1.375,
+   "pf": 0.0,
+   "dd_r": 0.0,
+   "total_r": -1.4
+  },
+  "oos": {
+   "n": 0
+  },
+  "long": {
+   "n": 0
+  },
+  "short": {
+   "n": 1,
+   "win": 0.0,
+   "avg_r": -1.375,
+   "pf": 0.0,
+   "dd_r": 0.0,
+   "total_r": -1.4
+  }
+ },
+ {
+  "symbol": "BTCUSDT",
+  "setup": "stacked_imbalance",
+  "trend": true,
+  "R": 1.5,
+  "all": {
+   "n": 263,
+   "win": 0.407,
+   "avg_r": -0.253,
+   "pf": 0.66,
+   "dd_r": 67.55,
+   "total_r": -66.6
+  },
+  "is": {
+   "n": 148,
+   "win": 0.385,
+   "avg_r": -0.33,
+   "pf": 0.58,
+   "dd_r": 47.45,
+   "total_r": -48.9
+  },
+  "oos": {
+   "n": 115,
+   "win": 0.435,
+   "avg_r": -0.154,
+   "pf": 0.78,
+   "dd_r": 23.55,
+   "total_r": -17.7
+  },
+  "long": {
+   "n": 90,
+   "win": 0.311,
+   "avg_r": -0.484,
+   "pf": 0.44,
+   "dd_r": 43.3,
+   "total_r": -43.6
+  },
+  "short": {
+   "n": 173,
+   "win": 0.457,
+   "avg_r": -0.133,
+   "pf": 0.8,
+   "dd_r": 28.79,
+   "total_r": -23.0
+  }
+ },
+ {
+  "symbol": "BTCUSDT",
+  "setup": "stacked_imbalance",
+  "trend": true,
+  "R": 2.0,
+  "all": {
+   "n": 247,
+   "win": 0.344,
+   "avg_r": -0.269,
+   "pf": 0.67,
+   "dd_r": 66.51,
+   "total_r": -66.4
+  },
+  "is": {
+   "n": 138,
+   "win": 0.326,
+   "avg_r": -0.358,
+   "pf": 0.59,
+   "dd_r": 47.96,
+   "total_r": -49.4
+  },
+  "oos": {
+   "n": 109,
+   "win": 0.367,
+   "avg_r": -0.156,
+   "pf": 0.79,
+   "dd_r": 23.52,
+   "total_r": -17.0
+  },
+  "long": {
+   "n": 86,
+   "win": 0.256,
+   "avg_r": -0.503,
+   "pf": 0.46,
+   "dd_r": 43.49,
+   "total_r": -43.3
+  },
+  "short": {
+   "n": 161,
+   "win": 0.391,
+   "avg_r": -0.144,
+   "pf": 0.81,
+   "dd_r": 29.72,
+   "total_r": -23.1
+  }
+ },
+ {
+  "symbol": "BTCUSDT",
+  "setup": "stacked_imbalance",
+  "trend": true,
+  "R": 3.0,
+  "all": {
+   "n": 214,
+   "win": 0.285,
+   "avg_r": -0.286,
+   "pf": 0.68,
+   "dd_r": 64.18,
+   "total_r": -61.2
+  },
+  "is": {
+   "n": 124,
+   "win": 0.266,
+   "avg_r": -0.413,
+   "pf": 0.55,
+   "dd_r": 49.84,
+   "total_r": -51.3
+  },
+  "oos": {
+   "n": 90,
+   "win": 0.311,
+   "avg_r": -0.111,
+   "pf": 0.86,
+   "dd_r": 21.42,
+   "total_r": -10.0
+  },
+  "long": {
+   "n": 82,
+   "win": 0.22,
+   "avg_r": -0.464,
+   "pf": 0.52,
+   "dd_r": 40.08,
+   "total_r": -38.1
+  },
+  "short": {
+   "n": 132,
+   "win": 0.326,
+   "avg_r": -0.176,
+   "pf": 0.79,
+   "dd_r": 32.95,
+   "total_r": -23.2
+  }
+ },
+ {
+  "symbol": "BTCUSDT",
+  "setup": "big_trades",
+  "trend": true,
+  "R": 1.5,
+  "all": {
+   "n": 17,
+   "win": 0.294,
+   "avg_r": -0.595,
+   "pf": 0.37,
+   "dd_r": 11.14,
+   "total_r": -10.1
+  },
+  "is": {
+   "n": 9,
+   "win": 0.333,
+   "avg_r": -0.492,
+   "pf": 0.45,
+   "dd_r": 4.2,
+   "total_r": -4.4
+  },
+  "oos": {
+   "n": 8,
+   "win": 0.25,
+   "avg_r": -0.711,
+   "pf": 0.29,
+   "dd_r": 8.04,
+   "total_r": -5.7
+  },
+  "long": {
+   "n": 5,
+   "win": 0.0,
+   "avg_r": -1.322,
+   "pf": 0.0,
+   "dd_r": 5.2,
+   "total_r": -6.6
+  },
+  "short": {
+   "n": 12,
+   "win": 0.417,
+   "avg_r": -0.292,
+   "pf": 0.63,
+   "dd_r": 6.75,
+   "total_r": -3.5
+  }
+ },
+ {
+  "symbol": "BTCUSDT",
+  "setup": "big_trades",
+  "trend": true,
+  "R": 2.0,
+  "all": {
+   "n": 17,
+   "win": 0.176,
+   "avg_r": -0.862,
+   "pf": 0.22,
+   "dd_r": 13.3,
+   "total_r": -14.7
+  },
+  "is": {
+   "n": 9,
+   "win": 0.222,
+   "avg_r": -0.775,
+   "pf": 0.26,
+   "dd_r": 5.62,
+   "total_r": -7.0
+  },
+  "oos": {
+   "n": 8,
+   "win": 0.125,
+   "avg_r": -0.961,
+   "pf": 0.17,
+   "dd_r": 9.29,
+   "total_r": -7.7
+  },
+  "long": {
+   "n": 5,
+   "win": 0.0,
+   "avg_r": -1.322,
+   "pf": 0.0,
+   "dd_r": 5.2,
+   "total_r": -6.6
+  },
+  "short": {
+   "n": 12,
+   "win": 0.25,
+   "avg_r": -0.671,
+   "pf": 0.33,
+   "dd_r": 8.01,
+   "total_r": -8.0
+  }
+ },
+ {
+  "symbol": "BTCUSDT",
+  "setup": "big_trades",
+  "trend": true,
+  "R": 3.0,
+  "all": {
+   "n": 17,
+   "win": 0.118,
+   "avg_r": -0.98,
+   "pf": 0.16,
+   "dd_r": 15.3,
+   "total_r": -16.7
+  },
+  "is": {
+   "n": 9,
+   "win": 0.111,
+   "avg_r": -1.108,
+   "pf": 0.06,
+   "dd_r": 8.62,
+   "total_r": -10.0
+  },
+  "oos": {
+   "n": 8,
+   "win": 0.125,
+   "avg_r": -0.836,
+   "pf": 0.28,
+   "dd_r": 9.29,
+   "total_r": -6.7
+  },
+  "long": {
+   "n": 5,
+   "win": 0.0,
+   "avg_r": -1.322,
+   "pf": 0.0,
+   "dd_r": 5.2,
+   "total_r": -6.6
+  },
+  "short": {
+   "n": 12,
+   "win": 0.167,
+   "avg_r": -0.837,
+   "pf": 0.24,
+   "dd_r": 8.69,
+   "total_r": -10.0
+  }
+ },
+ {
+  "symbol": "BTCUSDT",
+  "setup": "failed_auction",
+  "trend": true,
+  "R": 1.5,
+  "all": {
+   "n": 9,
+   "win": 0.444,
+   "avg_r": -0.211,
+   "pf": 0.7,
+   "dd_r": 4.94,
+   "total_r": -1.9
+  },
+  "is": {
+   "n": 8,
+   "win": 0.375,
+   "avg_r": -0.412,
+   "pf": 0.47,
+   "dd_r": 4.94,
+   "total_r": -3.3
+  },
+  "oos": {
+   "n": 1,
+   "win": 1.0,
+   "avg_r": 1.395,
+   "pf": 1395114849.31,
+   "dd_r": 0.0,
+   "total_r": 1.4
+  },
+  "long": {
+   "n": 5,
+   "win": 0.6,
+   "avg_r": 0.324,
+   "pf": 1.68,
+   "dd_r": 1.14,
+   "total_r": 1.6
+  },
+  "short": {
+   "n": 4,
+   "win": 0.25,
+   "avg_r": -0.881,
+   "pf": 0.09,
+   "dd_r": 3.85,
+   "total_r": -3.5
+  }
+ },
+ {
+  "symbol": "BTCUSDT",
+  "setup": "failed_auction",
+  "trend": true,
+  "R": 2.0,
+  "all": {
+   "n": 9,
+   "win": 0.444,
+   "avg_r": -0.045,
+   "pf": 0.94,
+   "dd_r": 4.44,
+   "total_r": -0.4
+  },
+  "is": {
+   "n": 8,
+   "win": 0.375,
+   "avg_r": -0.287,
+   "pf": 0.63,
+   "dd_r": 4.44,
+   "total_r": -2.3
+  },
+  "oos": {
+   "n": 1,
+   "win": 1.0,
+   "avg_r": 1.895,
+   "pf": 1895114849.31,
+   "dd_r": 0.0,
+   "total_r": 1.9
+  },
+  "long": {
+   "n": 5,
+   "win": 0.6,
+   "avg_r": 0.624,
+   "pf": 2.3,
+   "dd_r": 1.14,
+   "total_r": 3.1
+  },
+  "short": {
+   "n": 4,
+   "win": 0.25,
+   "avg_r": -0.881,
+   "pf": 0.09,
+   "dd_r": 3.85,
+   "total_r": -3.5
+  }
+ },
+ {
+  "symbol": "BTCUSDT",
+  "setup": "failed_auction",
+  "trend": true,
+  "R": 3.0,
+  "all": {
+   "n": 9,
+   "win": 0.444,
+   "avg_r": -0.039,
+   "pf": 0.94,
+   "dd_r": 3.79,
+   "total_r": -0.4
+  },
+  "is": {
+   "n": 8,
+   "win": 0.375,
+   "avg_r": -0.225,
+   "pf": 0.71,
+   "dd_r": 3.79,
+   "total_r": -1.8
+  },
+  "oos": {
+   "n": 1,
+   "win": 1.0,
+   "avg_r": 1.446,
+   "pf": 1446036412.95,
+   "dd_r": 0.0,
+   "total_r": 1.4
+  },
+  "long": {
+   "n": 5,
+   "win": 0.6,
+   "avg_r": 0.634,
+   "pf": 2.32,
+   "dd_r": 1.14,
+   "total_r": 3.2
+  },
+  "short": {
+   "n": 4,
+   "win": 0.25,
+   "avg_r": -0.881,
+   "pf": 0.09,
+   "dd_r": 3.85,
+   "total_r": -3.5
+  }
+ },
+ {
+  "symbol": "BTCUSDT",
+  "setup": "vwap_reclaim",
+  "trend": false,
+  "R": 1.5,
+  "all": {
+   "n": 154,
+   "win": 0.422,
+   "avg_r": -0.214,
+   "pf": 0.7,
+   "dd_r": 34.25,
+   "total_r": -33.0
+  },
+  "is": {
+   "n": 87,
+   "win": 0.437,
+   "avg_r": -0.205,
+   "pf": 0.71,
+   "dd_r": 20.26,
+   "total_r": -17.9
+  },
+  "oos": {
+   "n": 67,
+   "win": 0.403,
+   "avg_r": -0.225,
+   "pf": 0.69,
+   "dd_r": 16.15,
+   "total_r": -15.1
+  },
+  "long": {
+   "n": 87,
+   "win": 0.368,
+   "avg_r": -0.328,
+   "pf": 0.58,
+   "dd_r": 28.47,
+   "total_r": -28.5
+  },
+  "short": {
+   "n": 67,
+   "win": 0.493,
+   "avg_r": -0.067,
+   "pf": 0.9,
+   "dd_r": 15.9,
+   "total_r": -4.5
+  }
+ },
+ {
+  "symbol": "BTCUSDT",
+  "setup": "vwap_reclaim",
+  "trend": false,
+  "R": 2.0,
+  "all": {
+   "n": 146,
+   "win": 0.37,
+   "avg_r": -0.197,
+   "pf": 0.75,
+   "dd_r": 33.89,
+   "total_r": -28.7
+  },
+  "is": {
+   "n": 82,
+   "win": 0.354,
+   "avg_r": -0.259,
+   "pf": 0.68,
+   "dd_r": 23.93,
+   "total_r": -21.2
+  },
+  "oos": {
+   "n": 64,
+   "win": 0.391,
+   "avg_r": -0.117,
+   "pf": 0.84,
+   "dd_r": 14.4,
+   "total_r": -7.5
+  },
+  "long": {
+   "n": 84,
+   "win": 0.333,
+   "avg_r": -0.289,
+   "pf": 0.64,
+   "dd_r": 27.22,
+   "total_r": -24.3
+  },
+  "short": {
+   "n": 62,
+   "win": 0.419,
+   "avg_r": -0.072,
+   "pf": 0.9,
+   "dd_r": 19.74,
+   "total_r": -4.5
+  }
+ },
+ {
+  "symbol": "BTCUSDT",
+  "setup": "vwap_reclaim",
+  "trend": false,
+  "R": 3.0,
+  "all": {
+   "n": 136,
+   "win": 0.331,
+   "avg_r": -0.109,
+   "pf": 0.87,
+   "dd_r": 29.86,
+   "total_r": -14.9
+  },
+  "is": {
+   "n": 77,
+   "win": 0.312,
+   "avg_r": -0.211,
+   "pf": 0.75,
+   "dd_r": 22.57,
+   "total_r": -16.3
+  },
+  "oos": {
+   "n": 59,
+   "win": 0.356,
+   "avg_r": 0.023,
+   "pf": 1.03,
+   "dd_r": 10.86,
+   "total_r": 1.4
+  },
+  "long": {
+   "n": 77,
+   "win": 0.286,
+   "avg_r": -0.283,
+   "pf": 0.67,
+   "dd_r": 24.56,
+   "total_r": -21.8
+  },
+  "short": {
+   "n": 59,
+   "win": 0.39,
+   "avg_r": 0.118,
+   "pf": 1.15,
+   "dd_r": 17.11,
+   "total_r": 6.9
+  }
+ },
+ {
+  "symbol": "BTCUSDT",
+  "setup": "value_absorption",
+  "trend": false,
+  "R": 1.5,
+  "all": {
+   "n": 35,
+   "win": 0.343,
+   "avg_r": -0.493,
+   "pf": 0.42,
+   "dd_r": 18.48,
+   "total_r": -17.3
+  },
+  "is": {
+   "n": 16,
+   "win": 0.25,
+   "avg_r": -0.737,
+   "pf": 0.25,
+   "dd_r": 10.57,
+   "total_r": -11.8
+  },
+  "oos": {
+   "n": 19,
+   "win": 0.421,
+   "avg_r": -0.287,
+   "pf": 0.61,
+   "dd_r": 7.8,
+   "total_r": -5.5
+  },
+  "long": {
+   "n": 23,
+   "win": 0.348,
+   "avg_r": -0.514,
+   "pf": 0.4,
+   "dd_r": 11.85,
+   "total_r": -11.8
+  },
+  "short": {
+   "n": 12,
+   "win": 0.333,
+   "avg_r": -0.453,
+   "pf": 0.47,
+   "dd_r": 9.02,
+   "total_r": -5.4
+  }
+ },
+ {
+  "symbol": "BTCUSDT",
+  "setup": "value_absorption",
+  "trend": false,
+  "R": 2.0,
+  "all": {
+   "n": 34,
+   "win": 0.265,
+   "avg_r": -0.552,
+   "pf": 0.4,
+   "dd_r": 19.32,
+   "total_r": -18.8
+  },
+  "is": {
+   "n": 16,
+   "win": 0.188,
+   "avg_r": -0.831,
+   "pf": 0.22,
+   "dd_r": 12.07,
+   "total_r": -13.3
+  },
+  "oos": {
+   "n": 18,
+   "win": 0.333,
+   "avg_r": -0.305,
+   "pf": 0.61,
+   "dd_r": 6.34,
+   "total_r": -5.5
+  },
+  "long": {
+   "n": 23,
+   "win": 0.261,
+   "avg_r": -0.593,
+   "pf": 0.35,
+   "dd_r": 14.18,
+   "total_r": -13.7
+  },
+  "short": {
+   "n": 11,
+   "win": 0.273,
+   "avg_r": -0.467,
+   "pf": 0.5,
+   "dd_r": 8.52,
+   "total_r": -5.1
+  }
+ },
+ {
+  "symbol": "BTCUSDT",
+  "setup": "value_absorption",
+  "trend": false,
+  "R": 3.0,
+  "all": {
+   "n": 32,
+   "win": 0.25,
+   "avg_r": -0.455,
+   "pf": 0.53,
+   "dd_r": 17.75,
+   "total_r": -14.6
+  },
+  "is": {
+   "n": 16,
+   "win": 0.125,
+   "avg_r": -0.956,
+   "pf": 0.17,
+   "dd_r": 14.07,
+   "total_r": -15.3
+  },
+  "oos": {
+   "n": 16,
+   "win": 0.375,
+   "avg_r": 0.046,
+   "pf": 1.06,
+   "dd_r": 5.16,
+   "total_r": 0.7
+  },
+  "long": {
+   "n": 21,
+   "win": 0.286,
+   "avg_r": -0.401,
+   "pf": 0.57,
+   "dd_r": 11.45,
+   "total_r": -8.4
+  },
+  "short": {
+   "n": 11,
+   "win": 0.182,
+   "avg_r": -0.557,
+   "pf": 0.47,
+   "dd_r": 7.52,
+   "total_r": -6.1
+  }
+ },
+ {
+  "symbol": "BTCUSDT",
+  "setup": "cvd_divergence",
+  "trend": false,
+  "R": 1.5,
+  "all": {
+   "n": 55,
+   "win": 0.309,
+   "avg_r": -0.449,
+   "pf": 0.46,
+   "dd_r": 23.65,
+   "total_r": -24.7
+  },
+  "is": {
+   "n": 32,
+   "win": 0.312,
+   "avg_r": -0.487,
+   "pf": 0.44,
+   "dd_r": 17.95,
+   "total_r": -15.6
+  },
+  "oos": {
+   "n": 23,
+   "win": 0.304,
+   "avg_r": -0.397,
+   "pf": 0.49,
+   "dd_r": 10.67,
+   "total_r": -9.1
+  },
+  "long": {
+   "n": 29,
+   "win": 0.345,
+   "avg_r": -0.321,
+   "pf": 0.57,
+   "dd_r": 10.75,
+   "total_r": -9.3
+  },
+  "short": {
+   "n": 26,
+   "win": 0.269,
+   "avg_r": -0.593,
+   "pf": 0.36,
+   "dd_r": 14.0,
+   "total_r": -15.4
+  }
+ },
+ {
+  "symbol": "BTCUSDT",
+  "setup": "cvd_divergence",
+  "trend": false,
+  "R": 2.0,
+  "all": {
+   "n": 54,
+   "win": 0.241,
+   "avg_r": -0.52,
+   "pf": 0.43,
+   "dd_r": 26.66,
+   "total_r": -28.1
+  },
+  "is": {
+   "n": 32,
+   "win": 0.281,
+   "avg_r": -0.424,
+   "pf": 0.53,
+   "dd_r": 17.45,
+   "total_r": -13.6
+  },
+  "oos": {
+   "n": 22,
+   "win": 0.182,
+   "avg_r": -0.659,
+   "pf": 0.29,
+   "dd_r": 16.18,
+   "total_r": -14.5
+  },
+  "long": {
+   "n": 28,
+   "win": 0.214,
+   "avg_r": -0.535,
+   "pf": 0.41,
+   "dd_r": 14.88,
+   "total_r": -15.0
+  },
+  "short": {
+   "n": 26,
+   "win": 0.269,
+   "avg_r": -0.503,
+   "pf": 0.45,
+   "dd_r": 13.23,
+   "total_r": -13.1
+  }
+ },
+ {
+  "symbol": "BTCUSDT",
+  "setup": "cvd_divergence",
+  "trend": false,
+  "R": 3.0,
+  "all": {
+   "n": 52,
+   "win": 0.154,
+   "avg_r": -0.701,
+   "pf": 0.3,
+   "dd_r": 35.02,
+   "total_r": -36.4
+  },
+  "is": {
+   "n": 31,
+   "win": 0.194,
+   "avg_r": -0.589,
+   "pf": 0.41,
+   "dd_r": 18.81,
+   "total_r": -18.3
+  },
+  "oos": {
+   "n": 21,
+   "win": 0.095,
+   "avg_r": -0.866,
+   "pf": 0.16,
+   "dd_r": 16.79,
+   "total_r": -18.2
+  },
+  "long": {
+   "n": 26,
+   "win": 0.077,
+   "avg_r": -0.827,
+   "pf": 0.2,
+   "dd_r": 20.63,
+   "total_r": -21.5
+  },
+  "short": {
+   "n": 26,
+   "win": 0.231,
+   "avg_r": -0.574,
+   "pf": 0.41,
+   "dd_r": 15.11,
+   "total_r": -14.9
+  }
+ },
+ {
+  "symbol": "BTCUSDT",
+  "setup": "div_at_value",
+  "trend": false,
+  "R": 1.5,
+  "all": {
+   "n": 34,
+   "win": 0.382,
+   "avg_r": -0.256,
+   "pf": 0.65,
+   "dd_r": 11.7,
+   "total_r": -8.7
+  },
+  "is": {
+   "n": 20,
+   "win": 0.45,
+   "avg_r": -0.108,
+   "pf": 0.84,
+   "dd_r": 8.04,
+   "total_r": -2.2
+  },
+  "oos": {
+   "n": 14,
+   "win": 0.286,
+   "avg_r": -0.469,
+   "pf": 0.44,
+   "dd_r": 8.63,
+   "total_r": -6.6
+  },
+  "long": {
+   "n": 17,
+   "win": 0.471,
+   "avg_r": 0.019,
+   "pf": 1.03,
+   "dd_r": 6.13,
+   "total_r": 0.3
+  },
+  "short": {
+   "n": 17,
+   "win": 0.294,
+   "avg_r": -0.532,
+   "pf": 0.4,
+   "dd_r": 10.15,
+   "total_r": -9.0
+  }
+ },
+ {
+  "symbol": "BTCUSDT",
+  "setup": "div_at_value",
+  "trend": false,
+  "R": 2.0,
+  "all": {
+   "n": 34,
+   "win": 0.294,
+   "avg_r": -0.33,
+   "pf": 0.61,
+   "dd_r": 13.32,
+   "total_r": -11.2
+  },
+  "is": {
+   "n": 20,
+   "win": 0.4,
+   "avg_r": -0.033,
+   "pf": 0.96,
+   "dd_r": 8.54,
+   "total_r": -0.7
+  },
+  "oos": {
+   "n": 14,
+   "win": 0.143,
+   "avg_r": -0.754,
+   "pf": 0.25,
+   "dd_r": 12.24,
+   "total_r": -10.6
+  },
+  "long": {
+   "n": 17,
+   "win": 0.294,
+   "avg_r": -0.275,
+   "pf": 0.65,
+   "dd_r": 9.0,
+   "total_r": -4.7
+  },
+  "short": {
+   "n": 17,
+   "win": 0.294,
+   "avg_r": -0.385,
+   "pf": 0.57,
+   "dd_r": 9.39,
+   "total_r": -6.5
+  }
+ },
+ {
+  "symbol": "BTCUSDT",
+  "setup": "div_at_value",
+  "trend": false,
+  "R": 3.0,
+  "all": {
+   "n": 32,
+   "win": 0.156,
+   "avg_r": -0.674,
+   "pf": 0.31,
+   "dd_r": 24.47,
+   "total_r": -21.6
+  },
+  "is": {
+   "n": 19,
+   "win": 0.263,
+   "avg_r": -0.333,
+   "pf": 0.61,
+   "dd_r": 12.3,
+   "total_r": -6.3
+  },
+  "oos": {
+   "n": 13,
+   "win": 0.0,
+   "avg_r": -1.173,
+   "pf": 0.0,
+   "dd_r": 13.86,
+   "total_r": -15.2
+  },
+  "long": {
+   "n": 15,
+   "win": 0.067,
+   "avg_r": -0.813,
+   "pf": 0.18,
+   "dd_r": 12.37,
+   "total_r": -12.2
+  },
+  "short": {
+   "n": 17,
+   "win": 0.235,
+   "avg_r": -0.552,
+   "pf": 0.43,
+   "dd_r": 12.27,
+   "total_r": -9.4
+  }
+ },
+ {
+  "symbol": "BTCUSDT",
+  "setup": "stacked_imbalance",
+  "trend": false,
+  "R": 1.5,
+  "all": {
+   "n": 305,
+   "win": 0.41,
+   "avg_r": -0.235,
+   "pf": 0.68,
+   "dd_r": 72.77,
+   "total_r": -71.8
+  },
+  "is": {
+   "n": 173,
+   "win": 0.387,
+   "avg_r": -0.311,
+   "pf": 0.6,
+   "dd_r": 53.63,
+   "total_r": -53.8
+  },
+  "oos": {
+   "n": 132,
+   "win": 0.439,
+   "avg_r": -0.137,
+   "pf": 0.8,
+   "dd_r": 20.37,
+   "total_r": -18.0
+  },
+  "long": {
+   "n": 118,
+   "win": 0.347,
+   "avg_r": -0.386,
+   "pf": 0.52,
+   "dd_r": 45.51,
+   "total_r": -45.5
+  },
+  "short": {
+   "n": 187,
+   "win": 0.449,
+   "avg_r": -0.141,
+   "pf": 0.79,
+   "dd_r": 34.04,
+   "total_r": -26.3
+  }
+ },
+ {
+  "symbol": "BTCUSDT",
+  "setup": "stacked_imbalance",
+  "trend": false,
+  "R": 2.0,
+  "all": {
+   "n": 285,
+   "win": 0.347,
+   "avg_r": -0.254,
+   "pf": 0.68,
+   "dd_r": 72.83,
+   "total_r": -72.5
+  },
+  "is": {
+   "n": 162,
+   "win": 0.34,
+   "avg_r": -0.316,
+   "pf": 0.62,
+   "dd_r": 51.55,
+   "total_r": -51.2
+  },
+  "oos": {
+   "n": 123,
+   "win": 0.358,
+   "avg_r": -0.173,
+   "pf": 0.77,
+   "dd_r": 26.88,
+   "total_r": -21.3
+  },
+  "long": {
+   "n": 111,
+   "win": 0.288,
+   "avg_r": -0.412,
+   "pf": 0.52,
+   "dd_r": 46.25,
+   "total_r": -45.7
+  },
+  "short": {
+   "n": 174,
+   "win": 0.385,
+   "avg_r": -0.154,
+   "pf": 0.8,
+   "dd_r": 30.35,
+   "total_r": -26.7
+  }
+ },
+ {
+  "symbol": "BTCUSDT",
+  "setup": "stacked_imbalance",
+  "trend": false,
+  "R": 3.0,
+  "all": {
+   "n": 253,
+   "win": 0.289,
+   "avg_r": -0.295,
+   "pf": 0.67,
+   "dd_r": 76.5,
+   "total_r": -74.5
+  },
+  "is": {
+   "n": 145,
+   "win": 0.283,
+   "avg_r": -0.361,
+   "pf": 0.6,
+   "dd_r": 53.76,
+   "total_r": -52.4
+  },
+  "oos": {
+   "n": 108,
+   "win": 0.296,
+   "avg_r": -0.205,
+   "pf": 0.76,
+   "dd_r": 32.68,
+   "total_r": -22.1
+  },
+  "long": {
+   "n": 101,
+   "win": 0.248,
+   "avg_r": -0.425,
+   "pf": 0.54,
+   "dd_r": 43.22,
+   "total_r": -42.9
+  },
+  "short": {
+   "n": 152,
+   "win": 0.316,
+   "avg_r": -0.208,
+   "pf": 0.76,
+   "dd_r": 34.72,
+   "total_r": -31.6
+  }
+ },
+ {
+  "symbol": "BTCUSDT",
+  "setup": "big_trades",
+  "trend": false,
+  "R": 1.5,
+  "all": {
+   "n": 32,
+   "win": 0.406,
+   "avg_r": -0.31,
+   "pf": 0.61,
+   "dd_r": 12.86,
+   "total_r": -9.9
+  },
+  "is": {
+   "n": 18,
+   "win": 0.444,
+   "avg_r": -0.217,
+   "pf": 0.71,
+   "dd_r": 5.6,
+   "total_r": -3.9
+  },
+  "oos": {
+   "n": 14,
+   "win": 0.357,
+   "avg_r": -0.429,
+   "pf": 0.5,
+   "dd_r": 8.16,
+   "total_r": -6.0
+  },
+  "long": {
+   "n": 14,
+   "win": 0.286,
+   "avg_r": -0.6,
+   "pf": 0.36,
+   "dd_r": 6.99,
+   "total_r": -8.4
+  },
+  "short": {
+   "n": 18,
+   "win": 0.5,
+   "avg_r": -0.084,
+   "pf": 0.88,
+   "dd_r": 6.75,
+   "total_r": -1.5
+  }
+ },
+ {
+  "symbol": "BTCUSDT",
+  "setup": "big_trades",
+  "trend": false,
+  "R": 2.0,
+  "all": {
+   "n": 32,
+   "win": 0.25,
+   "avg_r": -0.608,
+   "pf": 0.39,
+   "dd_r": 18.11,
+   "total_r": -19.5
+  },
+  "is": {
+   "n": 18,
+   "win": 0.278,
+   "avg_r": -0.553,
+   "pf": 0.43,
+   "dd_r": 8.6,
+   "total_r": -10.0
+  },
+  "oos": {
+   "n": 14,
+   "win": 0.214,
+   "avg_r": -0.679,
+   "pf": 0.35,
+   "dd_r": 9.82,
+   "total_r": -9.5
+  },
+  "long": {
+   "n": 14,
+   "win": 0.143,
+   "avg_r": -0.886,
+   "pf": 0.22,
+   "dd_r": 11.34,
+   "total_r": -12.4
+  },
+  "short": {
+   "n": 18,
+   "win": 0.333,
+   "avg_r": -0.392,
+   "pf": 0.57,
+   "dd_r": 8.01,
+   "total_r": -7.1
+  }
+ },
+ {
+  "symbol": "BTCUSDT",
+  "setup": "big_trades",
+  "trend": false,
+  "R": 3.0,
+  "all": {
+   "n": 32,
+   "win": 0.156,
+   "avg_r": -0.842,
+   "pf": 0.25,
+   "dd_r": 25.58,
+   "total_r": -26.9
+  },
+  "is": {
+   "n": 18,
+   "win": 0.167,
+   "avg_r": -0.775,
+   "pf": 0.31,
+   "dd_r": 12.6,
+   "total_r": -14.0
+  },
+  "oos": {
+   "n": 14,
+   "win": 0.143,
+   "avg_r": -0.927,
+   "pf": 0.19,
+   "dd_r": 14.29,
+   "total_r": -13.0
+  },
+  "long": {
+   "n": 14,
+   "win": 0.071,
+   "avg_r": -1.205,
+   "pf": 0.02,
+   "dd_r": 15.46,
+   "total_r": -16.9
+  },
+  "short": {
+   "n": 18,
+   "win": 0.222,
+   "avg_r": -0.559,
+   "pf": 0.47,
+   "dd_r": 8.71,
+   "total_r": -10.1
+  }
+ },
+ {
+  "symbol": "BTCUSDT",
+  "setup": "failed_auction",
+  "trend": false,
+  "R": 1.5,
+  "all": {
+   "n": 93,
+   "win": 0.366,
+   "avg_r": -0.328,
+   "pf": 0.57,
+   "dd_r": 31.14,
+   "total_r": -30.5
+  },
+  "is": {
+   "n": 45,
+   "win": 0.444,
+   "avg_r": -0.145,
+   "pf": 0.79,
+   "dd_r": 9.72,
+   "total_r": -6.5
+  },
+  "oos": {
+   "n": 48,
+   "win": 0.292,
+   "avg_r": -0.5,
+   "pf": 0.41,
+   "dd_r": 25.19,
+   "total_r": -24.0
+  },
+  "long": {
+   "n": 52,
+   "win": 0.346,
+   "avg_r": -0.382,
+   "pf": 0.53,
+   "dd_r": 18.57,
+   "total_r": -19.9
+  },
+  "short": {
+   "n": 41,
+   "win": 0.39,
+   "avg_r": -0.26,
+   "pf": 0.64,
+   "dd_r": 15.66,
+   "total_r": -10.7
+  }
+ },
+ {
+  "symbol": "BTCUSDT",
+  "setup": "failed_auction",
+  "trend": false,
+  "R": 2.0,
+  "all": {
+   "n": 91,
+   "win": 0.308,
+   "avg_r": -0.349,
+   "pf": 0.58,
+   "dd_r": 34.19,
+   "total_r": -31.8
+  },
+  "is": {
+   "n": 44,
+   "win": 0.409,
+   "avg_r": -0.061,
+   "pf": 0.92,
+   "dd_r": 7.76,
+   "total_r": -2.7
+  },
+  "oos": {
+   "n": 47,
+   "win": 0.213,
+   "avg_r": -0.62,
+   "pf": 0.34,
+   "dd_r": 31.99,
+   "total_r": -29.1
+  },
+  "long": {
+   "n": 51,
+   "win": 0.294,
+   "avg_r": -0.409,
+   "pf": 0.53,
+   "dd_r": 20.74,
+   "total_r": -20.8
+  },
+  "short": {
+   "n": 40,
+   "win": 0.325,
+   "avg_r": -0.274,
+   "pf": 0.66,
+   "dd_r": 19.02,
+   "total_r": -10.9
+  }
+ },
+ {
+  "symbol": "BTCUSDT",
+  "setup": "failed_auction",
+  "trend": false,
+  "R": 3.0,
+  "all": {
+   "n": 89,
+   "win": 0.281,
+   "avg_r": -0.319,
+   "pf": 0.63,
+   "dd_r": 34.44,
+   "total_r": -28.4
+  },
+  "is": {
+   "n": 43,
+   "win": 0.349,
+   "avg_r": -0.143,
+   "pf": 0.82,
+   "dd_r": 12.88,
+   "total_r": -6.1
+  },
+  "oos": {
+   "n": 46,
+   "win": 0.217,
+   "avg_r": -0.483,
+   "pf": 0.48,
+   "dd_r": 29.09,
+   "total_r": -22.2
+  },
+  "long": {
+   "n": 51,
+   "win": 0.275,
+   "avg_r": -0.427,
+   "pf": 0.52,
+   "dd_r": 20.55,
+   "total_r": -21.8
+  },
+  "short": {
+   "n": 38,
+   "win": 0.289,
+   "avg_r": -0.172,
+   "pf": 0.79,
+   "dd_r": 18.03,
+   "total_r": -6.6
+  }
+ },
+ {
+  "symbol": "ETHUSDT",
+  "setup": "vwap_reclaim",
+  "trend": true,
+  "R": 1.5,
+  "all": {
+   "n": 128,
+   "win": 0.359,
+   "avg_r": -0.369,
+   "pf": 0.54,
+   "dd_r": 57.18,
+   "total_r": -47.2
+  },
+  "is": {
+   "n": 78,
+   "win": 0.282,
+   "avg_r": -0.568,
+   "pf": 0.37,
+   "dd_r": 47.8,
+   "total_r": -44.3
+  },
+  "oos": {
+   "n": 50,
+   "win": 0.48,
+   "avg_r": -0.059,
+   "pf": 0.91,
+   "dd_r": 10.36,
+   "total_r": -2.9
+  },
+  "long": {
+   "n": 37,
+   "win": 0.351,
+   "avg_r": -0.405,
+   "pf": 0.51,
+   "dd_r": 17.44,
+   "total_r": -15.0
+  },
+  "short": {
+   "n": 91,
+   "win": 0.363,
+   "avg_r": -0.355,
+   "pf": 0.56,
+   "dd_r": 43.2,
+   "total_r": -32.3
+  }
+ },
+ {
+  "symbol": "ETHUSDT",
+  "setup": "vwap_reclaim",
+  "trend": true,
+  "R": 2.0,
+  "all": {
+   "n": 120,
+   "win": 0.3,
+   "avg_r": -0.394,
+   "pf": 0.55,
+   "dd_r": 59.65,
+   "total_r": -47.3
+  },
+  "is": {
+   "n": 75,
+   "win": 0.213,
+   "avg_r": -0.651,
+   "pf": 0.35,
+   "dd_r": 54.72,
+   "total_r": -48.8
+  },
+  "oos": {
+   "n": 45,
+   "win": 0.444,
+   "avg_r": 0.034,
+   "pf": 1.05,
+   "dd_r": 7.41,
+   "total_r": 1.5
+  },
+  "long": {
+   "n": 35,
+   "win": 0.314,
+   "avg_r": -0.377,
+   "pf": 0.57,
+   "dd_r": 16.67,
+   "total_r": -13.2
+  },
+  "short": {
+   "n": 85,
+   "win": 0.294,
+   "avg_r": -0.401,
+   "pf": 0.55,
+   "dd_r": 46.0,
+   "total_r": -34.0
+  }
+ },
+ {
+  "symbol": "ETHUSDT",
+  "setup": "vwap_reclaim",
+  "trend": true,
+  "R": 3.0,
+  "all": {
+   "n": 115,
+   "win": 0.235,
+   "avg_r": -0.383,
+   "pf": 0.6,
+   "dd_r": 62.52,
+   "total_r": -44.1
+  },
+  "is": {
+   "n": 72,
+   "win": 0.125,
+   "avg_r": -0.807,
+   "pf": 0.27,
+   "dd_r": 59.5,
+   "total_r": -58.1
+  },
+  "oos": {
+   "n": 43,
+   "win": 0.419,
+   "avg_r": 0.327,
+   "pf": 1.45,
+   "dd_r": 6.26,
+   "total_r": 14.0
+  },
+  "long": {
+   "n": 33,
+   "win": 0.303,
+   "avg_r": -0.144,
+   "pf": 0.84,
+   "dd_r": 13.02,
+   "total_r": -4.8
+  },
+  "short": {
+   "n": 82,
+   "win": 0.207,
+   "avg_r": -0.48,
+   "pf": 0.52,
+   "dd_r": 55.75,
+   "total_r": -39.3
+  }
+ },
+ {
+  "symbol": "ETHUSDT",
+  "setup": "value_absorption",
+  "trend": true,
+  "R": 1.5,
+  "all": {
+   "n": 13,
+   "win": 0.385,
+   "avg_r": -0.315,
+   "pf": 0.6,
+   "dd_r": 9.07,
+   "total_r": -4.1
+  },
+  "is": {
+   "n": 10,
+   "win": 0.3,
+   "avg_r": -0.526,
+   "pf": 0.41,
+   "dd_r": 8.91,
+   "total_r": -5.3
+  },
+  "oos": {
+   "n": 3,
+   "win": 0.667,
+   "avg_r": 0.387,
+   "pf": 1.82,
+   "dd_r": 1.42,
+   "total_r": 1.2
+  },
+  "long": {
+   "n": 7,
+   "win": 0.429,
+   "avg_r": -0.178,
+   "pf": 0.76,
+   "dd_r": 5.11,
+   "total_r": -1.2
+  },
+  "short": {
+   "n": 6,
+   "win": 0.333,
+   "avg_r": -0.475,
+   "pf": 0.45,
+   "dd_r": 5.21,
+   "total_r": -2.9
+  }
+ },
+ {
+  "symbol": "ETHUSDT",
+  "setup": "value_absorption",
+  "trend": true,
+  "R": 2.0,
+  "all": {
+   "n": 13,
+   "win": 0.308,
+   "avg_r": -0.434,
+   "pf": 0.52,
+   "dd_r": 9.49,
+   "total_r": -5.6
+  },
+  "is": {
+   "n": 10,
+   "win": 0.2,
+   "avg_r": -0.78,
+   "pf": 0.24,
+   "dd_r": 9.49,
+   "total_r": -7.8
+  },
+  "oos": {
+   "n": 3,
+   "win": 0.667,
+   "avg_r": 0.72,
+   "pf": 2.53,
+   "dd_r": 1.42,
+   "total_r": 2.2
+  },
+  "long": {
+   "n": 7,
+   "win": 0.429,
+   "avg_r": -0.113,
+   "pf": 0.85,
+   "dd_r": 5.11,
+   "total_r": -0.8
+  },
+  "short": {
+   "n": 6,
+   "win": 0.167,
+   "avg_r": -0.809,
+   "pf": 0.26,
+   "dd_r": 6.54,
+   "total_r": -4.9
+  }
+ },
+ {
+  "symbol": "ETHUSDT",
+  "setup": "value_absorption",
+  "trend": true,
+  "R": 3.0,
+  "all": {
+   "n": 13,
+   "win": 0.154,
+   "avg_r": -0.818,
+   "pf": 0.25,
+   "dd_r": 12.15,
+   "total_r": -10.6
+  },
+  "is": {
+   "n": 10,
+   "win": 0.1,
+   "avg_r": -1.08,
+   "pf": 0.06,
+   "dd_r": 9.49,
+   "total_r": -10.8
+  },
+  "oos": {
+   "n": 3,
+   "win": 0.333,
+   "avg_r": 0.054,
+   "pf": 1.06,
+   "dd_r": 1.42,
+   "total_r": 0.2
+  },
+  "long": {
+   "n": 7,
+   "win": 0.286,
+   "avg_r": -0.398,
+   "pf": 0.56,
+   "dd_r": 6.35,
+   "total_r": -2.8
+  },
+  "short": {
+   "n": 6,
+   "win": 0.0,
+   "avg_r": -1.309,
+   "pf": 0.0,
+   "dd_r": 6.54,
+   "total_r": -7.9
+  }
+ },
+ {
+  "symbol": "ETHUSDT",
+  "setup": "cvd_divergence",
+  "trend": true,
+  "R": 1.5,
+  "all": {
+   "n": 9,
+   "win": 0.222,
+   "avg_r": -0.726,
+   "pf": 0.26,
+   "dd_r": 7.7,
+   "total_r": -6.5
+  },
+  "is": {
+   "n": 5,
+   "win": 0.2,
+   "avg_r": -0.755,
+   "pf": 0.24,
+   "dd_r": 4.95,
+   "total_r": -3.8
+  },
+  "oos": {
+   "n": 4,
+   "win": 0.25,
+   "avg_r": -0.689,
+   "pf": 0.28,
+   "dd_r": 2.7,
+   "total_r": -2.8
+  },
+  "long": {
+   "n": 3,
+   "win": 0.0,
+   "avg_r": -1.246,
+   "pf": 0.0,
+   "dd_r": 2.43,
+   "total_r": -3.7
+  },
+  "short": {
+   "n": 6,
+   "win": 0.333,
+   "avg_r": -0.465,
+   "pf": 0.45,
+   "dd_r": 3.97,
+   "total_r": -2.8
+  }
+ },
+ {
+  "symbol": "ETHUSDT",
+  "setup": "cvd_divergence",
+  "trend": true,
+  "R": 2.0,
+  "all": {
+   "n": 9,
+   "win": 0.222,
+   "avg_r": -0.614,
+   "pf": 0.37,
+   "dd_r": 7.2,
+   "total_r": -5.5
+  },
+  "is": {
+   "n": 5,
+   "win": 0.2,
+   "avg_r": -0.655,
+   "pf": 0.34,
+   "dd_r": 4.95,
+   "total_r": -3.3
+  },
+  "oos": {
+   "n": 4,
+   "win": 0.25,
+   "avg_r": -0.564,
+   "pf": 0.41,
+   "dd_r": 2.7,
+   "total_r": -2.3
+  },
+  "long": {
+   "n": 3,
+   "win": 0.0,
+   "avg_r": -1.246,
+   "pf": 0.0,
+   "dd_r": 2.43,
+   "total_r": -3.7
+  },
+  "short": {
+   "n": 6,
+   "win": 0.333,
+   "avg_r": -0.299,
+   "pf": 0.64,
+   "dd_r": 3.64,
+   "total_r": -1.8
+  }
+ },
+ {
+  "symbol": "ETHUSDT",
+  "setup": "cvd_divergence",
+  "trend": true,
+  "R": 3.0,
+  "all": {
+   "n": 8,
+   "win": 0.0,
+   "avg_r": -1.265,
+   "pf": 0.0,
+   "dd_r": 8.8,
+   "total_r": -10.1
+  },
+  "is": {
+   "n": 5,
+   "win": 0.0,
+   "avg_r": -1.255,
+   "pf": 0.0,
+   "dd_r": 4.95,
+   "total_r": -6.3
+  },
+  "oos": {
+   "n": 3,
+   "win": 0.0,
+   "avg_r": -1.282,
+   "pf": 0.0,
+   "dd_r": 2.71,
+   "total_r": -3.8
+  },
+  "long": {
+   "n": 3,
+   "win": 0.0,
+   "avg_r": -1.246,
+   "pf": 0.0,
+   "dd_r": 2.43,
+   "total_r": -3.7
+  },
+  "short": {
+   "n": 5,
+   "win": 0.0,
+   "avg_r": -1.277,
+   "pf": 0.0,
+   "dd_r": 5.06,
+   "total_r": -6.4
+  }
+ },
+ {
+  "symbol": "ETHUSDT",
+  "setup": "div_at_value",
+  "trend": true,
+  "R": 1.5,
+  "all": {
+   "n": 1,
+   "win": 1.0,
+   "avg_r": 1.174,
+   "pf": 1174449815.25,
+   "dd_r": 0.0,
+   "total_r": 1.2
+  },
+  "is": {
+   "n": 1,
+   "win": 1.0,
+   "avg_r": 1.174,
+   "pf": 1174449815.25,
+   "dd_r": 0.0,
+   "total_r": 1.2
+  },
+  "oos": {
+   "n": 0
+  },
+  "long": {
+   "n": 0
+  },
+  "short": {
+   "n": 1,
+   "win": 1.0,
+   "avg_r": 1.174,
+   "pf": 1174449815.25,
+   "dd_r": 0.0,
+   "total_r": 1.2
+  }
+ },
+ {
+  "symbol": "ETHUSDT",
+  "setup": "div_at_value",
+  "trend": true,
+  "R": 2.0,
+  "all": {
+   "n": 1,
+   "win": 1.0,
+   "avg_r": 1.674,
+   "pf": 1674449815.25,
+   "dd_r": 0.0,
+   "total_r": 1.7
+  },
+  "is": {
+   "n": 1,
+   "win": 1.0,
+   "avg_r": 1.674,
+   "pf": 1674449815.25,
+   "dd_r": 0.0,
+   "total_r": 1.7
+  },
+  "oos": {
+   "n": 0
+  },
+  "long": {
+   "n": 0
+  },
+  "short": {
+   "n": 1,
+   "win": 1.0,
+   "avg_r": 1.674,
+   "pf": 1674449815.25,
+   "dd_r": 0.0,
+   "total_r": 1.7
+  }
+ },
+ {
+  "symbol": "ETHUSDT",
+  "setup": "div_at_value",
+  "trend": true,
+  "R": 3.0,
+  "all": {
+   "n": 1,
+   "win": 0.0,
+   "avg_r": -1.326,
+   "pf": 0.0,
+   "dd_r": 0.0,
+   "total_r": -1.3
+  },
+  "is": {
+   "n": 1,
+   "win": 0.0,
+   "avg_r": -1.326,
+   "pf": 0.0,
+   "dd_r": 0.0,
+   "total_r": -1.3
+  },
+  "oos": {
+   "n": 0
+  },
+  "long": {
+   "n": 0
+  },
+  "short": {
+   "n": 1,
+   "win": 0.0,
+   "avg_r": -1.326,
+   "pf": 0.0,
+   "dd_r": 0.0,
+   "total_r": -1.3
+  }
+ },
+ {
+  "symbol": "ETHUSDT",
+  "setup": "stacked_imbalance",
+  "trend": true,
+  "R": 1.5,
+  "all": {
+   "n": 341,
+   "win": 0.399,
+   "avg_r": -0.255,
+   "pf": 0.65,
+   "dd_r": 88.39,
+   "total_r": -87.0
+  },
+  "is": {
+   "n": 216,
+   "win": 0.384,
+   "avg_r": -0.302,
+   "pf": 0.6,
+   "dd_r": 67.52,
+   "total_r": -65.3
+  },
+  "oos": {
+   "n": 125,
+   "win": 0.424,
+   "avg_r": -0.174,
+   "pf": 0.75,
+   "dd_r": 26.18,
+   "total_r": -21.7
+  },
+  "long": {
+   "n": 141,
+   "win": 0.362,
+   "avg_r": -0.359,
+   "pf": 0.55,
+   "dd_r": 51.68,
+   "total_r": -50.6
+  },
+  "short": {
+   "n": 200,
+   "win": 0.425,
+   "avg_r": -0.182,
+   "pf": 0.74,
+   "dd_r": 40.72,
+   "total_r": -36.4
+  }
+ },
+ {
+  "symbol": "ETHUSDT",
+  "setup": "stacked_imbalance",
+  "trend": true,
+  "R": 2.0,
+  "all": {
+   "n": 307,
+   "win": 0.349,
+   "avg_r": -0.222,
+   "pf": 0.72,
+   "dd_r": 73.17,
+   "total_r": -68.1
+  },
+  "is": {
+   "n": 203,
+   "win": 0.345,
+   "avg_r": -0.242,
+   "pf": 0.7,
+   "dd_r": 53.94,
+   "total_r": -49.2
+  },
+  "oos": {
+   "n": 104,
+   "win": 0.356,
+   "avg_r": -0.182,
+   "pf": 0.76,
+   "dd_r": 25.47,
+   "total_r": -18.9
+  },
+  "long": {
+   "n": 126,
+   "win": 0.333,
+   "avg_r": -0.275,
+   "pf": 0.66,
+   "dd_r": 37.29,
+   "total_r": -34.7
+  },
+  "short": {
+   "n": 181,
+   "win": 0.359,
+   "avg_r": -0.185,
+   "pf": 0.76,
+   "dd_r": 41.01,
+   "total_r": -33.4
+  }
+ },
+ {
+  "symbol": "ETHUSDT",
+  "setup": "stacked_imbalance",
+  "trend": true,
+  "R": 3.0,
+  "all": {
+   "n": 281,
+   "win": 0.278,
+   "avg_r": -0.232,
+   "pf": 0.74,
+   "dd_r": 71.31,
+   "total_r": -65.1
+  },
+  "is": {
+   "n": 185,
+   "win": 0.259,
+   "avg_r": -0.291,
+   "pf": 0.68,
+   "dd_r": 55.43,
+   "total_r": -53.7
+  },
+  "oos": {
+   "n": 96,
+   "win": 0.312,
+   "avg_r": -0.118,
+   "pf": 0.85,
+   "dd_r": 21.86,
+   "total_r": -11.4
+  },
+  "long": {
+   "n": 113,
+   "win": 0.274,
+   "avg_r": -0.243,
+   "pf": 0.73,
+   "dd_r": 33.08,
+   "total_r": -27.5
+  },
+  "short": {
+   "n": 168,
+   "win": 0.28,
+   "avg_r": -0.224,
+   "pf": 0.74,
+   "dd_r": 45.8,
+   "total_r": -37.6
+  }
+ },
+ {
+  "symbol": "ETHUSDT",
+  "setup": "big_trades",
+  "trend": true,
+  "R": 1.5,
+  "all": {
+   "n": 90,
+   "win": 0.433,
+   "avg_r": -0.208,
+   "pf": 0.72,
+   "dd_r": 19.71,
+   "total_r": -18.7
+  },
+  "is": {
+   "n": 63,
+   "win": 0.444,
+   "avg_r": -0.191,
+   "pf": 0.74,
+   "dd_r": 14.39,
+   "total_r": -12.0
+  },
+  "oos": {
+   "n": 27,
+   "win": 0.407,
+   "avg_r": -0.248,
+   "pf": 0.67,
+   "dd_r": 7.74,
+   "total_r": -6.7
+  },
+  "long": {
+   "n": 30,
+   "win": 0.267,
+   "avg_r": -0.638,
+   "pf": 0.34,
+   "dd_r": 19.11,
+   "total_r": -19.1
+  },
+  "short": {
+   "n": 60,
+   "win": 0.517,
+   "avg_r": 0.007,
+   "pf": 1.01,
+   "dd_r": 9.3,
+   "total_r": 0.4
+  }
+ },
+ {
+  "symbol": "ETHUSDT",
+  "setup": "big_trades",
+  "trend": true,
+  "R": 2.0,
+  "all": {
+   "n": 85,
+   "win": 0.376,
+   "avg_r": -0.174,
+   "pf": 0.78,
+   "dd_r": 16.58,
+   "total_r": -14.8
+  },
+  "is": {
+   "n": 61,
+   "win": 0.377,
+   "avg_r": -0.179,
+   "pf": 0.78,
+   "dd_r": 14.89,
+   "total_r": -10.9
+  },
+  "oos": {
+   "n": 24,
+   "win": 0.375,
+   "avg_r": -0.161,
+   "pf": 0.79,
+   "dd_r": 4.6,
+   "total_r": -3.9
+  },
+  "long": {
+   "n": 29,
+   "win": 0.172,
+   "avg_r": -0.761,
+   "pf": 0.28,
+   "dd_r": 20.77,
+   "total_r": -22.1
+  },
+  "short": {
+   "n": 56,
+   "win": 0.482,
+   "avg_r": 0.131,
+   "pf": 1.2,
+   "dd_r": 6.23,
+   "total_r": 7.3
+  }
+ },
+ {
+  "symbol": "ETHUSDT",
+  "setup": "big_trades",
+  "trend": true,
+  "R": 3.0,
+  "all": {
+   "n": 79,
+   "win": 0.266,
+   "avg_r": -0.3,
+   "pf": 0.67,
+   "dd_r": 30.83,
+   "total_r": -23.7
+  },
+  "is": {
+   "n": 57,
+   "win": 0.228,
+   "avg_r": -0.462,
+   "pf": 0.52,
+   "dd_r": 27.65,
+   "total_r": -26.3
+  },
+  "oos": {
+   "n": 22,
+   "win": 0.364,
+   "avg_r": 0.121,
+   "pf": 1.16,
+   "dd_r": 3.79,
+   "total_r": 2.7
+  },
+  "long": {
+   "n": 29,
+   "win": 0.103,
+   "avg_r": -0.927,
+   "pf": 0.17,
+   "dd_r": 25.59,
+   "total_r": -26.9
+  },
+  "short": {
+   "n": 50,
+   "win": 0.36,
+   "avg_r": 0.064,
+   "pf": 1.08,
+   "dd_r": 9.42,
+   "total_r": 3.2
+  }
+ },
+ {
+  "symbol": "ETHUSDT",
+  "setup": "failed_auction",
+  "trend": true,
+  "R": 1.5,
+  "all": {
+   "n": 11,
+   "win": 0.545,
+   "avg_r": 0.14,
+   "pf": 1.29,
+   "dd_r": 2.62,
+   "total_r": 1.5
+  },
+  "is": {
+   "n": 7,
+   "win": 0.571,
+   "avg_r": 0.049,
+   "pf": 1.09,
+   "dd_r": 2.62,
+   "total_r": 0.3
+  },
+  "oos": {
+   "n": 4,
+   "win": 0.5,
+   "avg_r": 0.3,
+   "pf": 1.76,
+   "dd_r": 0.26,
+   "total_r": 1.2
+  },
+  "long": {
+   "n": 3,
+   "win": 0.667,
+   "avg_r": 0.497,
+   "pf": 2.29,
+   "dd_r": 1.16,
+   "total_r": 1.5
+  },
+  "short": {
+   "n": 8,
+   "win": 0.5,
+   "avg_r": 0.006,
+   "pf": 1.01,
+   "dd_r": 2.62,
+   "total_r": 0.1
+  }
+ },
+ {
+  "symbol": "ETHUSDT",
+  "setup": "failed_auction",
+  "trend": true,
+  "R": 2.0,
+  "all": {
+   "n": 11,
+   "win": 0.545,
+   "avg_r": 0.262,
+   "pf": 1.54,
+   "dd_r": 2.62,
+   "total_r": 2.9
+  },
+  "is": {
+   "n": 7,
+   "win": 0.571,
+   "avg_r": 0.263,
+   "pf": 1.49,
+   "dd_r": 2.62,
+   "total_r": 1.8
+  },
+  "oos": {
+   "n": 4,
+   "win": 0.5,
+   "avg_r": 0.259,
+   "pf": 1.65,
+   "dd_r": 0.26,
+   "total_r": 1.0
+  },
+  "long": {
+   "n": 3,
+   "win": 0.667,
+   "avg_r": 0.83,
+   "pf": 3.15,
+   "dd_r": 1.16,
+   "total_r": 2.5
+  },
+  "short": {
+   "n": 8,
+   "win": 0.5,
+   "avg_r": 0.048,
+   "pf": 1.09,
+   "dd_r": 2.62,
+   "total_r": 0.4
+  }
+ },
+ {
+  "symbol": "ETHUSDT",
+  "setup": "failed_auction",
+  "trend": true,
+  "R": 3.0,
+  "all": {
+   "n": 11,
+   "win": 0.545,
+   "avg_r": 0.163,
+   "pf": 1.33,
+   "dd_r": 2.62,
+   "total_r": 1.8
+  },
+  "is": {
+   "n": 7,
+   "win": 0.571,
+   "avg_r": 0.284,
+   "pf": 1.53,
+   "dd_r": 2.62,
+   "total_r": 2.0
+  },
+  "oos": {
+   "n": 4,
+   "win": 0.5,
+   "avg_r": -0.05,
+   "pf": 0.87,
+   "dd_r": 0.26,
+   "total_r": -0.2
+  },
+  "long": {
+   "n": 3,
+   "win": 0.667,
+   "avg_r": 0.751,
+   "pf": 2.95,
+   "dd_r": 1.16,
+   "total_r": 2.3
+  },
+  "short": {
+   "n": 8,
+   "win": 0.5,
+   "avg_r": -0.058,
+   "pf": 0.89,
+   "dd_r": 2.62,
+   "total_r": -0.5
+  }
+ },
+ {
+  "symbol": "ETHUSDT",
+  "setup": "vwap_reclaim",
+  "trend": false,
+  "R": 1.5,
+  "all": {
+   "n": 205,
+   "win": 0.424,
+   "avg_r": -0.208,
+   "pf": 0.71,
+   "dd_r": 51.23,
+   "total_r": -42.5
+  },
+  "is": {
+   "n": 125,
+   "win": 0.384,
+   "avg_r": -0.312,
+   "pf": 0.6,
+   "dd_r": 44.98,
+   "total_r": -39.0
+  },
+  "oos": {
+   "n": 80,
+   "win": 0.487,
+   "avg_r": -0.044,
+   "pf": 0.93,
+   "dd_r": 12.04,
+   "total_r": -3.5
+  },
+  "long": {
+   "n": 93,
+   "win": 0.409,
+   "avg_r": -0.267,
+   "pf": 0.64,
+   "dd_r": 27.39,
+   "total_r": -24.8
+  },
+  "short": {
+   "n": 112,
+   "win": 0.438,
+   "avg_r": -0.158,
+   "pf": 0.77,
+   "dd_r": 32.31,
+   "total_r": -17.7
+  }
+ },
+ {
+  "symbol": "ETHUSDT",
+  "setup": "vwap_reclaim",
+  "trend": false,
+  "R": 2.0,
+  "all": {
+   "n": 184,
+   "win": 0.375,
+   "avg_r": -0.169,
+   "pf": 0.78,
+   "dd_r": 45.26,
+   "total_r": -31.2
+  },
+  "is": {
+   "n": 117,
+   "win": 0.325,
+   "avg_r": -0.306,
+   "pf": 0.63,
+   "dd_r": 45.26,
+   "total_r": -35.8
+  },
+  "oos": {
+   "n": 67,
+   "win": 0.463,
+   "avg_r": 0.069,
+   "pf": 1.11,
+   "dd_r": 8.69,
+   "total_r": 4.6
+  },
+  "long": {
+   "n": 80,
+   "win": 0.375,
+   "avg_r": -0.195,
+   "pf": 0.75,
+   "dd_r": 19.65,
+   "total_r": -15.6
+  },
+  "short": {
+   "n": 104,
+   "win": 0.375,
+   "avg_r": -0.15,
+   "pf": 0.8,
+   "dd_r": 35.98,
+   "total_r": -15.6
+  }
+ },
+ {
+  "symbol": "ETHUSDT",
+  "setup": "vwap_reclaim",
+  "trend": false,
+  "R": 3.0,
+  "all": {
+   "n": 173,
+   "win": 0.312,
+   "avg_r": -0.173,
+   "pf": 0.8,
+   "dd_r": 55.08,
+   "total_r": -30.0
+  },
+  "is": {
+   "n": 111,
+   "win": 0.234,
+   "avg_r": -0.421,
+   "pf": 0.56,
+   "dd_r": 55.08,
+   "total_r": -46.7
+  },
+  "oos": {
+   "n": 62,
+   "win": 0.452,
+   "avg_r": 0.27,
+   "pf": 1.41,
+   "dd_r": 13.03,
+   "total_r": 16.7
+  },
+  "long": {
+   "n": 75,
+   "win": 0.333,
+   "avg_r": -0.179,
+   "pf": 0.78,
+   "dd_r": 21.85,
+   "total_r": -13.4
+  },
+  "short": {
+   "n": 98,
+   "win": 0.296,
+   "avg_r": -0.169,
+   "pf": 0.8,
+   "dd_r": 41.85,
+   "total_r": -16.6
+  }
+ },
+ {
+  "symbol": "ETHUSDT",
+  "setup": "value_absorption",
+  "trend": false,
+  "R": 1.5,
+  "all": {
+   "n": 52,
+   "win": 0.25,
+   "avg_r": -0.637,
+   "pf": 0.33,
+   "dd_r": 36.66,
+   "total_r": -33.1
+  },
+  "is": {
+   "n": 30,
+   "win": 0.267,
+   "avg_r": -0.575,
+   "pf": 0.36,
+   "dd_r": 19.46,
+   "total_r": -17.2
+  },
+  "oos": {
+   "n": 22,
+   "win": 0.227,
+   "avg_r": -0.722,
+   "pf": 0.29,
+   "dd_r": 18.46,
+   "total_r": -15.9
+  },
+  "long": {
+   "n": 28,
+   "win": 0.25,
+   "avg_r": -0.654,
+   "pf": 0.32,
+   "dd_r": 19.58,
+   "total_r": -18.3
+  },
+  "short": {
+   "n": 24,
+   "win": 0.25,
+   "avg_r": -0.618,
+   "pf": 0.33,
+   "dd_r": 18.24,
+   "total_r": -14.8
+  }
+ },
+ {
+  "symbol": "ETHUSDT",
+  "setup": "value_absorption",
+  "trend": false,
+  "R": 2.0,
+  "all": {
+   "n": 52,
+   "win": 0.25,
+   "avg_r": -0.527,
+   "pf": 0.44,
+   "dd_r": 32.66,
+   "total_r": -27.4
+  },
+  "is": {
+   "n": 30,
+   "win": 0.267,
+   "avg_r": -0.467,
+   "pf": 0.48,
+   "dd_r": 17.46,
+   "total_r": -14.0
+  },
+  "oos": {
+   "n": 22,
+   "win": 0.227,
+   "avg_r": -0.608,
+   "pf": 0.4,
+   "dd_r": 16.96,
+   "total_r": -13.4
+  },
+  "long": {
+   "n": 28,
+   "win": 0.25,
+   "avg_r": -0.556,
+   "pf": 0.43,
+   "dd_r": 17.58,
+   "total_r": -15.6
+  },
+  "short": {
+   "n": 24,
+   "win": 0.25,
+   "avg_r": -0.493,
+   "pf": 0.47,
+   "dd_r": 16.74,
+   "total_r": -11.8
+  }
+ },
+ {
+  "symbol": "ETHUSDT",
+  "setup": "value_absorption",
+  "trend": false,
+  "R": 3.0,
+  "all": {
+   "n": 50,
+   "win": 0.2,
+   "avg_r": -0.517,
+   "pf": 0.49,
+   "dd_r": 28.68,
+   "total_r": -25.9
+  },
+  "is": {
+   "n": 28,
+   "win": 0.214,
+   "avg_r": -0.442,
+   "pf": 0.54,
+   "dd_r": 15.73,
+   "total_r": -12.4
+  },
+  "oos": {
+   "n": 22,
+   "win": 0.182,
+   "avg_r": -0.612,
+   "pf": 0.43,
+   "dd_r": 15.2,
+   "total_r": -13.5
+  },
+  "long": {
+   "n": 27,
+   "win": 0.185,
+   "avg_r": -0.599,
+   "pf": 0.43,
+   "dd_r": 17.85,
+   "total_r": -16.2
+  },
+  "short": {
+   "n": 23,
+   "win": 0.217,
+   "avg_r": -0.421,
+   "pf": 0.56,
+   "dd_r": 13.89,
+   "total_r": -9.7
+  }
+ },
+ {
+  "symbol": "ETHUSDT",
+  "setup": "cvd_divergence",
+  "trend": false,
+  "R": 1.5,
+  "all": {
+   "n": 48,
+   "win": 0.312,
+   "avg_r": -0.441,
+   "pf": 0.46,
+   "dd_r": 24.91,
+   "total_r": -21.2
+  },
+  "is": {
+   "n": 28,
+   "win": 0.357,
+   "avg_r": -0.296,
+   "pf": 0.61,
+   "dd_r": 10.82,
+   "total_r": -8.3
+  },
+  "oos": {
+   "n": 20,
+   "win": 0.25,
+   "avg_r": -0.644,
+   "pf": 0.28,
+   "dd_r": 16.83,
+   "total_r": -12.9
+  },
+  "long": {
+   "n": 22,
+   "win": 0.182,
+   "avg_r": -0.737,
+   "pf": 0.19,
+   "dd_r": 14.87,
+   "total_r": -16.2
+  },
+  "short": {
+   "n": 26,
+   "win": 0.423,
+   "avg_r": -0.191,
+   "pf": 0.74,
+   "dd_r": 10.08,
+   "total_r": -5.0
+  }
+ },
+ {
+  "symbol": "ETHUSDT",
+  "setup": "cvd_divergence",
+  "trend": false,
+  "R": 2.0,
+  "all": {
+   "n": 48,
+   "win": 0.271,
+   "avg_r": -0.464,
+   "pf": 0.47,
+   "dd_r": 27.15,
+   "total_r": -22.2
+  },
+  "is": {
+   "n": 28,
+   "win": 0.321,
+   "avg_r": -0.258,
+   "pf": 0.68,
+   "dd_r": 12.17,
+   "total_r": -7.2
+  },
+  "oos": {
+   "n": 20,
+   "win": 0.2,
+   "avg_r": -0.751,
+   "pf": 0.22,
+   "dd_r": 17.58,
+   "total_r": -15.0
+  },
+  "long": {
+   "n": 22,
+   "win": 0.182,
+   "avg_r": -0.721,
+   "pf": 0.21,
+   "dd_r": 14.98,
+   "total_r": -15.9
+  },
+  "short": {
+   "n": 26,
+   "win": 0.346,
+   "avg_r": -0.246,
+   "pf": 0.71,
+   "dd_r": 12.63,
+   "total_r": -6.4
+  }
+ },
+ {
+  "symbol": "ETHUSDT",
+  "setup": "cvd_divergence",
+  "trend": false,
+  "R": 3.0,
+  "all": {
+   "n": 48,
+   "win": 0.25,
+   "avg_r": -0.362,
+   "pf": 0.6,
+   "dd_r": 24.37,
+   "total_r": -17.4
+  },
+  "is": {
+   "n": 28,
+   "win": 0.286,
+   "avg_r": -0.156,
+   "pf": 0.82,
+   "dd_r": 10.25,
+   "total_r": -4.4
+  },
+  "oos": {
+   "n": 20,
+   "win": 0.2,
+   "avg_r": -0.651,
+   "pf": 0.32,
+   "dd_r": 16.58,
+   "total_r": -13.0
+  },
+  "long": {
+   "n": 22,
+   "win": 0.182,
+   "avg_r": -0.63,
+   "pf": 0.31,
+   "dd_r": 13.98,
+   "total_r": -13.9
+  },
+  "short": {
+   "n": 26,
+   "win": 0.308,
+   "avg_r": -0.136,
+   "pf": 0.85,
+   "dd_r": 10.97,
+   "total_r": -3.5
+  }
+ },
+ {
+  "symbol": "ETHUSDT",
+  "setup": "div_at_value",
+  "trend": false,
+  "R": 1.5,
+  "all": {
+   "n": 30,
+   "win": 0.467,
+   "avg_r": -0.074,
+   "pf": 0.88,
+   "dd_r": 8.66,
+   "total_r": -2.2
+  },
+  "is": {
+   "n": 18,
+   "win": 0.5,
+   "avg_r": 0.046,
+   "pf": 1.08,
+   "dd_r": 4.42,
+   "total_r": 0.8
+  },
+  "oos": {
+   "n": 12,
+   "win": 0.417,
+   "avg_r": -0.254,
+   "pf": 0.63,
+   "dd_r": 7.03,
+   "total_r": -3.0
+  },
+  "long": {
+   "n": 13,
+   "win": 0.308,
+   "avg_r": -0.477,
+   "pf": 0.39,
+   "dd_r": 6.29,
+   "total_r": -6.2
+  },
+  "short": {
+   "n": 17,
+   "win": 0.588,
+   "avg_r": 0.234,
+   "pf": 1.44,
+   "dd_r": 2.72,
+   "total_r": 4.0
+  }
+ },
+ {
+  "symbol": "ETHUSDT",
+  "setup": "div_at_value",
+  "trend": false,
+  "R": 2.0,
+  "all": {
+   "n": 30,
+   "win": 0.4,
+   "avg_r": -0.127,
+   "pf": 0.82,
+   "dd_r": 11.35,
+   "total_r": -3.8
+  },
+  "is": {
+   "n": 18,
+   "win": 0.444,
+   "avg_r": 0.077,
+   "pf": 1.11,
+   "dd_r": 6.39,
+   "total_r": 1.4
+  },
+  "oos": {
+   "n": 12,
+   "win": 0.333,
+   "avg_r": -0.433,
+   "pf": 0.45,
+   "dd_r": 7.78,
+   "total_r": -5.2
+  },
+  "long": {
+   "n": 13,
+   "win": 0.308,
+   "avg_r": -0.449,
+   "pf": 0.42,
+   "dd_r": 6.44,
+   "total_r": -5.8
+  },
+  "short": {
+   "n": 17,
+   "win": 0.471,
+   "avg_r": 0.12,
+   "pf": 1.18,
+   "dd_r": 5.51,
+   "total_r": 2.0
+  }
+ },
+ {
+  "symbol": "ETHUSDT",
+  "setup": "div_at_value",
+  "trend": false,
+  "R": 3.0,
+  "all": {
+   "n": 30,
+   "win": 0.367,
+   "avg_r": 0.002,
+   "pf": 1.0,
+   "dd_r": 8.69,
+   "total_r": 0.1
+  },
+  "is": {
+   "n": 18,
+   "win": 0.389,
+   "avg_r": 0.181,
+   "pf": 1.24,
+   "dd_r": 6.39,
+   "total_r": 3.3
+  },
+  "oos": {
+   "n": 12,
+   "win": 0.333,
+   "avg_r": -0.266,
+   "pf": 0.66,
+   "dd_r": 7.06,
+   "total_r": -3.2
+  },
+  "long": {
+   "n": 13,
+   "win": 0.308,
+   "avg_r": -0.295,
+   "pf": 0.62,
+   "dd_r": 5.44,
+   "total_r": -3.8
+  },
+  "short": {
+   "n": 17,
+   "win": 0.412,
+   "avg_r": 0.23,
+   "pf": 1.3,
+   "dd_r": 5.13,
+   "total_r": 3.9
+  }
+ },
+ {
+  "symbol": "ETHUSDT",
+  "setup": "stacked_imbalance",
+  "trend": false,
+  "R": 1.5,
+  "all": {
+   "n": 399,
+   "win": 0.414,
+   "avg_r": -0.224,
+   "pf": 0.69,
+   "dd_r": 90.92,
+   "total_r": -89.5
+  },
+  "is": {
+   "n": 246,
+   "win": 0.411,
+   "avg_r": -0.238,
+   "pf": 0.67,
+   "dd_r": 59.57,
+   "total_r": -58.5
+  },
+  "oos": {
+   "n": 153,
+   "win": 0.418,
+   "avg_r": -0.203,
+   "pf": 0.71,
+   "dd_r": 35.34,
+   "total_r": -31.0
+  },
+  "long": {
+   "n": 186,
+   "win": 0.387,
+   "avg_r": -0.311,
+   "pf": 0.59,
+   "dd_r": 60.28,
+   "total_r": -57.9
+  },
+  "short": {
+   "n": 213,
+   "win": 0.437,
+   "avg_r": -0.148,
+   "pf": 0.78,
+   "dd_r": 35.23,
+   "total_r": -31.6
+  }
+ },
+ {
+  "symbol": "ETHUSDT",
+  "setup": "stacked_imbalance",
+  "trend": false,
+  "R": 2.0,
+  "all": {
+   "n": 360,
+   "win": 0.356,
+   "avg_r": -0.207,
+   "pf": 0.73,
+   "dd_r": 78.93,
+   "total_r": -74.6
+  },
+  "is": {
+   "n": 224,
+   "win": 0.366,
+   "avg_r": -0.175,
+   "pf": 0.77,
+   "dd_r": 43.64,
+   "total_r": -39.3
+  },
+  "oos": {
+   "n": 136,
+   "win": 0.338,
+   "avg_r": -0.26,
+   "pf": 0.67,
+   "dd_r": 40.77,
+   "total_r": -35.3
+  },
+  "long": {
+   "n": 167,
+   "win": 0.329,
+   "avg_r": -0.31,
+   "pf": 0.62,
+   "dd_r": 56.44,
+   "total_r": -51.7
+  },
+  "short": {
+   "n": 193,
+   "win": 0.378,
+   "avg_r": -0.119,
+   "pf": 0.84,
+   "dd_r": 28.35,
+   "total_r": -22.9
+  }
+ },
+ {
+  "symbol": "ETHUSDT",
+  "setup": "stacked_imbalance",
+  "trend": false,
+  "R": 3.0,
+  "all": {
+   "n": 326,
+   "win": 0.304,
+   "avg_r": -0.167,
+   "pf": 0.8,
+   "dd_r": 73.76,
+   "total_r": -54.5
+  },
+  "is": {
+   "n": 201,
+   "win": 0.294,
+   "avg_r": -0.178,
+   "pf": 0.8,
+   "dd_r": 46.23,
+   "total_r": -35.7
+  },
+  "oos": {
+   "n": 125,
+   "win": 0.32,
+   "avg_r": -0.151,
+   "pf": 0.82,
+   "dd_r": 36.8,
+   "total_r": -18.8
+  },
+  "long": {
+   "n": 150,
+   "win": 0.273,
+   "avg_r": -0.344,
+   "pf": 0.62,
+   "dd_r": 62.92,
+   "total_r": -51.7
+  },
+  "short": {
+   "n": 176,
+   "win": 0.33,
+   "avg_r": -0.016,
+   "pf": 0.98,
+   "dd_r": 27.2,
+   "total_r": -2.8
+  }
+ },
+ {
+  "symbol": "ETHUSDT",
+  "setup": "big_trades",
+  "trend": false,
+  "R": 1.5,
+  "all": {
+   "n": 116,
+   "win": 0.422,
+   "avg_r": -0.233,
+   "pf": 0.69,
+   "dd_r": 26.84,
+   "total_r": -27.0
+  },
+  "is": {
+   "n": 82,
+   "win": 0.439,
+   "avg_r": -0.201,
+   "pf": 0.72,
+   "dd_r": 21.25,
+   "total_r": -16.5
+  },
+  "oos": {
+   "n": 34,
+   "win": 0.382,
+   "avg_r": -0.31,
+   "pf": 0.61,
+   "dd_r": 10.41,
+   "total_r": -10.5
+  },
+  "long": {
+   "n": 52,
+   "win": 0.288,
+   "avg_r": -0.573,
+   "pf": 0.38,
+   "dd_r": 29.81,
+   "total_r": -29.8
+  },
+  "short": {
+   "n": 64,
+   "win": 0.531,
+   "avg_r": 0.043,
+   "pf": 1.07,
+   "dd_r": 9.36,
+   "total_r": 2.8
+  }
+ },
+ {
+  "symbol": "ETHUSDT",
+  "setup": "big_trades",
+  "trend": false,
+  "R": 2.0,
+  "all": {
+   "n": 108,
+   "win": 0.343,
+   "avg_r": -0.261,
+   "pf": 0.69,
+   "dd_r": 28.47,
+   "total_r": -28.2
+  },
+  "is": {
+   "n": 77,
+   "win": 0.338,
+   "avg_r": -0.279,
+   "pf": 0.67,
+   "dd_r": 26.99,
+   "total_r": -21.5
+  },
+  "oos": {
+   "n": 31,
+   "win": 0.355,
+   "avg_r": -0.216,
+   "pf": 0.73,
+   "dd_r": 7.76,
+   "total_r": -6.7
+  },
+  "long": {
+   "n": 49,
+   "win": 0.204,
+   "avg_r": -0.666,
+   "pf": 0.35,
+   "dd_r": 33.15,
+   "total_r": -32.6
+  },
+  "short": {
+   "n": 59,
+   "win": 0.458,
+   "avg_r": 0.076,
+   "pf": 1.11,
+   "dd_r": 7.58,
+   "total_r": 4.5
+  }
+ },
+ {
+  "symbol": "ETHUSDT",
+  "setup": "big_trades",
+  "trend": false,
+  "R": 3.0,
+  "all": {
+   "n": 99,
+   "win": 0.242,
+   "avg_r": -0.375,
+   "pf": 0.6,
+   "dd_r": 39.47,
+   "total_r": -37.2
+  },
+  "is": {
+   "n": 70,
+   "win": 0.214,
+   "avg_r": -0.5,
+   "pf": 0.49,
+   "dd_r": 36.3,
+   "total_r": -35.0
+  },
+  "oos": {
+   "n": 29,
+   "win": 0.31,
+   "avg_r": -0.075,
+   "pf": 0.91,
+   "dd_r": 7.27,
+   "total_r": -2.2
+  },
+  "long": {
+   "n": 45,
+   "win": 0.133,
+   "avg_r": -0.808,
+   "pf": 0.26,
+   "dd_r": 37.9,
+   "total_r": -36.4
+  },
+  "short": {
+   "n": 54,
+   "win": 0.333,
+   "avg_r": -0.015,
+   "pf": 0.98,
+   "dd_r": 13.33,
+   "total_r": -0.8
+  }
+ },
+ {
+  "symbol": "ETHUSDT",
+  "setup": "failed_auction",
+  "trend": false,
+  "R": 1.5,
+  "all": {
+   "n": 107,
+   "win": 0.514,
+   "avg_r": -0.004,
+   "pf": 0.99,
+   "dd_r": 12.2,
+   "total_r": -0.4
+  },
+  "is": {
+   "n": 57,
+   "win": 0.579,
+   "avg_r": 0.148,
+   "pf": 1.28,
+   "dd_r": 5.87,
+   "total_r": 8.4
+  },
+  "oos": {
+   "n": 50,
+   "win": 0.44,
+   "avg_r": -0.177,
+   "pf": 0.74,
+   "dd_r": 12.2,
+   "total_r": -8.8
+  },
+  "long": {
+   "n": 57,
+   "win": 0.561,
+   "avg_r": 0.081,
+   "pf": 1.15,
+   "dd_r": 7.75,
+   "total_r": 4.6
+  },
+  "short": {
+   "n": 50,
+   "win": 0.46,
+   "avg_r": -0.101,
+   "pf": 0.85,
+   "dd_r": 11.6,
+   "total_r": -5.1
+  }
+ },
+ {
+  "symbol": "ETHUSDT",
+  "setup": "failed_auction",
+  "trend": false,
+  "R": 2.0,
+  "all": {
+   "n": 100,
+   "win": 0.43,
+   "avg_r": -0.021,
+   "pf": 0.97,
+   "dd_r": 18.55,
+   "total_r": -2.1
+  },
+  "is": {
+   "n": 53,
+   "win": 0.509,
+   "avg_r": 0.201,
+   "pf": 1.35,
+   "dd_r": 6.82,
+   "total_r": 10.7
+  },
+  "oos": {
+   "n": 47,
+   "win": 0.34,
+   "avg_r": -0.273,
+   "pf": 0.66,
+   "dd_r": 15.24,
+   "total_r": -12.8
+  },
+  "long": {
+   "n": 52,
+   "win": 0.462,
+   "avg_r": 0.031,
+   "pf": 1.05,
+   "dd_r": 9.15,
+   "total_r": 1.6
+  },
+  "short": {
+   "n": 48,
+   "win": 0.396,
+   "avg_r": -0.078,
+   "pf": 0.89,
+   "dd_r": 11.16,
+   "total_r": -3.7
+  }
+ },
+ {
+  "symbol": "ETHUSDT",
+  "setup": "failed_auction",
+  "trend": false,
+  "R": 3.0,
+  "all": {
+   "n": 98,
+   "win": 0.408,
+   "avg_r": 0.128,
+   "pf": 1.18,
+   "dd_r": 12.17,
+   "total_r": 12.5
+  },
+  "is": {
+   "n": 53,
+   "win": 0.472,
+   "avg_r": 0.332,
+   "pf": 1.54,
+   "dd_r": 6.82,
+   "total_r": 17.6
+  },
+  "oos": {
+   "n": 45,
+   "win": 0.333,
+   "avg_r": -0.113,
+   "pf": 0.86,
+   "dd_r": 12.17,
+   "total_r": -5.1
+  },
+  "long": {
+   "n": 51,
+   "win": 0.412,
+   "avg_r": 0.101,
+   "pf": 1.14,
+   "dd_r": 10.8,
+   "total_r": 5.1
+  },
+  "short": {
+   "n": 47,
+   "win": 0.404,
+   "avg_r": 0.157,
+   "pf": 1.22,
+   "dd_r": 7.54,
+   "total_r": 7.4
+  }
+ },
+ {
+  "symbol": "SOLUSDT",
+  "setup": "vwap_reclaim",
+  "trend": true,
+  "R": 1.5,
+  "all": {
+   "n": 134,
+   "win": 0.433,
+   "avg_r": -0.161,
+   "pf": 0.77,
+   "dd_r": 28.09,
+   "total_r": -21.6
+  },
+  "is": {
+   "n": 91,
+   "win": 0.396,
+   "avg_r": -0.28,
+   "pf": 0.63,
+   "dd_r": 26.79,
+   "total_r": -25.5
+  },
+  "oos": {
+   "n": 43,
+   "win": 0.512,
+   "avg_r": 0.09,
+   "pf": 1.16,
+   "dd_r": 7.72,
+   "total_r": 3.9
+  },
+  "long": {
+   "n": 41,
+   "win": 0.415,
+   "avg_r": -0.24,
+   "pf": 0.68,
+   "dd_r": 13.62,
+   "total_r": -9.8
+  },
+  "short": {
+   "n": 93,
+   "win": 0.441,
+   "avg_r": -0.127,
+   "pf": 0.81,
+   "dd_r": 20.65,
+   "total_r": -11.8
+  }
+ },
+ {
+  "symbol": "SOLUSDT",
+  "setup": "vwap_reclaim",
+  "trend": true,
+  "R": 2.0,
+  "all": {
+   "n": 132,
+   "win": 0.364,
+   "avg_r": -0.187,
+   "pf": 0.76,
+   "dd_r": 30.13,
+   "total_r": -24.7
+  },
+  "is": {
+   "n": 90,
+   "win": 0.322,
+   "avg_r": -0.321,
+   "pf": 0.62,
+   "dd_r": 27.59,
+   "total_r": -28.9
+  },
+  "oos": {
+   "n": 42,
+   "win": 0.452,
+   "avg_r": 0.098,
+   "pf": 1.15,
+   "dd_r": 7.51,
+   "total_r": 4.1
+  },
+  "long": {
+   "n": 39,
+   "win": 0.308,
+   "avg_r": -0.385,
+   "pf": 0.56,
+   "dd_r": 16.1,
+   "total_r": -15.0
+  },
+  "short": {
+   "n": 93,
+   "win": 0.387,
+   "avg_r": -0.104,
+   "pf": 0.86,
+   "dd_r": 21.07,
+   "total_r": -9.7
+  }
+ },
+ {
+  "symbol": "SOLUSDT",
+  "setup": "vwap_reclaim",
+  "trend": true,
+  "R": 3.0,
+  "all": {
+   "n": 124,
+   "win": 0.274,
+   "avg_r": -0.296,
+   "pf": 0.66,
+   "dd_r": 43.34,
+   "total_r": -36.7
+  },
+  "is": {
+   "n": 84,
+   "win": 0.226,
+   "avg_r": -0.488,
+   "pf": 0.5,
+   "dd_r": 40.0,
+   "total_r": -41.0
+  },
+  "oos": {
+   "n": 40,
+   "win": 0.375,
+   "avg_r": 0.108,
+   "pf": 1.15,
+   "dd_r": 10.46,
+   "total_r": 4.3
+  },
+  "long": {
+   "n": 38,
+   "win": 0.211,
+   "avg_r": -0.619,
+   "pf": 0.38,
+   "dd_r": 25.01,
+   "total_r": -23.5
+  },
+  "short": {
+   "n": 86,
+   "win": 0.302,
+   "avg_r": -0.153,
+   "pf": 0.82,
+   "dd_r": 24.0,
+   "total_r": -13.2
+  }
+ },
+ {
+  "symbol": "SOLUSDT",
+  "setup": "value_absorption",
+  "trend": true,
+  "R": 1.5,
+  "all": {
+   "n": 21,
+   "win": 0.286,
+   "avg_r": -0.565,
+   "pf": 0.39,
+   "dd_r": 10.58,
+   "total_r": -11.9
+  },
+  "is": {
+   "n": 18,
+   "win": 0.333,
+   "avg_r": -0.451,
+   "pf": 0.48,
+   "dd_r": 7.94,
+   "total_r": -8.1
+  },
+  "oos": {
+   "n": 3,
+   "win": 0.0,
+   "avg_r": -1.248,
+   "pf": 0.0,
+   "dd_r": 2.36,
+   "total_r": -3.7
+  },
+  "long": {
+   "n": 11,
+   "win": 0.364,
+   "avg_r": -0.374,
+   "pf": 0.55,
+   "dd_r": 2.86,
+   "total_r": -4.1
+  },
+  "short": {
+   "n": 10,
+   "win": 0.2,
+   "avg_r": -0.775,
+   "pf": 0.25,
+   "dd_r": 6.5,
+   "total_r": -7.8
+  }
+ },
+ {
+  "symbol": "SOLUSDT",
+  "setup": "value_absorption",
+  "trend": true,
+  "R": 2.0,
+  "all": {
+   "n": 21,
+   "win": 0.19,
+   "avg_r": -0.671,
+   "pf": 0.33,
+   "dd_r": 12.8,
+   "total_r": -14.1
+  },
+  "is": {
+   "n": 18,
+   "win": 0.222,
+   "avg_r": -0.574,
+   "pf": 0.4,
+   "dd_r": 10.3,
+   "total_r": -10.3
+  },
+  "oos": {
+   "n": 3,
+   "win": 0.0,
+   "avg_r": -1.248,
+   "pf": 0.0,
+   "dd_r": 2.36,
+   "total_r": -3.7
+  },
+  "long": {
+   "n": 11,
+   "win": 0.364,
+   "avg_r": -0.192,
+   "pf": 0.77,
+   "dd_r": 2.69,
+   "total_r": -2.1
+  },
+  "short": {
+   "n": 10,
+   "win": 0.0,
+   "avg_r": -1.197,
+   "pf": 0.0,
+   "dd_r": 10.68,
+   "total_r": -12.0
+  }
+ },
+ {
+  "symbol": "SOLUSDT",
+  "setup": "value_absorption",
+  "trend": true,
+  "R": 3.0,
+  "all": {
+   "n": 21,
+   "win": 0.19,
+   "avg_r": -0.581,
+   "pf": 0.42,
+   "dd_r": 10.91,
+   "total_r": -12.2
+  },
+  "is": {
+   "n": 18,
+   "win": 0.222,
+   "avg_r": -0.47,
+   "pf": 0.51,
+   "dd_r": 9.3,
+   "total_r": -8.5
+  },
+  "oos": {
+   "n": 3,
+   "win": 0.0,
+   "avg_r": -1.248,
+   "pf": 0.0,
+   "dd_r": 2.36,
+   "total_r": -3.7
+  },
+  "long": {
+   "n": 11,
+   "win": 0.364,
+   "avg_r": -0.021,
+   "pf": 0.97,
+   "dd_r": 2.69,
+   "total_r": -0.2
+  },
+  "short": {
+   "n": 10,
+   "win": 0.0,
+   "avg_r": -1.197,
+   "pf": 0.0,
+   "dd_r": 10.68,
+   "total_r": -12.0
+  }
+ },
+ {
+  "symbol": "SOLUSDT",
+  "setup": "cvd_divergence",
+  "trend": true,
+  "R": 1.5,
+  "all": {
+   "n": 27,
+   "win": 0.407,
+   "avg_r": -0.274,
+   "pf": 0.65,
+   "dd_r": 9.73,
+   "total_r": -7.4
+  },
+  "is": {
+   "n": 18,
+   "win": 0.389,
+   "avg_r": -0.334,
+   "pf": 0.58,
+   "dd_r": 8.34,
+   "total_r": -6.0
+  },
+  "oos": {
+   "n": 9,
+   "win": 0.444,
+   "avg_r": -0.155,
+   "pf": 0.79,
+   "dd_r": 3.94,
+   "total_r": -1.4
+  },
+  "long": {
+   "n": 8,
+   "win": 0.25,
+   "avg_r": -0.703,
+   "pf": 0.3,
+   "dd_r": 6.86,
+   "total_r": -5.6
+  },
+  "short": {
+   "n": 19,
+   "win": 0.474,
+   "avg_r": -0.094,
+   "pf": 0.86,
+   "dd_r": 5.23,
+   "total_r": -1.8
+  }
+ },
+ {
+  "symbol": "SOLUSDT",
+  "setup": "cvd_divergence",
+  "trend": true,
+  "R": 2.0,
+  "all": {
+   "n": 27,
+   "win": 0.333,
+   "avg_r": -0.293,
+   "pf": 0.66,
+   "dd_r": 13.07,
+   "total_r": -7.9
+  },
+  "is": {
+   "n": 18,
+   "win": 0.278,
+   "avg_r": -0.473,
+   "pf": 0.5,
+   "dd_r": 12.84,
+   "total_r": -8.5
+  },
+  "oos": {
+   "n": 9,
+   "win": 0.444,
+   "avg_r": 0.067,
+   "pf": 1.09,
+   "dd_r": 3.78,
+   "total_r": 0.6
+  },
+  "long": {
+   "n": 8,
+   "win": 0.125,
+   "avg_r": -0.953,
+   "pf": 0.19,
+   "dd_r": 9.36,
+   "total_r": -7.6
+  },
+  "short": {
+   "n": 19,
+   "win": 0.421,
+   "avg_r": -0.015,
+   "pf": 0.98,
+   "dd_r": 5.42,
+   "total_r": -0.3
+  }
+ },
+ {
+  "symbol": "SOLUSDT",
+  "setup": "cvd_divergence",
+  "trend": true,
+  "R": 3.0,
+  "all": {
+   "n": 27,
+   "win": 0.296,
+   "avg_r": -0.108,
+   "pf": 0.88,
+   "dd_r": 11.84,
+   "total_r": -2.9
+  },
+  "is": {
+   "n": 18,
+   "win": 0.222,
+   "avg_r": -0.417,
+   "pf": 0.59,
+   "dd_r": 11.84,
+   "total_r": -7.5
+  },
+  "oos": {
+   "n": 9,
+   "win": 0.444,
+   "avg_r": 0.512,
+   "pf": 1.7,
+   "dd_r": 3.78,
+   "total_r": 4.6
+  },
+  "long": {
+   "n": 8,
+   "win": 0.0,
+   "avg_r": -1.328,
+   "pf": 0.0,
+   "dd_r": 9.36,
+   "total_r": -10.6
+  },
+  "short": {
+   "n": 19,
+   "win": 0.421,
+   "avg_r": 0.406,
+   "pf": 1.54,
+   "dd_r": 5.19,
+   "total_r": 7.7
+  }
+ },
+ {
+  "symbol": "SOLUSDT",
+  "setup": "div_at_value",
+  "trend": true,
+  "R": 1.5,
+  "all": {
+   "n": 3,
+   "win": 0.667,
+   "avg_r": 0.443,
+   "pf": 2.08,
+   "dd_r": 0.0,
+   "total_r": 1.3
+  },
+  "is": {
+   "n": 1,
+   "win": 0.0,
+   "avg_r": -1.235,
+   "pf": 0.0,
+   "dd_r": 0.0,
+   "total_r": -1.2
+  },
+  "oos": {
+   "n": 2,
+   "win": 1.0,
+   "avg_r": 1.282,
+   "pf": 2564695463.05,
+   "dd_r": 0.0,
+   "total_r": 2.6
+  },
+  "long": {
+   "n": 0
+  },
+  "short": {
+   "n": 3,
+   "win": 0.667,
+   "avg_r": 0.443,
+   "pf": 2.08,
+   "dd_r": 0.0,
+   "total_r": 1.3
+  }
+ },
+ {
+  "symbol": "SOLUSDT",
+  "setup": "div_at_value",
+  "trend": true,
+  "R": 2.0,
+  "all": {
+   "n": 3,
+   "win": 0.667,
+   "avg_r": 0.776,
+   "pf": 2.89,
+   "dd_r": 0.0,
+   "total_r": 2.3
+  },
+  "is": {
+   "n": 1,
+   "win": 0.0,
+   "avg_r": -1.235,
+   "pf": 0.0,
+   "dd_r": 0.0,
+   "total_r": -1.2
+  },
+  "oos": {
+   "n": 2,
+   "win": 1.0,
+   "avg_r": 1.782,
+   "pf": 3564695463.05,
+   "dd_r": 0.0,
+   "total_r": 3.6
+  },
+  "long": {
+   "n": 0
+  },
+  "short": {
+   "n": 3,
+   "win": 0.667,
+   "avg_r": 0.776,
+   "pf": 2.89,
+   "dd_r": 0.0,
+   "total_r": 2.3
+  }
+ },
+ {
+  "symbol": "SOLUSDT",
+  "setup": "div_at_value",
+  "trend": true,
+  "R": 3.0,
+  "all": {
+   "n": 3,
+   "win": 0.667,
+   "avg_r": 1.443,
+   "pf": 4.5,
+   "dd_r": 0.0,
+   "total_r": 4.3
+  },
+  "is": {
+   "n": 1,
+   "win": 0.0,
+   "avg_r": -1.235,
+   "pf": 0.0,
+   "dd_r": 0.0,
+   "total_r": -1.2
+  },
+  "oos": {
+   "n": 2,
+   "win": 1.0,
+   "avg_r": 2.782,
+   "pf": 5564695463.05,
+   "dd_r": 0.0,
+   "total_r": 5.6
+  },
+  "long": {
+   "n": 0
+  },
+  "short": {
+   "n": 3,
+   "win": 0.667,
+   "avg_r": 1.443,
+   "pf": 4.5,
+   "dd_r": 0.0,
+   "total_r": 4.3
+  }
+ },
+ {
+  "symbol": "SOLUSDT",
+  "setup": "stacked_imbalance",
+  "trend": true,
+  "R": 1.5,
+  "all": {
+   "n": 466,
+   "win": 0.425,
+   "avg_r": -0.172,
+   "pf": 0.75,
+   "dd_r": 88.01,
+   "total_r": -80.4
+  },
+  "is": {
+   "n": 316,
+   "win": 0.405,
+   "avg_r": -0.234,
+   "pf": 0.68,
+   "dd_r": 72.57,
+   "total_r": -74.0
+  },
+  "oos": {
+   "n": 150,
+   "win": 0.467,
+   "avg_r": -0.042,
+   "pf": 0.93,
+   "dd_r": 14.65,
+   "total_r": -6.4
+  },
+  "long": {
+   "n": 183,
+   "win": 0.404,
+   "avg_r": -0.217,
+   "pf": 0.7,
+   "dd_r": 43.7,
+   "total_r": -39.7
+  },
+  "short": {
+   "n": 283,
+   "win": 0.438,
+   "avg_r": -0.144,
+   "pf": 0.79,
+   "dd_r": 52.05,
+   "total_r": -40.7
+  }
+ },
+ {
+  "symbol": "SOLUSDT",
+  "setup": "stacked_imbalance",
+  "trend": true,
+  "R": 2.0,
+  "all": {
+   "n": 427,
+   "win": 0.344,
+   "avg_r": -0.214,
+   "pf": 0.73,
+   "dd_r": 93.26,
+   "total_r": -91.3
+  },
+  "is": {
+   "n": 293,
+   "win": 0.334,
+   "avg_r": -0.249,
+   "pf": 0.69,
+   "dd_r": 74.26,
+   "total_r": -73.1
+  },
+  "oos": {
+   "n": 134,
+   "win": 0.366,
+   "avg_r": -0.136,
+   "pf": 0.82,
+   "dd_r": 21.27,
+   "total_r": -18.2
+  },
+  "long": {
+   "n": 164,
+   "win": 0.311,
+   "avg_r": -0.3,
+   "pf": 0.64,
+   "dd_r": 49.74,
+   "total_r": -49.2
+  },
+  "short": {
+   "n": 263,
+   "win": 0.365,
+   "avg_r": -0.16,
+   "pf": 0.79,
+   "dd_r": 51.65,
+   "total_r": -42.1
+  }
+ },
+ {
+  "symbol": "SOLUSDT",
+  "setup": "stacked_imbalance",
+  "trend": true,
+  "R": 3.0,
+  "all": {
+   "n": 348,
+   "win": 0.279,
+   "avg_r": -0.203,
+   "pf": 0.76,
+   "dd_r": 79.49,
+   "total_r": -70.6
+  },
+  "is": {
+   "n": 238,
+   "win": 0.269,
+   "avg_r": -0.235,
+   "pf": 0.73,
+   "dd_r": 62.33,
+   "total_r": -55.9
+  },
+  "oos": {
+   "n": 110,
+   "win": 0.3,
+   "avg_r": -0.134,
+   "pf": 0.83,
+   "dd_r": 20.45,
+   "total_r": -14.7
+  },
+  "long": {
+   "n": 136,
+   "win": 0.243,
+   "avg_r": -0.303,
+   "pf": 0.67,
+   "dd_r": 40.53,
+   "total_r": -41.2
+  },
+  "short": {
+   "n": 212,
+   "win": 0.302,
+   "avg_r": -0.139,
+   "pf": 0.83,
+   "dd_r": 44.85,
+   "total_r": -29.5
+  }
+ },
+ {
+  "symbol": "SOLUSDT",
+  "setup": "big_trades",
+  "trend": true,
+  "R": 1.5,
+  "all": {
+   "n": 58,
+   "win": 0.466,
+   "avg_r": -0.109,
+   "pf": 0.84,
+   "dd_r": 14.48,
+   "total_r": -6.3
+  },
+  "is": {
+   "n": 31,
+   "win": 0.355,
+   "avg_r": -0.387,
+   "pf": 0.53,
+   "dd_r": 13.08,
+   "total_r": -12.0
+  },
+  "oos": {
+   "n": 27,
+   "win": 0.593,
+   "avg_r": 0.211,
+   "pf": 1.42,
+   "dd_r": 3.87,
+   "total_r": 5.7
+  },
+  "long": {
+   "n": 19,
+   "win": 0.421,
+   "avg_r": -0.259,
+   "pf": 0.65,
+   "dd_r": 7.09,
+   "total_r": -4.9
+  },
+  "short": {
+   "n": 39,
+   "win": 0.487,
+   "avg_r": -0.036,
+   "pf": 0.94,
+   "dd_r": 10.61,
+   "total_r": -1.4
+  }
+ },
+ {
+  "symbol": "SOLUSDT",
+  "setup": "big_trades",
+  "trend": true,
+  "R": 2.0,
+  "all": {
+   "n": 55,
+   "win": 0.345,
+   "avg_r": -0.242,
+   "pf": 0.71,
+   "dd_r": 20.47,
+   "total_r": -13.3
+  },
+  "is": {
+   "n": 30,
+   "win": 0.267,
+   "avg_r": -0.492,
+   "pf": 0.48,
+   "dd_r": 16.9,
+   "total_r": -14.8
+  },
+  "oos": {
+   "n": 25,
+   "win": 0.44,
+   "avg_r": 0.059,
+   "pf": 1.08,
+   "dd_r": 7.6,
+   "total_r": 1.5
+  },
+  "long": {
+   "n": 18,
+   "win": 0.167,
+   "avg_r": -0.808,
+   "pf": 0.25,
+   "dd_r": 16.49,
+   "total_r": -14.6
+  },
+  "short": {
+   "n": 37,
+   "win": 0.432,
+   "avg_r": 0.034,
+   "pf": 1.05,
+   "dd_r": 11.37,
+   "total_r": 1.2
+  }
+ },
+ {
+  "symbol": "SOLUSDT",
+  "setup": "big_trades",
+  "trend": true,
+  "R": 3.0,
+  "all": {
+   "n": 54,
+   "win": 0.278,
+   "avg_r": -0.185,
+   "pf": 0.8,
+   "dd_r": 21.35,
+   "total_r": -10.0
+  },
+  "is": {
+   "n": 29,
+   "win": 0.172,
+   "avg_r": -0.637,
+   "pf": 0.4,
+   "dd_r": 19.33,
+   "total_r": -18.5
+  },
+  "oos": {
+   "n": 25,
+   "win": 0.4,
+   "avg_r": 0.339,
+   "pf": 1.45,
+   "dd_r": 7.6,
+   "total_r": 8.5
+  },
+  "long": {
+   "n": 18,
+   "win": 0.111,
+   "avg_r": -0.864,
+   "pf": 0.25,
+   "dd_r": 15.49,
+   "total_r": -15.6
+  },
+  "short": {
+   "n": 36,
+   "win": 0.361,
+   "avg_r": 0.154,
+   "pf": 1.19,
+   "dd_r": 12.37,
+   "total_r": 5.5
+  }
+ },
+ {
+  "symbol": "SOLUSDT",
+  "setup": "failed_auction",
+  "trend": true,
+  "R": 1.5,
+  "all": {
+   "n": 10,
+   "win": 0.2,
+   "avg_r": -0.591,
+   "pf": 0.31,
+   "dd_r": 4.65,
+   "total_r": -5.9
+  },
+  "is": {
+   "n": 7,
+   "win": 0.286,
+   "avg_r": -0.459,
+   "pf": 0.45,
+   "dd_r": 2.35,
+   "total_r": -3.2
+  },
+  "oos": {
+   "n": 3,
+   "win": 0.0,
+   "avg_r": -0.899,
+   "pf": 0.0,
+   "dd_r": 1.63,
+   "total_r": -2.7
+  },
+  "long": {
+   "n": 3,
+   "win": 0.333,
+   "avg_r": -0.271,
+   "pf": 0.63,
+   "dd_r": 1.07,
+   "total_r": -0.8
+  },
+  "short": {
+   "n": 7,
+   "win": 0.143,
+   "avg_r": -0.728,
+   "pf": 0.2,
+   "dd_r": 3.86,
+   "total_r": -5.1
+  }
+ },
+ {
+  "symbol": "SOLUSDT",
+  "setup": "failed_auction",
+  "trend": true,
+  "R": 2.0,
+  "all": {
+   "n": 10,
+   "win": 0.2,
+   "avg_r": -0.491,
+   "pf": 0.42,
+   "dd_r": 3.86,
+   "total_r": -4.9
+  },
+  "is": {
+   "n": 7,
+   "win": 0.286,
+   "avg_r": -0.316,
+   "pf": 0.62,
+   "dd_r": 2.35,
+   "total_r": -2.2
+  },
+  "oos": {
+   "n": 3,
+   "win": 0.0,
+   "avg_r": -0.899,
+   "pf": 0.0,
+   "dd_r": 1.63,
+   "total_r": -2.7
+  },
+  "long": {
+   "n": 3,
+   "win": 0.333,
+   "avg_r": -0.104,
+   "pf": 0.86,
+   "dd_r": 1.07,
+   "total_r": -0.3
+  },
+  "short": {
+   "n": 7,
+   "win": 0.143,
+   "avg_r": -0.656,
+   "pf": 0.28,
+   "dd_r": 3.86,
+   "total_r": -4.6
+  }
+ },
+ {
+  "symbol": "SOLUSDT",
+  "setup": "failed_auction",
+  "trend": true,
+  "R": 3.0,
+  "all": {
+   "n": 10,
+   "win": 0.2,
+   "avg_r": -0.291,
+   "pf": 0.66,
+   "dd_r": 3.86,
+   "total_r": -2.9
+  },
+  "is": {
+   "n": 7,
+   "win": 0.286,
+   "avg_r": -0.03,
+   "pf": 0.96,
+   "dd_r": 2.35,
+   "total_r": -0.2
+  },
+  "oos": {
+   "n": 3,
+   "win": 0.0,
+   "avg_r": -0.899,
+   "pf": 0.0,
+   "dd_r": 1.63,
+   "total_r": -2.7
+  },
+  "long": {
+   "n": 3,
+   "win": 0.333,
+   "avg_r": 0.229,
+   "pf": 1.31,
+   "dd_r": 1.07,
+   "total_r": 0.7
+  },
+  "short": {
+   "n": 7,
+   "win": 0.143,
+   "avg_r": -0.514,
+   "pf": 0.43,
+   "dd_r": 3.86,
+   "total_r": -3.6
+  }
+ },
+ {
+  "symbol": "SOLUSDT",
+  "setup": "vwap_reclaim",
+  "trend": false,
+  "R": 1.5,
+  "all": {
+   "n": 212,
+   "win": 0.406,
+   "avg_r": -0.227,
+   "pf": 0.69,
+   "dd_r": 52.05,
+   "total_r": -48.1
+  },
+  "is": {
+   "n": 136,
+   "win": 0.39,
+   "avg_r": -0.288,
+   "pf": 0.62,
+   "dd_r": 43.24,
+   "total_r": -39.2
+  },
+  "oos": {
+   "n": 76,
+   "win": 0.434,
+   "avg_r": -0.118,
+   "pf": 0.83,
+   "dd_r": 15.92,
+   "total_r": -9.0
+  },
+  "long": {
+   "n": 104,
+   "win": 0.356,
+   "avg_r": -0.36,
+   "pf": 0.55,
+   "dd_r": 37.21,
+   "total_r": -37.4
+  },
+  "short": {
+   "n": 108,
+   "win": 0.454,
+   "avg_r": -0.099,
+   "pf": 0.85,
+   "dd_r": 22.46,
+   "total_r": -10.7
+  }
+ },
+ {
+  "symbol": "SOLUSDT",
+  "setup": "vwap_reclaim",
+  "trend": false,
+  "R": 2.0,
+  "all": {
+   "n": 200,
+   "win": 0.34,
+   "avg_r": -0.255,
+   "pf": 0.69,
+   "dd_r": 57.7,
+   "total_r": -50.9
+  },
+  "is": {
+   "n": 129,
+   "win": 0.318,
+   "avg_r": -0.335,
+   "pf": 0.61,
+   "dd_r": 46.06,
+   "total_r": -43.3
+  },
+  "oos": {
+   "n": 71,
+   "win": 0.38,
+   "avg_r": -0.108,
+   "pf": 0.86,
+   "dd_r": 16.97,
+   "total_r": -7.7
+  },
+  "long": {
+   "n": 101,
+   "win": 0.297,
+   "avg_r": -0.381,
+   "pf": 0.57,
+   "dd_r": 37.4,
+   "total_r": -38.5
+  },
+  "short": {
+   "n": 99,
+   "win": 0.384,
+   "avg_r": -0.126,
+   "pf": 0.83,
+   "dd_r": 25.22,
+   "total_r": -12.5
+  }
+ },
+ {
+  "symbol": "SOLUSDT",
+  "setup": "vwap_reclaim",
+  "trend": false,
+  "R": 3.0,
+  "all": {
+   "n": 185,
+   "win": 0.276,
+   "avg_r": -0.295,
+   "pf": 0.67,
+   "dd_r": 64.64,
+   "total_r": -54.6
+  },
+  "is": {
+   "n": 120,
+   "win": 0.242,
+   "avg_r": -0.413,
+   "pf": 0.57,
+   "dd_r": 53.36,
+   "total_r": -49.5
+  },
+  "oos": {
+   "n": 65,
+   "win": 0.338,
+   "avg_r": -0.078,
+   "pf": 0.9,
+   "dd_r": 18.89,
+   "total_r": -5.1
+  },
+  "long": {
+   "n": 96,
+   "win": 0.24,
+   "avg_r": -0.43,
+   "pf": 0.55,
+   "dd_r": 42.21,
+   "total_r": -41.3
+  },
+  "short": {
+   "n": 89,
+   "win": 0.315,
+   "avg_r": -0.15,
+   "pf": 0.82,
+   "dd_r": 24.01,
+   "total_r": -13.3
+  }
+ },
+ {
+  "symbol": "SOLUSDT",
+  "setup": "value_absorption",
+  "trend": false,
+  "R": 1.5,
+  "all": {
+   "n": 83,
+   "win": 0.41,
+   "avg_r": -0.253,
+   "pf": 0.66,
+   "dd_r": 19.7,
+   "total_r": -21.0
+  },
+  "is": {
+   "n": 53,
+   "win": 0.453,
+   "avg_r": -0.157,
+   "pf": 0.78,
+   "dd_r": 12.02,
+   "total_r": -8.3
+  },
+  "oos": {
+   "n": 30,
+   "win": 0.333,
+   "avg_r": -0.424,
+   "pf": 0.49,
+   "dd_r": 12.64,
+   "total_r": -12.7
+  },
+  "long": {
+   "n": 61,
+   "win": 0.393,
+   "avg_r": -0.299,
+   "pf": 0.61,
+   "dd_r": 16.9,
+   "total_r": -18.2
+  },
+  "short": {
+   "n": 22,
+   "win": 0.455,
+   "avg_r": -0.127,
+   "pf": 0.82,
+   "dd_r": 5.39,
+   "total_r": -2.8
+  }
+ },
+ {
+  "symbol": "SOLUSDT",
+  "setup": "value_absorption",
+  "trend": false,
+  "R": 2.0,
+  "all": {
+   "n": 83,
+   "win": 0.325,
+   "avg_r": -0.32,
+   "pf": 0.62,
+   "dd_r": 25.24,
+   "total_r": -26.6
+  },
+  "is": {
+   "n": 53,
+   "win": 0.34,
+   "avg_r": -0.299,
+   "pf": 0.64,
+   "dd_r": 18.74,
+   "total_r": -15.9
+  },
+  "oos": {
+   "n": 30,
+   "win": 0.3,
+   "avg_r": -0.357,
+   "pf": 0.59,
+   "dd_r": 11.64,
+   "total_r": -10.7
+  },
+  "long": {
+   "n": 61,
+   "win": 0.328,
+   "avg_r": -0.337,
+   "pf": 0.61,
+   "dd_r": 19.22,
+   "total_r": -20.6
+  },
+  "short": {
+   "n": 22,
+   "win": 0.318,
+   "avg_r": -0.274,
+   "pf": 0.67,
+   "dd_r": 9.18,
+   "total_r": -6.0
+  }
+ },
+ {
+  "symbol": "SOLUSDT",
+  "setup": "value_absorption",
+  "trend": false,
+  "R": 3.0,
+  "all": {
+   "n": 81,
+   "win": 0.259,
+   "avg_r": -0.346,
+   "pf": 0.63,
+   "dd_r": 29.24,
+   "total_r": -28.1
+  },
+  "is": {
+   "n": 52,
+   "win": 0.269,
+   "avg_r": -0.377,
+   "pf": 0.59,
+   "dd_r": 20.07,
+   "total_r": -19.6
+  },
+  "oos": {
+   "n": 29,
+   "win": 0.241,
+   "avg_r": -0.291,
+   "pf": 0.7,
+   "dd_r": 13.95,
+   "total_r": -8.4
+  },
+  "long": {
+   "n": 60,
+   "win": 0.25,
+   "avg_r": -0.439,
+   "pf": 0.54,
+   "dd_r": 24.99,
+   "total_r": -26.3
+  },
+  "short": {
+   "n": 21,
+   "win": 0.286,
+   "avg_r": -0.083,
+   "pf": 0.9,
+   "dd_r": 8.78,
+   "total_r": -1.7
+  }
+ },
+ {
+  "symbol": "SOLUSDT",
+  "setup": "cvd_divergence",
+  "trend": false,
+  "R": 1.5,
+  "all": {
+   "n": 127,
+   "win": 0.465,
+   "avg_r": -0.102,
+   "pf": 0.85,
+   "dd_r": 23.14,
+   "total_r": -12.9
+  },
+  "is": {
+   "n": 77,
+   "win": 0.455,
+   "avg_r": -0.135,
+   "pf": 0.81,
+   "dd_r": 19.92,
+   "total_r": -10.4
+  },
+  "oos": {
+   "n": 50,
+   "win": 0.48,
+   "avg_r": -0.051,
+   "pf": 0.92,
+   "dd_r": 9.71,
+   "total_r": -2.5
+  },
+  "long": {
+   "n": 61,
+   "win": 0.41,
+   "avg_r": -0.236,
+   "pf": 0.67,
+   "dd_r": 24.83,
+   "total_r": -14.4
+  },
+  "short": {
+   "n": 66,
+   "win": 0.515,
+   "avg_r": 0.022,
+   "pf": 1.04,
+   "dd_r": 7.02,
+   "total_r": 1.5
+  }
+ },
+ {
+  "symbol": "SOLUSDT",
+  "setup": "cvd_divergence",
+  "trend": false,
+  "R": 2.0,
+  "all": {
+   "n": 123,
+   "win": 0.398,
+   "avg_r": -0.094,
+   "pf": 0.87,
+   "dd_r": 23.09,
+   "total_r": -11.6
+  },
+  "is": {
+   "n": 73,
+   "win": 0.384,
+   "avg_r": -0.152,
+   "pf": 0.81,
+   "dd_r": 21.69,
+   "total_r": -11.1
+  },
+  "oos": {
+   "n": 50,
+   "win": 0.42,
+   "avg_r": -0.011,
+   "pf": 0.98,
+   "dd_r": 10.09,
+   "total_r": -0.5
+  },
+  "long": {
+   "n": 59,
+   "win": 0.373,
+   "avg_r": -0.184,
+   "pf": 0.76,
+   "dd_r": 20.42,
+   "total_r": -10.8
+  },
+  "short": {
+   "n": 64,
+   "win": 0.422,
+   "avg_r": -0.012,
+   "pf": 0.98,
+   "dd_r": 12.3,
+   "total_r": -0.8
+  }
+ },
+ {
+  "symbol": "SOLUSDT",
+  "setup": "cvd_divergence",
+  "trend": false,
+  "R": 3.0,
+  "all": {
+   "n": 118,
+   "win": 0.339,
+   "avg_r": -0.004,
+   "pf": 1.0,
+   "dd_r": 23.52,
+   "total_r": -0.5
+  },
+  "is": {
+   "n": 71,
+   "win": 0.338,
+   "avg_r": -0.026,
+   "pf": 0.97,
+   "dd_r": 20.52,
+   "total_r": -1.9
+  },
+  "oos": {
+   "n": 47,
+   "win": 0.34,
+   "avg_r": 0.029,
+   "pf": 1.04,
+   "dd_r": 15.03,
+   "total_r": 1.4
+  },
+  "long": {
+   "n": 56,
+   "win": 0.304,
+   "avg_r": -0.199,
+   "pf": 0.77,
+   "dd_r": 24.92,
+   "total_r": -11.1
+  },
+  "short": {
+   "n": 62,
+   "win": 0.371,
+   "avg_r": 0.172,
+   "pf": 1.21,
+   "dd_r": 14.93,
+   "total_r": 10.6
+  }
+ },
+ {
+  "symbol": "SOLUSDT",
+  "setup": "div_at_value",
+  "trend": false,
+  "R": 1.5,
+  "all": {
+   "n": 81,
+   "win": 0.531,
+   "avg_r": 0.101,
+   "pf": 1.18,
+   "dd_r": 6.24,
+   "total_r": 8.2
+  },
+  "is": {
+   "n": 44,
+   "win": 0.545,
+   "avg_r": 0.136,
+   "pf": 1.25,
+   "dd_r": 6.24,
+   "total_r": 6.0
+  },
+  "oos": {
+   "n": 37,
+   "win": 0.514,
+   "avg_r": 0.06,
+   "pf": 1.1,
+   "dd_r": 5.91,
+   "total_r": 2.2
+  },
+  "long": {
+   "n": 39,
+   "win": 0.436,
+   "avg_r": -0.119,
+   "pf": 0.82,
+   "dd_r": 11.3,
+   "total_r": -4.7
+  },
+  "short": {
+   "n": 42,
+   "win": 0.619,
+   "avg_r": 0.306,
+   "pf": 1.65,
+   "dd_r": 4.96,
+   "total_r": 12.8
+  }
+ },
+ {
+  "symbol": "SOLUSDT",
+  "setup": "div_at_value",
+  "trend": false,
+  "R": 2.0,
+  "all": {
+   "n": 80,
+   "win": 0.45,
+   "avg_r": 0.086,
+   "pf": 1.13,
+   "dd_r": 9.38,
+   "total_r": 6.9
+  },
+  "is": {
+   "n": 43,
+   "win": 0.465,
+   "avg_r": 0.109,
+   "pf": 1.17,
+   "dd_r": 9.38,
+   "total_r": 4.7
+  },
+  "oos": {
+   "n": 37,
+   "win": 0.432,
+   "avg_r": 0.06,
+   "pf": 1.09,
+   "dd_r": 6.09,
+   "total_r": 2.2
+  },
+  "long": {
+   "n": 38,
+   "win": 0.395,
+   "avg_r": -0.079,
+   "pf": 0.89,
+   "dd_r": 7.69,
+   "total_r": -3.0
+  },
+  "short": {
+   "n": 42,
+   "win": 0.5,
+   "avg_r": 0.236,
+   "pf": 1.38,
+   "dd_r": 8.49,
+   "total_r": 9.9
+  }
+ },
+ {
+  "symbol": "SOLUSDT",
+  "setup": "div_at_value",
+  "trend": false,
+  "R": 3.0,
+  "all": {
+   "n": 78,
+   "win": 0.385,
+   "avg_r": 0.179,
+   "pf": 1.24,
+   "dd_r": 11.12,
+   "total_r": 14.0
+  },
+  "is": {
+   "n": 43,
+   "win": 0.419,
+   "avg_r": 0.255,
+   "pf": 1.36,
+   "dd_r": 11.12,
+   "total_r": 11.0
+  },
+  "oos": {
+   "n": 35,
+   "win": 0.343,
+   "avg_r": 0.086,
+   "pf": 1.11,
+   "dd_r": 10.33,
+   "total_r": 3.0
+  },
+  "long": {
+   "n": 37,
+   "win": 0.324,
+   "avg_r": -0.114,
+   "pf": 0.86,
+   "dd_r": 14.14,
+   "total_r": -4.2
+  },
+  "short": {
+   "n": 41,
+   "win": 0.439,
+   "avg_r": 0.444,
+   "pf": 1.64,
+   "dd_r": 11.12,
+   "total_r": 18.2
+  }
+ },
+ {
+  "symbol": "SOLUSDT",
+  "setup": "stacked_imbalance",
+  "trend": false,
+  "R": 1.5,
+  "all": {
+   "n": 576,
+   "win": 0.415,
+   "avg_r": -0.211,
+   "pf": 0.71,
+   "dd_r": 127.25,
+   "total_r": -121.8
+  },
+  "is": {
+   "n": 378,
+   "win": 0.407,
+   "avg_r": -0.238,
+   "pf": 0.68,
+   "dd_r": 89.24,
+   "total_r": -89.8
+  },
+  "oos": {
+   "n": 198,
+   "win": 0.429,
+   "avg_r": -0.161,
+   "pf": 0.77,
+   "dd_r": 39.4,
+   "total_r": -32.0
+  },
+  "long": {
+   "n": 279,
+   "win": 0.394,
+   "avg_r": -0.255,
+   "pf": 0.66,
+   "dd_r": 76.52,
+   "total_r": -71.1
+  },
+  "short": {
+   "n": 297,
+   "win": 0.434,
+   "avg_r": -0.171,
+   "pf": 0.76,
+   "dd_r": 58.85,
+   "total_r": -50.7
+  }
+ },
+ {
+  "symbol": "SOLUSDT",
+  "setup": "stacked_imbalance",
+  "trend": false,
+  "R": 2.0,
+  "all": {
+   "n": 517,
+   "win": 0.34,
+   "avg_r": -0.241,
+   "pf": 0.7,
+   "dd_r": 126.92,
+   "total_r": -124.6
+  },
+  "is": {
+   "n": 339,
+   "win": 0.339,
+   "avg_r": -0.244,
+   "pf": 0.7,
+   "dd_r": 85.17,
+   "total_r": -82.8
+  },
+  "oos": {
+   "n": 178,
+   "win": 0.343,
+   "avg_r": -0.235,
+   "pf": 0.71,
+   "dd_r": 45.81,
+   "total_r": -41.8
+  },
+  "long": {
+   "n": 241,
+   "win": 0.303,
+   "avg_r": -0.33,
+   "pf": 0.61,
+   "dd_r": 83.17,
+   "total_r": -79.6
+  },
+  "short": {
+   "n": 276,
+   "win": 0.373,
+   "avg_r": -0.163,
+   "pf": 0.79,
+   "dd_r": 50.47,
+   "total_r": -45.0
+  }
+ },
+ {
+  "symbol": "SOLUSDT",
+  "setup": "stacked_imbalance",
+  "trend": false,
+  "R": 3.0,
+  "all": {
+   "n": 411,
+   "win": 0.285,
+   "avg_r": -0.208,
+   "pf": 0.76,
+   "dd_r": 86.82,
+   "total_r": -85.5
+  },
+  "is": {
+   "n": 270,
+   "win": 0.281,
+   "avg_r": -0.213,
+   "pf": 0.75,
+   "dd_r": 57.98,
+   "total_r": -57.6
+  },
+  "oos": {
+   "n": 141,
+   "win": 0.291,
+   "avg_r": -0.198,
+   "pf": 0.77,
+   "dd_r": 33.61,
+   "total_r": -27.9
+  },
+  "long": {
+   "n": 195,
+   "win": 0.241,
+   "avg_r": -0.348,
+   "pf": 0.62,
+   "dd_r": 71.36,
+   "total_r": -67.8
+  },
+  "short": {
+   "n": 216,
+   "win": 0.324,
+   "avg_r": -0.082,
+   "pf": 0.9,
+   "dd_r": 26.12,
+   "total_r": -17.7
+  }
+ },
+ {
+  "symbol": "SOLUSDT",
+  "setup": "big_trades",
+  "trend": false,
+  "R": 1.5,
+  "all": {
+   "n": 83,
+   "win": 0.422,
+   "avg_r": -0.221,
+   "pf": 0.7,
+   "dd_r": 25.1,
+   "total_r": -18.3
+  },
+  "is": {
+   "n": 51,
+   "win": 0.333,
+   "avg_r": -0.445,
+   "pf": 0.48,
+   "dd_r": 22.37,
+   "total_r": -22.7
+  },
+  "oos": {
+   "n": 32,
+   "win": 0.562,
+   "avg_r": 0.137,
+   "pf": 1.25,
+   "dd_r": 5.19,
+   "total_r": 4.4
+  },
+  "long": {
+   "n": 35,
+   "win": 0.4,
+   "avg_r": -0.297,
+   "pf": 0.61,
+   "dd_r": 13.65,
+   "total_r": -10.4
+  },
+  "short": {
+   "n": 48,
+   "win": 0.438,
+   "avg_r": -0.165,
+   "pf": 0.77,
+   "dd_r": 14.45,
+   "total_r": -7.9
+  }
+ },
+ {
+  "symbol": "SOLUSDT",
+  "setup": "big_trades",
+  "trend": false,
+  "R": 2.0,
+  "all": {
+   "n": 80,
+   "win": 0.3,
+   "avg_r": -0.379,
+   "pf": 0.58,
+   "dd_r": 34.88,
+   "total_r": -30.3
+  },
+  "is": {
+   "n": 50,
+   "win": 0.24,
+   "avg_r": -0.569,
+   "pf": 0.42,
+   "dd_r": 28.75,
+   "total_r": -28.4
+  },
+  "oos": {
+   "n": 30,
+   "win": 0.4,
+   "avg_r": -0.062,
+   "pf": 0.92,
+   "dd_r": 9.71,
+   "total_r": -1.9
+  },
+  "long": {
+   "n": 34,
+   "win": 0.206,
+   "avg_r": -0.678,
+   "pf": 0.34,
+   "dd_r": 24.98,
+   "total_r": -23.0
+  },
+  "short": {
+   "n": 46,
+   "win": 0.37,
+   "avg_r": -0.158,
+   "pf": 0.8,
+   "dd_r": 15.21,
+   "total_r": -7.3
+  }
+ },
+ {
+  "symbol": "SOLUSDT",
+  "setup": "big_trades",
+  "trend": false,
+  "R": 3.0,
+  "all": {
+   "n": 76,
+   "win": 0.25,
+   "avg_r": -0.277,
+   "pf": 0.71,
+   "dd_r": 29.36,
+   "total_r": -21.0
+  },
+  "is": {
+   "n": 46,
+   "win": 0.174,
+   "avg_r": -0.591,
+   "pf": 0.43,
+   "dd_r": 25.97,
+   "total_r": -27.2
+  },
+  "oos": {
+   "n": 30,
+   "win": 0.367,
+   "avg_r": 0.205,
+   "pf": 1.26,
+   "dd_r": 8.97,
+   "total_r": 6.1
+  },
+  "long": {
+   "n": 31,
+   "win": 0.161,
+   "avg_r": -0.615,
+   "pf": 0.41,
+   "dd_r": 19.01,
+   "total_r": -19.1
+  },
+  "short": {
+   "n": 45,
+   "win": 0.311,
+   "avg_r": -0.044,
+   "pf": 0.95,
+   "dd_r": 16.21,
+   "total_r": -2.0
+  }
+ },
+ {
+  "symbol": "SOLUSDT",
+  "setup": "failed_auction",
+  "trend": false,
+  "R": 1.5,
+  "all": {
+   "n": 104,
+   "win": 0.413,
+   "avg_r": -0.201,
+   "pf": 0.72,
+   "dd_r": 23.71,
+   "total_r": -20.9
+  },
+  "is": {
+   "n": 59,
+   "win": 0.458,
+   "avg_r": -0.084,
+   "pf": 0.87,
+   "dd_r": 7.8,
+   "total_r": -5.0
+  },
+  "oos": {
+   "n": 45,
+   "win": 0.356,
+   "avg_r": -0.354,
+   "pf": 0.54,
+   "dd_r": 16.53,
+   "total_r": -15.9
+  },
+  "long": {
+   "n": 61,
+   "win": 0.426,
+   "avg_r": -0.184,
+   "pf": 0.74,
+   "dd_r": 16.61,
+   "total_r": -11.2
+  },
+  "short": {
+   "n": 43,
+   "win": 0.395,
+   "avg_r": -0.225,
+   "pf": 0.68,
+   "dd_r": 10.97,
+   "total_r": -9.7
+  }
+ },
+ {
+  "symbol": "SOLUSDT",
+  "setup": "failed_auction",
+  "trend": false,
+  "R": 2.0,
+  "all": {
+   "n": 98,
+   "win": 0.378,
+   "avg_r": -0.104,
+   "pf": 0.86,
+   "dd_r": 23.92,
+   "total_r": -10.2
+  },
+  "is": {
+   "n": 59,
+   "win": 0.424,
+   "avg_r": 0.046,
+   "pf": 1.07,
+   "dd_r": 11.94,
+   "total_r": 2.7
+  },
+  "oos": {
+   "n": 39,
+   "win": 0.308,
+   "avg_r": -0.331,
+   "pf": 0.6,
+   "dd_r": 14.19,
+   "total_r": -12.9
+  },
+  "long": {
+   "n": 57,
+   "win": 0.404,
+   "avg_r": -0.045,
+   "pf": 0.94,
+   "dd_r": 12.52,
+   "total_r": -2.6
+  },
+  "short": {
+   "n": 41,
+   "win": 0.341,
+   "avg_r": -0.185,
+   "pf": 0.76,
+   "dd_r": 13.31,
+   "total_r": -7.6
+  }
+ },
+ {
+  "symbol": "SOLUSDT",
+  "setup": "failed_auction",
+  "trend": false,
+  "R": 3.0,
+  "all": {
+   "n": 94,
+   "win": 0.298,
+   "avg_r": -0.126,
+   "pf": 0.85,
+   "dd_r": 23.1,
+   "total_r": -11.8
+  },
+  "is": {
+   "n": 56,
+   "win": 0.321,
+   "avg_r": -0.039,
+   "pf": 0.95,
+   "dd_r": 13.41,
+   "total_r": -2.2
+  },
+  "oos": {
+   "n": 38,
+   "win": 0.263,
+   "avg_r": -0.255,
+   "pf": 0.71,
+   "dd_r": 14.98,
+   "total_r": -9.7
+  },
+  "long": {
+   "n": 57,
+   "win": 0.351,
+   "avg_r": 0.034,
+   "pf": 1.04,
+   "dd_r": 8.66,
+   "total_r": 2.0
+  },
+  "short": {
+   "n": 37,
+   "win": 0.216,
+   "avg_r": -0.373,
+   "pf": 0.61,
+   "dd_r": 19.25,
+   "total_r": -13.8
+  }
+ }
+]
