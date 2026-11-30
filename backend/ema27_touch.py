@@ -1,20 +1,32 @@
 """EMA-cross trades (Labs, Pepperstone, HotForex test): optional exits on the live price TOUCHING the EMA27 against the position, only with positive PnL.
 · close: price reaches EMA27 ∓ N×ATR (entry ATR) → close the whole position (replaces the «candle closed beyond the EMA27» rule)
-· partial: price touches the EMA27 → close N % once."""
+· partial: price touches the EMA27 → close N % once.
+· safety («Cierre de seguridad EMA27»): price reaches EMA27 ∓ N×ATR with NEGATIVE PnL → close the whole position."""
 from bson import ObjectId
 
 TOUCH_CLOSE_REASON = "TOQUE_EMA27"
-DEFAULTS = {"ema27_touch_close_on": False, "ema27_touch_close_atr": 0.5, "ema27_touch_partial_on": False, "ema27_touch_partial_pct": 50.0}
+SAFETY_CLOSE_REASON = "SEGURIDAD_EMA27"
+DEFAULTS = {"ema27_touch_close_on": False, "ema27_touch_close_atr": 0.5, "ema27_touch_partial_on": False, "ema27_touch_partial_pct": 50.0,
+            "ema27_safety_close_on": False, "ema27_safety_close_atr": 0.5}
+
+
+def beyond(side: str, price: float, ema27: float, k: float, atr: float) -> bool:
+    """Price at or past EMA27 ∓ k×ATR against the position."""
+    d = 1 if side == "long" else -1
+    return (price - (ema27 - d * k * (atr or 0))) * d <= 0
 
 
 def decide(rules: dict, side: str, price: float, ema27, atr: float, net_pnl: float, partial_done: bool):
-    """'close' | 'partial' | None."""
-    if ema27 is None or net_pnl <= 0:
+    """'close' | 'safety' | 'partial' | None."""
+    if ema27 is None:
         return None
-    d = 1 if side == "long" else -1
-    if rules.get("ema27_touch_close_on") and (price - (ema27 - d * rules["ema27_touch_close_atr"] * (atr or 0))) * d <= 0:
+    if net_pnl < 0:
+        return "safety" if rules.get("ema27_safety_close_on") and beyond(side, price, ema27, rules["ema27_safety_close_atr"], atr) else None
+    if net_pnl == 0:
+        return None
+    if rules.get("ema27_touch_close_on") and beyond(side, price, ema27, rules["ema27_touch_close_atr"], atr):
         return "close"
-    if rules.get("ema27_touch_partial_on") and not partial_done and (price - ema27) * d <= 0:
+    if rules.get("ema27_touch_partial_on") and not partial_done and beyond(side, price, ema27, 0, atr):
         return "partial"
     return None
 
@@ -28,11 +40,12 @@ async def apply(engine, p, price: float, rules: dict, updates: dict, net_pnl: fl
     """Runs the decision for one cross position on a monitor tick. True = the position was closed."""
     ema = getattr(engine, "ema27", {}).get(p.symbol)
     act = decide(rules, p.side, price, ema, p.atr, net_pnl, p.touch_partial_done)
-    if act == "close":
-        k = rules["ema27_touch_close_atr"]
-        await engine.log("INFO", f"{p.symbol}: el precio tocó la EMA27 ({fmt(ema)}) y avanzó {k:g}×ATR en contra con PnL positivo ({net_pnl:+.2f}) · cierre de la posición {p.side.upper()}")
+    if act in ("close", "safety"):
+        k = rules["ema27_touch_close_atr" if act == "close" else "ema27_safety_close_atr"]
+        what = "con PnL positivo" if act == "close" else "con PnL negativo · cierre de seguridad EMA27"
+        await engine.log("INFO" if act == "close" else "RISK", f"{p.symbol}: el precio tocó la EMA27 ({fmt(ema)}) y avanzó {k:g}×ATR en contra {what} ({net_pnl:+.2f}) · cierre de la posición {p.side.upper()}")
         await engine.db.positions.update_one({"_id": ObjectId(p.id)}, {"$set": updates})
-        await engine.close_position(p.id, None if p.live else price, TOUCH_CLOSE_REASON)
+        await engine.close_position(p.id, None if p.live else price, TOUCH_CLOSE_REASON if act == "close" else SAFETY_CLOSE_REASON)
         return True
     if act == "partial":
         pct = rules["ema27_touch_partial_pct"]

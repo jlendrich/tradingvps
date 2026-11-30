@@ -3,7 +3,7 @@ import numpy as np
 from strategies import evaluate, exit_signal, closed_beyond_exit_ema, EXIT_REASON, CLOSE_EMA_REASON, CROSS_ONLY
 from risk import FEE_RATE, position_size, pnl, check_exit, update_trailing, trade_rules, partial_qty, tp_in_r, EMA_PARTIAL_PCT
 from fx import risk as fx_risk
-from ema27_touch import TOUCH_CLOSE_REASON
+from ema27_touch import SAFETY_CLOSE_REASON, TOUCH_CLOSE_REASON
 
 
 def _iso(ts_ms) -> str:
@@ -82,10 +82,13 @@ def simulate(df, signals: dict, risk_pct: float, leverage: int, trailing, initia
                     pos.update(qty=round(pos["qty"] - part, 8), fee=pos["fee"] + fee, partial_gross=pos["partial_gross"] + gross)
                 pos["touch_partial"] = True
             lvl = e27[i - 1] - d * rules["ema27_touch_close_atr"] * pos["atr"] if i > 0 else None
+            slv = e27[i - 1] - d * rules["ema27_safety_close_atr"] * pos["atr"] if i > 0 else None
             if price is not None:
                 close(price, reason, i)
             elif cross_only and rules["ema27_touch_close_on"] and lvl is not None and (lows[i] <= lvl if d == 1 else highs[i] >= lvl) and pnl(pos["side"], pos["entry"], lvl, pos["qty"]) - pos["fee"] > 0:
                 close(lvl, TOUCH_CLOSE_REASON, i)
+            elif cross_only and rules["ema27_safety_close_on"] and slv is not None and (lows[i] <= slv if d == 1 else highs[i] >= slv) and pnl(pos["side"], pos["entry"], slv, pos["qty"]) - pos["fee"] < 0:
+                close(slv, SAFETY_CLOSE_REASON, i)
             elif exit_signal(pos["strategy"], pos["side"], {"ema9": e9[i], "ema21": e21[i], "ema10": e10[i], "ema20": e20[i]}):
                 close(closes[i], EXIT_REASON, i)
             elif cross_only and close_exit_ema and not rules["ema27_touch_close_on"] and closed_beyond_exit_ema(pos["side"], {"close": closes[i], "ema27": e27[i]}):

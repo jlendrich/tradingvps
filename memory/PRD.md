@@ -837,3 +837,6 @@
 ## 2026-11 — Selector: saldo real y texto del Lab
 - /overview de todos los bots devuelve balance, available y wallet_live (saldo leído del exchange/bróker). En REAL la tarjeta del selector muestra «Saldo real de la cuenta · disponible» o «Saldo real no disponible».
 - Tarjeta de Bybit Lab: ahora indica paper o REAL con su propia subcuenta.
+
+## 2026-11 — Cierre de seguridad EMA27
+- Nuevo ajuste en todos los bots de cruce EMA (Labs, Cripto Bot 2, Pepperstone, HotForex test): `ema27_safety_close_on` + `ema27_safety_close_atr` (N×ATR). Precio en vivo toca la EMA27 en contra y avanza N×ATR con PnL neto negativo → cierre total, motivo SEGURIDAD_EMA27. Independiente del cierre con PnL positivo; no desactiva la regla de vela cerrada tras EMA27. Simulado también en los backtests.

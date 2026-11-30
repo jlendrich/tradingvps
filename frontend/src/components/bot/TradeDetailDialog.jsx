@@ -93,7 +93,7 @@ function TradeDetailBody({ trade: t, signal: s, currency, onSaved, autoAnalyze, 
 
       {ec && (() => {
         const cross = t.reason === "CRUCE";
-        const [emaKey, emaLabel] = t.reason === "CIERRE_EMA27" || t.reason === "TOQUE_EMA27" ? ["ema27", "EMA 27"] : ["ema21", "EMA 21"];
+        const [emaKey, emaLabel] = ["CIERRE_EMA27", "TOQUE_EMA27", "SEGURIDAD_EMA27"].includes(t.reason) ? ["ema27", "EMA 27"] : ["ema21", "EMA 21"];
         const diff = ec.close - ec[emaKey];
         return (
           <Section title="Vela que provocó la salida" testId="trade-detail-exit-candle">

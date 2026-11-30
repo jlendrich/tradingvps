@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 import numpy as np
 from indicators import build_df
 from backtest import scan_signals, _levels, _iso
-from ema27_touch import TOUCH_CLOSE_REASON
+from ema27_touch import SAFETY_CLOSE_REASON, TOUCH_CLOSE_REASON
 from strategies import exit_signal, closed_beyond_exit_ema, EXIT_REASON, CROSS_ONLY, CLOSE_EMA_REASON
 from risk import check_exit as bar_exit, EMA_PARTIAL_PCT
 from fx import risk
@@ -96,10 +96,13 @@ def simulate(df, signals: dict, risk_pct: float, leverage: int, trailing, initia
                     pos.update(lots=round(pos["lots"] - part, 8), fee=pos["fee"] + pfee, partial_gross=pos["partial_gross"] + pgross)
                 pos["touch_partial"] = True
             lvl = e27[i - 1] - d * rules["ema27_touch_close_atr"] * pos["atr"] if i > 0 else None
+            slv = e27[i - 1] - d * rules["ema27_safety_close_atr"] * pos["atr"] if i > 0 else None
             if price is not None:
                 close(price, reason, i)
             elif cross_only and rules["ema27_touch_close_on"] and lvl is not None and (lows[i] <= lvl if d == 1 else highs[i] >= lvl) and _pnl(symbol, pos["side"], pos["entry"], lvl, pos["lots"], tickers) - pos["fee"] > 0:
                 close(lvl, TOUCH_CLOSE_REASON, i)
+            elif cross_only and rules["ema27_safety_close_on"] and slv is not None and (lows[i] <= slv if d == 1 else highs[i] >= slv) and _pnl(symbol, pos["side"], pos["entry"], slv, pos["lots"], tickers) - pos["fee"] < 0:
+                close(slv, SAFETY_CLOSE_REASON, i)
             elif pos.get("expires_ts") and ts[i] / 1000 >= pos["expires_ts"]:
                 close(closes[i], "TIEMPO", i)
             elif exit_signal(pos["strategy"], pos["side"], {"ema9": e9[i], "ema21": e21[i], "ema10": e10[i], "ema20": e20[i]}):

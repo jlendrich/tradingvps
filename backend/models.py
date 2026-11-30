@@ -83,6 +83,8 @@ class Settings(BaseModel):
     ema27_touch_close_atr: float = 0.5
     ema27_touch_partial_on: bool = False  # EMA-cross trades: take N % profit when the live price touches the EMA27, with PnL > 0 (once)
     ema27_touch_partial_pct: float = 50.0
+    ema27_safety_close_on: bool = False  # EMA-cross trades: «Cierre de seguridad EMA27» · close at EMA27 ∓ N×ATR (live price) when the PnL is negative
+    ema27_safety_close_atr: float = 0.5
     ema_test_confirm_enabled: bool = False
     ema_test_confirm_adx: float = 24.0
     ema_test_confirm_dist_atr: float = 0.5
@@ -259,6 +261,8 @@ class SettingsUpdate(BaseModel):
     ema27_touch_close_atr: Optional[float] = Field(default=None, ge=0, le=10)
     ema27_touch_partial_on: Optional[bool] = None
     ema27_touch_partial_pct: Optional[float] = Field(default=None, gt=0, lt=100)
+    ema27_safety_close_on: Optional[bool] = None
+    ema27_safety_close_atr: Optional[float] = Field(default=None, ge=0, le=10)
     ema_test_confirm_enabled: Optional[bool] = None
     ema_test_confirm_adx: Optional[float] = Field(default=None, ge=5, le=60)
     ema_test_confirm_dist_atr: Optional[float] = Field(default=None, ge=0.1, le=3.0)

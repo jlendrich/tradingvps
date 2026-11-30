@@ -24,6 +24,8 @@ const TOUCH = [
     [["ema27_touch_close_atr", "Distancia más allá de la EMA27 (×ATR)", 0.1, 0.5]], "ema27_touch_close_on"],
   ["touch-partial", "Parcial al tocar la EMA27: N %", "Cuando el precio en vivo toca la EMA27 en contra de la operación y el PnL es positivo en ese momento, cierra ese porcentaje de la posición (una sola vez por operación). Si el lote mínimo no permite dividir la posición, el parcial se omite.",
     [["ema27_touch_partial_pct", "Porcentaje a cerrar (%)", 5, 50]], "ema27_touch_partial_on"],
+  ["safety-close", "Cierre de seguridad EMA27", "Cierra la operación cuando el precio en vivo toca la EMA27 en contra y avanza N × ATR más allá de ella (en compra: EMA27 − N × ATR; en venta: EMA27 + N × ATR), solo si en ese momento el PnL es negativo. Es independiente del cierre con PnL positivo y no desactiva la regla de cierre de vela tras la EMA27.",
+    [["ema27_safety_close_atr", "Distancia más allá de la EMA27 (×ATR)", 0.1, 0.5]], "ema27_safety_close_on"],
 ];
 
 export default function EmaTestSettings({ form, set, meta, main = false, lab = false }) {

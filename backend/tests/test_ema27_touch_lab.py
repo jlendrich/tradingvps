@@ -200,3 +200,53 @@ def test_lab_sessions_block(monkeypatch):
     sig = {"side": "long", "price": 100, "sl": 97, "tp": 106, "score": 3, "reasons": ["x"], "indicators": {}, "key_ts": 1}
     asyncio.run(e._handle_test_signal("SOLUSDT", sig, Settings(sessions_allowed=["london"]), None))
     assert inserted and "fuera de las sesiones permitidas" in inserted[0]["note"]
+
+
+def test_safety_decide_long_short():
+    on = R(ema27_safety_close_on=True, ema27_safety_close_atr=0.5)
+    assert ema27_touch.decide(on, "long", 104.5, 105.0, 1.0, -3.0, False) == "safety"
+    assert ema27_touch.decide(on, "long", 104.6, 105.0, 1.0, -3.0, False) is None  # not yet N×ATR beyond
+    assert ema27_touch.decide(on, "long", 104.5, 105.0, 1.0, 3.0, False) is None   # positive PnL: not the safety rule
+    assert ema27_touch.decide(R(), "long", 104.0, 105.0, 1.0, -3.0, False) is None  # off
+    assert ema27_touch.decide(on, "short", 105.5, 105.0, 1.0, -3.0, False) == "safety"
+    assert ema27_touch.decide(on, "short", 105.4, 105.0, 1.0, -3.0, False) is None
+    both = R(ema27_safety_close_on=True, ema27_touch_close_on=True)
+    assert ema27_touch.decide(both, "long", 104.4, 105.0, 1.0, 2.0, False) == "close"
+    assert ema27_touch.decide(both, "long", 104.4, 105.0, 1.0, -2.0, False) == "safety"
+
+
+def test_safety_apply_and_lab_paper():
+    e = _engine()
+    assert asyncio.run(ema27_touch.apply(e, _pos(), 104.4, R(ema27_safety_close_on=True), {}, -5.0)) is True
+    assert e.closed == [ema27_touch.SAFETY_CLOSE_REASON] and any("seguridad" in a[1] for a in e.logs)
+    import lab
+    e = lab.LabEngine.__new__(lab.LabEngine)
+    e.db, e.ema27, e.logs, e.closed = SimpleNamespace(positions=_Col(), account=_Col()), {"SOLUSDT": 99.0}, [], []
+
+    async def log(*a): e.logs.append(a)
+    async def close(pid, price, reason): e.closed.append(reason)
+    e.log, e.close_position = log, close
+    asyncio.run(e._manage_paper_position(_pos(), 98.4, trade_rules(Settings(ema27_safety_close_on=True, ema27_safety_close_atr=0.5))))
+    assert e.closed == [ema27_touch.SAFETY_CLOSE_REASON]
+
+
+def test_backtests_safety_close():
+    import backtest
+    n = 260
+    close = [100 + min(i, 240) * 0.5 - max(0, i - 240) * 1.5 for i in range(n)]
+    df = pd.DataFrame({"ts": [i * 3600_000 for i in range(n)], "open": close, "high": [c + 0.3 for c in close], "low": [c - 0.3 for c in close], "close": close,
+                       "atr": [2.0] * n, "ema9": close, "ema21": [c - 1 for c in close], "ema10": close, "ema20": close, "ema27": [205.0] * n})
+    sig = {215: {"side": "long", "strategy": "ema_test", "price": close[215], "sl": close[215] - 30, "tp": close[215] + 1000, "atr": 2.0}}
+    a = backtest.simulate(df, sig, 1, 3, trade_rules(Settings(ema27_safety_close_on=True, ema27_safety_close_atr=0.5)), 1000, "SOLUSDT", start=210, close_exit_ema=False, ema_exits=True)
+    assert a["trades"][0]["reason"] == ema27_touch.SAFETY_CLOSE_REASON and a["trades"][0]["pnl"] < 0
+
+
+@pytest.mark.parametrize("prefix", ["/api/lab", "/api/cripto2", "/api/lab4h", "/api/pepper", "/api/fx"])
+def test_safety_settings_roundtrip(h, prefix):
+    s = requests.get(f"{API}{prefix}/settings", headers=h).json()
+    assert s["ema27_safety_close_on"] is False and s["ema27_safety_close_atr"] == 0.5
+    assert requests.put(f"{API}{prefix}/settings", json={"ema27_safety_close_on": True, "ema27_safety_close_atr": 1.2}, headers=h).status_code == 200
+    s2 = requests.get(f"{API}{prefix}/settings", headers=h).json()
+    assert s2["ema27_safety_close_on"] is True and s2["ema27_safety_close_atr"] == 1.2
+    assert requests.put(f"{API}{prefix}/settings", json={"ema27_safety_close_atr": 11}, headers=h).status_code == 422
+    requests.put(f"{API}{prefix}/settings", json={"ema27_safety_close_on": False, "ema27_safety_close_atr": 0.5}, headers=h)
