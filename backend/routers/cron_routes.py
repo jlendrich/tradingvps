@@ -94,7 +94,7 @@ async def cron_ai_review(request: Request):
     """Daily 08:00 UTC trigger for both bots; each one decides if a review is due (frequency/day, > 20 h since the last)."""
     if await _accept(request):
         return {"accepted": True, "duplicate": True}
-    due = [_review_due(b["store"].cfg) for b in BOTS]
+    due = [b["engine"].profile.key != "hfm2" and _review_due(b["store"].cfg) if b is not CRYPTO else _review_due(b["store"].cfg) for b in BOTS]   # Hotforex V2 runs without AI
     for b, d in zip(BOTS, due):
         if d:
             asyncio.create_task(_safe_auto_review(b))
