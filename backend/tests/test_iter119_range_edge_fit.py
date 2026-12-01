@@ -19,8 +19,8 @@ class TestConstants:
         assert funnel.RANGE_SL_ATR_BAND == (0.65, 1.05) and funnel.RANGE_SL_BUFFER_ATR == 0.15 and funnel.RANGE_EDGE_GAP_ATR == 0.05 and funnel.RANGE_TOUCH_ATR == 0.15
 
     def test_trend_values_untouched(self):
-        assert funnel.SL_ATR_BAND == (0.85, 4.0) and funnel.SL_BUFFER_ATR == 0.25 and funnel.RANGE_ROOM_GAP_ATR == 0.2
-        assert (funnel.TREND_RR, funnel.RANGE_RR, funnel.RR_FREE_4H, funnel.RR_FREE_ENTRY) == (2.0, 1.0, 0.75, 0.30)
+        assert funnel.SL_ATR_BAND == (0.85, 4.0) and funnel.SL_BUFFER_ATR == 0.15 and funnel.RANGE_ROOM_GAP_ATR == 0.2
+        assert (funnel.TREND_RR, funnel.RANGE_RR, funnel.RR_FREE_4H, funnel.RR_FREE_ENTRY) == (2.0, 1.0, 0.60, 0.20)
 
     def test_widest_range_stop_fits_the_narrowest_range(self):
         """Final stop ≤ 1.20 ATR + 0.05 ATR gap = 1.25 ATR ≤ the 1.3 ATR of room the edge tag requires."""
@@ -41,7 +41,7 @@ class TestRangeStop:
 
     def test_trend_stop_still_rejects_a_tight_stop(self):
         assert funnel.stop_level("long", 100.0, 1.0, _s(), 99.3, None, funnel.SL_BUFFER_ATR) == (98.0, "atr")       # 0.70 ATR < 0.85
-        assert funnel.stop_level("long", 100.0, 1.0, _s(), 99.15, None, funnel.SL_BUFFER_ATR)[0] == pytest.approx(98.9)   # 0.85 + 0.25 = 1.10
+        assert funnel.stop_level("long", 100.0, 1.0, _s(), 99.15, None, funnel.SL_BUFFER_ATR)[0] == pytest.approx(99.0)   # 0.85 + 0.15 = 1.00
 
     def test_fixed_atr_toggle_ignores_the_band(self):
         assert funnel.stop_level("short", 100.0, 1.0, _s(True), 100.8, None, funnel.RANGE_SL_BUFFER_ATR, funnel.RANGE_SL_ATR_BAND) == (102.0, "atr")
@@ -77,8 +77,8 @@ class TestRangeRoom:
         assert "0.2 ATR de margen" in funnel.rr_block(_m(demand_high=98.6), "short", 100.0, 1.25, funnel.RANGE_RR, True)
 
     def test_trend_margin_untouched(self):
-        assert "2:1" in funnel.rr_block(_m(supply_low=100.74), "long", 100.0, 1.25, funnel.TREND_RR, False)
-        assert funnel.rr_block(_m(supply_low=100.75), "long", 100.0, 1.25, funnel.TREND_RR, False) is None
+        assert "2:1" in funnel.rr_block(_m(supply_low=100.49), "long", 100.0, 1.25, funnel.TREND_RR, False)
+        assert funnel.rr_block(_m(supply_low=100.5), "long", 100.0, 1.25, funnel.TREND_RR, False) is None
 
 
 class TestPrompts:
@@ -89,8 +89,8 @@ class TestPrompts:
 
     def test_brake_candle_rule_kept_for_trend(self):
         p = funnel.DEEP_SYSTEM
-        assert "VELA DE FRENO OBLIGATORIA" in p and "Sin vela de freno o rechazo confirmada, responde PASS." in p
-        assert p.index("VELA DE FRENO OBLIGATORIA") < p.index("la ÚNICA excepción es la ENTRADA EN BORDE DE RANGO") < p.index("ENTRADA EN BORDE DE RANGO (solo")
+        assert "TIMING Y FRENO DE VELA" in p and "VELA DE FRENO OBLIGATORIA" not in p
+        assert p.index("TIMING Y FRENO DE VELA") < p.index("tiene su propia regla de timing") < p.index("ENTRADA EN BORDE DE RANGO (solo")
         assert "exige vela de freno en la EMA20/EMA50" in inspect.getsource(funnel.stage2)   # orderly pullback (2:1)
 
     def test_system_prompt_formats(self):
@@ -103,7 +103,7 @@ class TestPrompts:
         seen = {}
         monkeypatch.setattr(funnel, "_chat", lambda system, kind: seen.setdefault("system", system) and None)
 
-        async def ask(chat, prompt):
+        async def ask(chat, prompt, timeout=None):
             seen["prompt"] = prompt
             return '{"decision":"PASS","confidence":10,"sl":null,"tp":null,"rule":0,"reasoning":"x"}'
         monkeypatch.setattr(funnel, "_ask", ask)
@@ -200,12 +200,12 @@ async def test_trend_trade_keeps_the_085_floor_and_025_buffer(monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_trend_trade_stop_gets_the_025_buffer(monkeypatch):
+async def test_trend_trade_stop_gets_the_015_buffer(monkeypatch):
     await _force_in_hours(monkeypatch)
     eng, s = _run(monkeypatch, side="long", edge=None, ai_sl_atr=1.0, opposite_atr=10)
     await funnel.run(eng, s)
     risk, reward, _ = _levels(eng)
-    assert risk == pytest.approx(1.25, abs=1e-3) and reward == pytest.approx(2.5, abs=1e-3)
+    assert risk == pytest.approx(1.15, abs=1e-3) and reward == pytest.approx(2.3, abs=1e-3)
 
 
 @pytest.mark.asyncio

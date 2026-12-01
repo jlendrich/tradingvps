@@ -1,0 +1,108 @@
+ERROR    funnel:funnel.py:749 funnel stage 1
+ERROR    funnel:funnel.py:749 funnel stage 1
+E         comparison failed
+E         comparison failed
+E         comparison failed
+E         comparison failed
+E         comparison failed
+E         comparison failed
+FAILED tests/test_iter100_guard_funnel.py::TestStage0::test_low_adx_discarded_even_near_zone
+FAILED tests/test_iter100_guard_funnel.py::TestStage0::test_weak_volume_discarded
+FAILED tests/test_iter101_cleanup_retry.py::TestFunnelRetry::test_confidence_equal_threshold_shadows
+FAILED tests/test_iter103_bybit_hardening.py::TestOverextendedMatrix::test_stage0_does_not_mention_overextension
+FAILED tests/test_iter103_bybit_hardening.py::TestMetricsRich::test_choppy_regime
+FAILED tests/test_iter104_fx_late_entry.py::test_both_fx_bots_are_rich - Asse...
+FAILED tests/test_iter106_fast_cross_filter.py::TestFastCrossDiscardMixta::test_short_against_alcista_cross_discarded
+FAILED tests/test_iter106_fast_cross_filter.py::TestFastCrossDiscardMixta::test_long_against_bajista_cross_discarded
+FAILED tests/test_iter106_fast_cross_filter.py::TestWith4HAgainstCross::test_long_with_4h_alcista_but_bajista_cross_discarded
+FAILED tests/test_iter106_fast_cross_filter.py::TestMultipleCandidates::test_three_candidates_one_dropped
+FAILED tests/test_iter107_range_edge.py::TestRangeEdge::test_too_far_from_zone_blocked
+FAILED tests/test_iter107_range_edge.py::TestRangeEdge::test_single_touch_blocked
+FAILED tests/test_iter107_range_edge.py::TestRangeEdge::test_rsi_not_extreme_blocked
+FAILED tests/test_iter107_range_edge.py::TestRangeEdge::test_no_room_to_opposite_zone_blocked
+FAILED tests/test_iter107_range_edge.py::TestRangeEdge::test_low_volume_without_edge_still_blocked
+FAILED tests/test_iter107_range_edge.py::TestIntegrationD_TrendingRegression::test_trending_pair_still_discarded_by_cross
+FAILED tests/test_iter107_range_edge.py::TestIntegrationG_RegimeAndVolume::test_adx_22_no_regime_weak_volume_blocked
+FAILED tests/test_iter108_structural_turn.py::TestPrompts::test_stage1_adds_turn_fast_system_only_when_turn_present
+FAILED tests/test_iter109_min_volume.py::TestConstants::test_min_volume_is_055
+FAILED tests/test_iter109_min_volume.py::TestConstants::test_min_adx_is_18 - ...
+FAILED tests/test_iter109_min_volume.py::TestStage0VolumeThreshold::test_volume_054_discarded
+FAILED tests/test_iter109_min_volume.py::TestStage0VolumeThreshold::test_trend_gate_054_discarded
+FAILED tests/test_iter109_min_volume.py::TestStage0VolumeThreshold::test_low_adx_still_discards_even_with_high_volume
+FAILED tests/test_iter109_min_volume.py::TestStage0VolumeThreshold::test_low_adx_discards_before_volume_check
+FAILED tests/test_iter109_min_volume.py::TestFunnelRunIntegration::test_volume_050_dropped_in_stage0
+FAILED tests/test_iter110_exact_rr.py::TestRoom::test_trend_blocked_by_entry_tf_zone
+FAILED tests/test_iter110_exact_rr.py::TestRoom::test_trend_blocked_by_4h_zone
+FAILED tests/test_iter110_exact_rr.py::TestRoom::test_short_uses_demand - Typ...
+FAILED tests/test_iter110_exact_rr.py::test_trend_trade_is_exactly_two_to_one
+FAILED tests/test_iter110_exact_rr.py::test_obstacle_before_half_way_is_a_pass
+FAILED tests/test_iter111_precision.py::TestStopBand::test_band - assert ((0....
+FAILED tests/test_iter111_precision.py::TestRoomByTimeframe::test_constants
+FAILED tests/test_iter111_precision.py::TestRoomByTimeframe::test_15m_micro_zone_before_30pct_blocks
+FAILED tests/test_iter111_precision.py::TestRoomByTimeframe::test_4h_zone_before_75pct_blocks
+FAILED tests/test_iter111_precision.py::TestRoomByTimeframe::test_same_distance_passes_on_15m_but_blocks_on_4h
+FAILED tests/test_iter111_precision.py::TestPullbackLock::test_valid_pullback_passes[long]
+FAILED tests/test_iter111_precision.py::TestPullbackLock::test_valid_pullback_passes[short]
+FAILED tests/test_iter111_precision.py::TestPullbackLock::test_needs_4h[mtf0]
+FAILED tests/test_iter111_precision.py::TestPullbackLock::test_1h_only_blocks_when_strongly_against
+FAILED tests/test_iter111_precision.py::TestPullbackLock::test_turn_against_blocks
+FAILED tests/test_iter111_precision.py::TestPullbackLock::test_close_beyond_ema50_blocks
+FAILED tests/test_iter111_precision.py::TestPullbackLock::test_must_be_testing_ema20_or_ema50
+FAILED tests/test_iter111_precision.py::TestPullbackLock::test_broken_swing_blocks
+FAILED tests/test_iter111_precision.py::TestPullbackInRun::test_lock_discards_without_strong_model[over0-EMA50]
+FAILED tests/test_iter111_precision.py::TestPullbackInRun::test_lock_discards_without_strong_model[over1-testeando]
+FAILED tests/test_iter111_precision.py::TestPullbackInRun::test_1h_neutral_still_passes_but_4h_not_aligned_discards
+FAILED tests/test_iter111_precision.py::TestBrakeCandleRule::test_rule_text
+FAILED tests/test_iter113_flow_calibration.py::TestStopFloor::test_constants
+FAILED tests/test_iter113_flow_calibration.py::TestStopFloor::test_minimum_stop_is_110_atr_and_target_220[long-99.15-98.9]
+FAILED tests/test_iter113_flow_calibration.py::TestStopFloor::test_minimum_stop_is_110_atr_and_target_220[short-100.85-101.1]
+FAILED tests/test_iter113_flow_calibration.py::TestRangeEdge::test_constants
+FAILED tests/test_iter113_flow_calibration.py::TestRangeEdge::test_rsi_thresholds[57.9-supply-None]
+FAILED tests/test_iter113_flow_calibration.py::TestRangeEdge::test_rsi_thresholds[42.1-demand-None]
+FAILED tests/test_iter113_flow_calibration.py::TestRangeEdge::test_still_needs_price_on_the_zone_two_touches_and_sideways
+FAILED tests/test_iter114_candle_scheduler.py::TestContextHierarchy::test_locks_follow_the_context
+FAILED tests/test_iter114_candle_scheduler.py::TestLiveCandle::test_prompts_label_the_forming_candle[1795010405.0-False]
+FAILED tests/test_iter114_candle_scheduler.py::TestLiveCandle::test_prompts_label_the_forming_candle[1795011305.0-True]
+FAILED tests/test_iter119_range_edge_fit.py::TestConstants::test_trend_values_untouched
+FAILED tests/test_iter119_range_edge_fit.py::TestRangeStop::test_trend_stop_still_rejects_a_tight_stop
+FAILED tests/test_iter119_range_edge_fit.py::TestRangeRoom::test_trend_margin_untouched
+FAILED tests/test_iter119_range_edge_fit.py::TestPrompts::test_brake_candle_rule_kept_for_trend
+FAILED tests/test_iter119_range_edge_fit.py::TestPrompts::test_stage2_prompt_by_path[EXTREMO_OFERTA]
+FAILED tests/test_iter119_range_edge_fit.py::TestPrompts::test_stage2_prompt_by_path[None]
+FAILED tests/test_iter119_range_edge_fit.py::test_trend_trade_stop_gets_the_025_buffer
+FAILED tests/test_iter125_range_locks.py::TestEmaLock::test_demand_long_needs_the_close_above_one_ema[100.5-101.0-None]
+FAILED tests/test_iter125_range_locks.py::TestEmaLock::test_supply_short_needs_the_close_below_one_ema[99.5-99.0-None]
+FAILED tests/test_iter125_range_locks.py::TestEmaLock::test_lock_uses_the_closed_candle_not_the_live_price
+FAILED tests/test_iter125_range_locks.py::TestEmaLock::test_lock_applies_with_choppy_regime_too
+FAILED tests/test_iter125_range_locks.py::TestEmaLock::test_stage0_explains_the_lock
+FAILED tests/test_iter125_range_locks.py::TestEmaLock::test_locked_pair_with_trend_strength_still_uses_the_trend_path
+FAILED tests/test_iter125_range_locks.py::TestEmaLock::test_reason_text - Typ...
+FAILED tests/test_iter126_range_locks_extra.py::TestEmaLockEqualityBoundary::test_range_ema_lock_reason_text_demand
+FAILED tests/test_iter126_range_locks_extra.py::TestEmaLockEqualityBoundary::test_range_ema_lock_reason_text_supply
+FAILED tests/test_iter126_range_locks_extra.py::TestStage0Combined::test_weak_volume_plus_locked_demand
+FAILED tests/test_iter126_range_locks_extra.py::TestStage0Combined::test_no_raw_edge_no_lock_appendix
+FAILED tests/test_iter127_trend_flow.py::TestPullback::test_constants - asser...
+FAILED tests/test_iter127_trend_flow.py::TestPullback::test_structure_in_favour_and_mid_not_strongly_against_passes[ALCISTA-35]
+FAILED tests/test_iter127_trend_flow.py::TestPullback::test_structure_in_favour_and_mid_not_strongly_against_passes[MIXTA-15]
+FAILED tests/test_iter127_trend_flow.py::TestPullback::test_structure_in_favour_and_mid_not_strongly_against_passes[MIXTA-40]
+FAILED tests/test_iter127_trend_flow.py::TestPullback::test_structure_in_favour_and_mid_not_strongly_against_passes[BAJISTA-20]
+FAILED tests/test_iter127_trend_flow.py::TestPullback::test_structure_in_favour_and_mid_not_strongly_against_passes[BAJISTA-28]
+FAILED tests/test_iter127_trend_flow.py::TestPullback::test_structure_in_favour_and_mid_not_strongly_against_passes[BAJISTA-None]
+FAILED tests/test_iter127_trend_flow.py::TestPullback::test_mid_strongly_against_blocks
+FAILED tests/test_iter127_trend_flow.py::TestPullback::test_structure_must_be_clearly_in_favour[MIXTA]
+FAILED tests/test_iter127_trend_flow.py::TestPullback::test_1h_entry_uses_1d_and_4h
+FAILED tests/test_iter127_trend_flow.py::TestPullback::test_other_locks_untouched
+FAILED tests/test_iter127_trend_flow.py::TestFreePath::test_constants - asser...
+FAILED tests/test_iter127_trend_flow.py::TestFreePath::test_entry_micro_zone_at_30pct[100.74-True]
+FAILED tests/test_iter127_trend_flow.py::TestFreePath::test_structure_zone_still_at_75pct[15m-4h]
+FAILED tests/test_iter127_trend_flow.py::TestFreePath::test_structure_zone_still_at_75pct[1h-1d]
+FAILED tests/test_iter128_counter_turn.py::test_counter_trend_with_turn_opens_at_13_to_1[long]
+FAILED tests/test_iter128_counter_turn.py::test_counter_trend_with_turn_opens_at_13_to_1[short]
+FAILED tests/test_iter128_counter_turn.py::test_old_two_to_one_would_have_hit_the_barrier
+FAILED tests/test_iter128_counter_turn.py::test_strong_model_prompt[True] - T...
+FAILED tests/test_iter128_counter_turn.py::test_strong_model_prompt[False] - ...
+FAILED tests/test_iter133_orderflow_api.py::TestEngineGate::test_low_confidence_pass
+FAILED tests/test_iter133_orderflow_api.py::TestEngineGate::test_side_mismatch_pass
+FAILED tests/test_iter133_orderflow_api.py::TestEngineGate::test_approved_places_limit_then_busy_and_max
+FAILED tests/test_iter133_orderflow_api.py::TestEngineGate::test_fill_time_exit_and_manual_close
+99 failed, 924 passed, 17 skipped, 6 warnings in 63.88s (0:01:03)

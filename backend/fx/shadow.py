@@ -2,6 +2,7 @@
 is simulated like a paper position (lots, HFM spread, trailing, weekend flat, 72 h cap) so the value of each filter can be measured."""
 from datetime import datetime
 from models import now_iso
+import ai_rules
 from fx import risk
 from fx.risk import MIN_LOT
 from shadow import shadow_be
@@ -68,6 +69,7 @@ async def monitor_shadows(engine, tickers: dict, settings, now: datetime):
                          reason=reason, closed_at=now_iso())
             await engine.db.shadow_trades.insert_one(trade)
             await engine.db.shadow_positions.delete_one({"_id": d["_id"]})
+            await ai_rules.shadow_miss(engine, d, net, reason)
             continue
         upd = {"mark_price": price, "unrealized_pnl": round(risk.pnl(d["symbol"], d["side"], d["entry_price"], price, d["qty"], tickers), 4)}
         if rules["trailing_enabled"] or rules["breakeven_enabled"]:

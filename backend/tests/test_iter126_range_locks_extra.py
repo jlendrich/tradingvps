@@ -12,8 +12,9 @@ from tests.test_iter119_range_edge_fit import _run
 def _m(edge="supply", **over):
     near = {"low": 99.8, "high": 100.2, "touches": 3, "dist_atr": 0.2}
     far = {"low": 97.0, "high": 97.4, "touches": 2, "dist_atr": 2.6}
-    base = {"atr": 1.0, "adx": 12, "rsi": 65 if edge == "supply" else 35,
-            "activity": 0.5, "activity_kind": "volumen", "regime": None,
+    base = {"atr": 0.3, "adx": 16, "regime": "RANGO / CHOPPY",  # range_ema_lock only bites on an open trend: ADX >= 16 and EMA20/EMA200 > 1.2 ATR apart
+            "_": None, "rsi": 65 if edge == "supply" else 35,
+            "activity": 0.5, "activity_kind": "volumen",
             "close": 100.0, "ema20": 100.0, "ema200": 100.0,
             "supply": near if edge == "supply" else far,
             "demand": far if edge == "supply" else near}
@@ -76,11 +77,11 @@ class TestStage0Combined:
 
     def test_no_raw_edge_no_lock_appendix(self):
         # middle of range: no raw_edge → stage0 returns only the adx reason, no lock tail
-        m = _m("supply", ema20=99.0, ema200=98.0, supply={"low": 110, "high": 110.2, "touches": 3, "dist_atr": 10},
+        m = _m("supply", ema20=99.0, ema200=98.0, adx=14, regime=None, supply={"low": 110, "high": 110.2, "touches": 3, "dist_atr": 10},
                demand={"low": 90.0, "high": 90.2, "touches": 3, "dist_atr": 10})
         m["range_edge"] = funnel.range_edge(m)
         why = funnel.stage0(m)
-        assert "ADX 12 < 18" in why
+        assert "ADX 14 < 15" in why
         assert "bloqueado" not in why
 
     def test_range_edge_tag_present_bypasses_stage0(self):

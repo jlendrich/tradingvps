@@ -37,14 +37,14 @@ class TestRoom:
         assert funnel.rr_block(_m(supply=_z(102.2, 102.6)), "long", 100.0, 1.25, 2.0, False) is None
 
     def test_trend_blocked_by_entry_tf_zone(self):
-        why = funnel.rr_block(_m(supply=_z(100.7, 101.6)), "long", 100.0, 1.25, 2.0, False)
+        why = funnel.rr_block(_m(supply=_z(100.4, 101.6)), "long", 100.0, 1.25, 2.0, False)
         assert "2:1" in why and "15m" in why
 
     def test_trend_blocked_by_4h_zone(self):
-        assert "4h" in funnel.rr_block(_m(supply_4h=_z(101.5, 103.0)), "long", 100.0, 1.25, 2.0, False)
+        assert "4h" in funnel.rr_block(_m(supply_4h=_z(101.4, 103.0)), "long", 100.0, 1.25, 2.0, False)
 
     def test_short_uses_demand(self):
-        assert "demanda" in funnel.rr_block(_m(demand=_z(98.6, 99.4)), "short", 100.0, 1.25, 2.0, False)
+        assert "demanda" in funnel.rr_block(_m(demand=_z(98.6, 99.6)), "short", 100.0, 1.25, 2.0, False)
         assert funnel.rr_block(_m(demand=_z(97.0, 97.8)), "short", 100.0, 1.25, 2.0, False) is None
         assert funnel.rr_block(_m(supply=_z(100.2, 100.4)), "short", 100.0, 1.25, 2.0, False) is None   # supply is not in a short's way
 
@@ -100,7 +100,7 @@ async def test_trend_trade_is_exactly_two_to_one(monkeypatch):
     await funnel.run(eng, s)
     sig = _sig(eng)
     risk_d, reward = sig["price"] - sig["sl"], sig["tp"] - sig["price"]
-    assert abs(risk_d - 1.45 * sig["atr"]) < 1e-6          # AI stop + 0.25 ATR buffer
+    assert abs(risk_d - 1.35 * sig["atr"]) < 1e-6          # AI stop + 0.15 ATR buffer
     assert abs(reward - 2.0 * risk_d) < 1e-6 and sig["rr_target"] == 2.0   # the AI's own tp (9 ATR) is ignored
 
 
@@ -143,7 +143,7 @@ async def test_obstacle_before_half_way_is_a_pass(monkeypatch):
 
     def near_supply(*a, **k):
         m = real(*a, **k)
-        m["supply"] = {"low": m["price"] + 0.8 * m["atr"], "high": m["price"] + 1.6 * m["atr"], "touches": 3, "dist_atr": 0.8}   # target at 2.9 ATR: 30 % = 0.87
+        m["supply"] = {"low": m["price"] + 0.3 * m["atr"], "high": m["price"] + 1.6 * m["atr"], "touches": 3, "dist_atr": 0.3}   # 2:1 at 2.7 ATR (20 % = 0.54) and 1.5:1 (20 % = 0.405) both blocked
         return m
     monkeypatch.setattr(funnel, "metrics", near_supply)
     await funnel.run(eng, s)

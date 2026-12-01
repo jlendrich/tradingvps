@@ -134,13 +134,13 @@ class TestStage0:
         assert funnel.stage0(self._m()) is not None
 
     def test_low_adx_discarded_even_near_zone(self):
-        assert "ADX" in funnel.stage0(self._m(adx=17.9, demand={"dist_atr": 0.5}, activity=2.0, trend="ALCISTA"))
+        assert "ADX" in funnel.stage0(self._m(adx=14.9, demand={"dist_atr": 0.5}, activity=2.0, trend="ALCISTA"))
 
     def test_adx_ok_range_activity_ignored(self):
         assert funnel.stage0(self._m(adx=18, activity=0.3)) is None
 
     def test_weak_volume_discarded(self):
-        assert "volumen" in funnel.stage0(self._m(adx=25, activity=0.54, activity_kind="volumen"))
+        assert "volumen" in funnel.stage0(self._m(adx=25, activity=0.44, activity_kind="volumen"))
 
     def test_adx_and_volume_ok_passes(self):
         assert funnel.stage0(self._m(adx=18, activity=0.55, activity_kind="volumen")) is None

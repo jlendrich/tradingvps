@@ -100,7 +100,7 @@ async def rules_check(symbol: str, timeframe: str, sig: dict, ctx: dict, rules: 
         + (f"Acción del precio: {' '.join(pa.get('summary') or [])} · datos: {json.dumps({k: v for k, v in pa.items() if k != 'summary'})}\n" if pa else "")
         + f"REGLAS:\n{lines}\n¿Incumple alguna?"
     )
-    data = parse_json(await asyncio.wait_for(_ask(chat, prompt), FAST_TIMEOUT_SEC), "filtro de reglas")
+    data = parse_json(await _ask(chat, prompt, timeout=FAST_TIMEOUT_SEC), "filtro de reglas")
     try:
         n = int(data.get("rule") or 0)
     except (TypeError, ValueError):

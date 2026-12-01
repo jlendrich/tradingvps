@@ -14,7 +14,8 @@ from models import Trade, Signal
 logger = logging.getLogger("learning")
 TRADE_TFS = [("5m", 300), ("15m", 900), ("1h", 3600), ("4h", 14400), ("1d", 86400)]
 CHART_PAD = 25
-RULE_VERDICTS = ("EVITABLE", "MALA")
+RULE_VERDICTS = ("MALA",)
+RULE_MIN_CONFIDENCE = 80   # a new automatic rule needs a confident post-mortem
 
 
 async def window(engine, t: Trade, pad: int = CHART_PAD, before_unit: str = "ms") -> dict:
@@ -74,7 +75,7 @@ async def learn(engine, trade: Trade, currency: str = "USDT", before_unit: str =
             if line:
                 await engine.log("AI_EVAL", f"{line} (análisis de {trade.symbol} {trade.pnl:+.2f} {currency})")
                 await engine.tg(f"📚 <b>{line[:350]}</b>\nTras analizar {trade.side.upper()} {trade.symbol} ({trade.pnl:+.2f} {currency})", "ai")
-        if trade.pnl < 0 and out["verdict"] in RULE_VERDICTS and len(out["lesson"]) >= 5:
+        if trade.pnl < 0 and out["verdict"] in RULE_VERDICTS and out.get("confidence", 0) >= RULE_MIN_CONFIDENCE and len(out["lesson"]) >= 5:
             rule = await ai_rules.auto_add(engine.db, out["lesson"], trade.id, out["verdict"])
             if rule:
                 await ai_rules.event(engine.db, "NUEVA", rule["text"], out["verdict_reason"], src)

@@ -275,10 +275,12 @@ class TestContextHierarchy:
              "mtf": {"1d": {"trend": "ALCISTA"}, "4h": {"trend": "ALCISTA"}}}
         assert funnel.pullback_block(m, "long") is None
         m["mtf"]["1d"]["trend"] = "MIXTA"
+        assert funnel.pullback_block(m, "long") is None   # a MIXTA structure frame no longer stops a pullback
+        m["mtf"]["1d"]["trend"] = "BAJISTA"
         assert funnel.pullback_block(m, "long") == "1D no apoya el lado"
-        z = {"low": 101.5, "high": 102.0, "touches": 2, "dist_atr": 1.5}
+        z = {"low": 101.4, "high": 102.0, "touches": 2, "dist_atr": 1.4}
         r = {"atr": 1.0, "tf": "1h", "supply": None, "demand": None, "mtf": {"1d": {"supply": z, "demand": None}, "4h": {}}}
-        assert "oferta de 1d" in funnel.rr_block(r, "long", 100.0, 1.25, 2.0, False) and "75%" in funnel.rr_block(r, "long", 100.0, 1.25, 2.0, False)
+        assert "oferta de 1d" in funnel.rr_block(r, "long", 100.0, 1.25, 2.0, False) and "60%" in funnel.rr_block(r, "long", 100.0, 1.25, 2.0, False)
 
     def test_monitor_loops_untouched(self):
         import engine
@@ -386,7 +388,7 @@ class TestLiveCandle:
         seen = {"system": [], "prompt": []}
         monkeypatch.setattr(funnel, "_chat", lambda system, *a: seen["system"].append(system) or type("C", (), {})())
 
-        async def ask(chat, prompt):
+        async def ask(chat, prompt, timeout=None):
             seen["prompt"].append(prompt)
             return ('{"candidates":[{"symbol":"BTCUSDT","side":"short","reason":"rechazo"}]}' if len(seen["prompt"]) == 1 else
                     '{"decision":"PASS","confidence":10,"sl":null,"tp":null,"rule":0,"reasoning":"x"}')

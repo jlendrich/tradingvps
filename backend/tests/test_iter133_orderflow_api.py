@@ -151,11 +151,13 @@ def _combo(cid):
 
 
 def _sig(client, combo, side, settings, judge_fn=None, warm=0.0, cal=None):
-    import orderflow.engine as eng
-    from orderflow import judge, context
+    import types
+    eng = types.SimpleNamespace()
+    g = client.bot._signal.__func__.__globals__   # the bot's own module globals: another suite may have reloaded orderflow.engine
+    judge, context = g["judge"], g["context"]
     st, b, bar = _frame(client, combo["symbol"], side)
-    old = eng.WARM_SHARE, judge.judge, context.calendar
-    eng.WARM_SHARE = warm
+    old = g["WARM_SHARE"], judge.judge, context.calendar
+    g["WARM_SHARE"] = warm
     if judge_fn:
         judge.judge = judge_fn
     real_cal = old[2]
@@ -163,7 +165,7 @@ def _sig(client, combo, side, settings, judge_fn=None, warm=0.0, cal=None):
     try:
         client.portal.call(client.bot._signal, combo, side, b, st, settings, bar)
     finally:
-        eng.WARM_SHARE, judge.judge, context.calendar = old
+        g["WARM_SHARE"], judge.judge, context.calendar = old
     return client.get("/api/of/signals?limit=1").json()[0]
 
 

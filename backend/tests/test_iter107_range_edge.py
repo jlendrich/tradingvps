@@ -39,23 +39,23 @@ class TestRangeEdge:
         assert m["range_edge"] is None and "ADX" in funnel.stage0(m)
 
     def test_too_far_from_zone_blocked(self):
-        assert _m(supply={"low": 110.2, "high": 110.6, "touches": 3, "dist_atr": 0.36})["range_edge"] is None
+        assert _m(supply={"low": 110.2, "high": 110.6, "touches": 3, "dist_atr": 0.56})["range_edge"] is None
 
     def test_single_touch_blocked(self):
-        m = _m(supply={"low": 110.2, "high": 110.6, "touches": 1, "dist_atr": 0.2})
+        m = _m(supply={"low": 110.2, "high": 110.6, "touches": 0, "dist_atr": 0.2})
         assert m["range_edge"] is None and funnel.stage0(m) is not None
 
     def test_rsi_not_extreme_blocked(self):
-        assert funnel.RANGE_RSI == (42, 58)
-        assert _m(rsi=57.9)["range_edge"] is None
-        assert _demand_edge(rsi=42.1)["range_edge"] is None
-        assert _m(rsi=58)["range_edge"] == "EXTREMO_OFERTA" and _demand_edge(rsi=42)["range_edge"] == "EXTREMO_DEMANDA"
+        assert funnel.RANGE_RSI == (45, 55)
+        assert _m(rsi=54.9)["range_edge"] is None
+        assert _demand_edge(rsi=45.1)["range_edge"] is None
+        assert _m(rsi=55)["range_edge"] == "EXTREMO_OFERTA" and _demand_edge(rsi=45)["range_edge"] == "EXTREMO_DEMANDA"
         assert _m(rsi=60)["range_edge"] == "EXTREMO_OFERTA" and _demand_edge(rsi=40)["range_edge"] == "EXTREMO_DEMANDA"   # blocked with the old 62 / 38
 
     def test_no_room_to_opposite_zone_blocked(self):
         assert _m(demand={"low": 108.4, "high": 108.6, "touches": 2, "dist_atr": 1.29})["range_edge"] is None
         assert _m(demand={"low": 108.4, "high": 108.6, "touches": 2, "dist_atr": 1.3})["range_edge"] == "EXTREMO_OFERTA"
-        assert funnel.RANGE_ROOM_ATR == 1.3 and funnel.RANGE_ZONE_ATR == 0.35
+        assert funnel.RANGE_ROOM_ATR == 1.3 and funnel.RANGE_ZONE_ATR == 0.55
         assert _demand_edge(supply={"low": 110.2, "high": 110.6, "touches": 2, "dist_atr": 1.29})["range_edge"] is None
         assert _demand_edge(supply={"low": 110.2, "high": 110.6, "touches": 2, "dist_atr": 1.3})["range_edge"] == "EXTREMO_DEMANDA"
 
@@ -71,7 +71,7 @@ class TestRangeEdge:
         assert m["range_edge"] == "EXTREMO_OFERTA" and funnel.stage0(m) is None   # also clears the weak-volume gate
 
     def test_low_volume_without_edge_still_blocked(self):
-        assert "volumen" in funnel.stage0(_m(adx=25, rsi=50))
+        assert "volumen" in funnel.stage0(_m(adx=25, rsi=50, activity=0.44))
 
     def test_row_text_carries_the_tag(self):
         m = {**_m(), "price": 110.0, "trend": "MIXTA", "ema20": 109.0, "ema50": 109.0, "ema200": 109.0, "dist_ema20_atr": 1.0, "macd_hist": 0.1, "macd_rising": False, "atr_pct": 0.5}
@@ -105,10 +105,10 @@ def _patch_metrics(monkeypatch, cfg_by_symbol: dict):
     monkeypatch.setattr(funnel_mod, "metrics", fake)
 
 
-def _mtf_factory(trend_4h="MIXTA", trend_1h="MIXTA"):
+def _mtf_factory(trend_4h="MIXTA", trend_1h="MIXTA", adx_1h=20):
     async def _mtf(engine, symbol, price):
         return {"4h": {"tf": "4h", "trend": trend_4h, "rsi": 50, "adx": 20, "dist_ema50_atr": 0, "demand": None, "supply": None},
-                "1h": {"tf": "1h", "trend": trend_1h, "rsi": 50, "adx": 20, "dist_ema50_atr": 0}}
+                "1h": {"tf": "1h", "trend": trend_1h, "rsi": 50, "adx": adx_1h, "dist_ema50_atr": 0}}
     return _mtf
 
 
@@ -226,7 +226,7 @@ class TestIntegrationC_WrongSide:
 class TestIntegrationD_TrendingRegression:
     @pytest.mark.asyncio
     async def test_trending_pair_still_discarded_by_cross(self, monkeypatch):
-        """Trending pair (adx=25, activity=1.5, no regime) → range_edge=None; SHORT with fast_cross=ALCISTA and 4H MIXTA keeps being dropped by the EMA9/21 cross filter."""
+        """Trending pair (adx=25, activity=1.5, no regime) → range_edge=None; SHORT with fast_cross=ALCISTA and 4H MIXTA keeps being dropped by the EMA9/21 cross filter when 1H trends strongly against it (4H MIXTA alone is now a valid pullback)."""
         await _force_in_hours(monkeypatch)
         eng = FakeEngine(mtf=True, funnel_rich=True)
         s = _settings(symbols=["BTCUSDT"])
@@ -234,7 +234,7 @@ class TestIntegrationD_TrendingRegression:
                "supply": _EDGE_SUPPLY["supply"], "demand": _EDGE_SUPPLY["demand"],
                "fast_cross": "ALCISTA", "atr": 1.0}
         _patch_metrics(monkeypatch, {"BTCUSDT": cfg})
-        monkeypatch.setattr(funnel_mod, "_mtf", _mtf_factory("MIXTA", "MIXTA"))
+        monkeypatch.setattr(funnel_mod, "_mtf", _mtf_factory("MIXTA", "ALCISTA", 30))
         monkeypatch.setattr(funnel_mod, "stage1", _stage1_factory(
             [{"symbol": "BTCUSDT", "side": "short", "reason": "x"}]))
         calls = []
@@ -313,7 +313,7 @@ class TestIntegrationG_RegimeAndVolume:
         await _force_in_hours(monkeypatch)
         eng = FakeEngine(mtf=True, funnel_rich=True)
         s = _settings(symbols=["BTCUSDT"])
-        cfg = {**_EDGE_SUPPLY, "adx": 22, "regime": None, "activity": 0.5}
+        cfg = {**_EDGE_SUPPLY, "adx": 22, "regime": None, "activity": 0.44}
         _patch_metrics(monkeypatch, {"BTCUSDT": cfg})
         monkeypatch.setattr(funnel_mod, "_mtf", _mtf_factory("MIXTA", "MIXTA"))
 

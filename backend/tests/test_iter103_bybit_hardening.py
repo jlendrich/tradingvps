@@ -233,8 +233,8 @@ class TestOverextendedMatrix:
         # stage0 only returns ATR/ADX/volume reasons now
         m = {"atr": 1.0, "adx": 25.0, "activity_kind": "volumen", "activity": 2.0}
         assert funnel_mod.stage0(m) is None
-        assert funnel_mod.MIN_ADX == 18
-        assert funnel_mod.MIN_VOLUME == 0.55
+        assert funnel_mod.MIN_ADX == 15
+        assert funnel_mod.MIN_VOLUME == 0.45
 
     def test_overext_keep_table(self):
         # Floor rebound = long (bounce from oversold in uptrend); ceiling = short in downtrend
@@ -451,7 +451,7 @@ class TestFunnelRunOverext:
 def _choppy_df(n=250, price=100.0):
     rng = pd.date_range("2026-01-01", periods=n, freq="15min", tz="UTC")
     # oscillating close around EMA20 to force many crosses
-    osc = price + np.sin(np.arange(n) * 0.8) * 2.0
+    osc = price + np.sin(np.arange(n) * 1.6) * 2.0
     ema20 = pd.Series(osc).ewm(span=20, adjust=False).mean().values
     return pd.DataFrame({
         "ts": [int(t.timestamp() * 1000) for t in rng],

@@ -181,7 +181,8 @@ async def record_usage(kind: str, skipped: bool = False):
             logger.warning(f"ai usage: {e}")
 
 
-async def _ask(chat: LlmChat, prompt: str) -> str:
+async def _ask(chat: LlmChat, prompt: str, timeout: float = None) -> str:
+    """`timeout` only measures the provider request itself: it starts once the call holds the `_gate` slot, never while queued behind other bots."""
     probe = getattr(chat, "_probe", False)
 
     async def run():
@@ -194,8 +195,14 @@ async def _ask(chat: LlmChat, prompt: str) -> str:
                 break
         return text, done
 
+    async def timed():
+        try:
+            return await (asyncio.wait_for(run(), timeout) if timeout else run())
+        except asyncio.TimeoutError as e:
+            raise asyncio.TimeoutError(f"timeout del proveedor IA ({timeout:g} s sin respuesta)" if timeout else "timeout del proveedor IA") from e
+
     try:
-        text, done = await _serialized(run)
+        text, done = await _serialized(timed)
     except Exception as e:
         if not probe:
             await _mark_failure(e)

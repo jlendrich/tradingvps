@@ -66,7 +66,7 @@ class SignalsMixin:
     funnel_mtf = True           # structure + confirmation frames above the entry timeframe (funnel.MTF_BY_TF: 15m → 4H/1H · 1h → 1D/4H)
 
     funnel_rich = True          # fast EMAs, ADX slope, swings, range regime, over-extension filter and AI-stop buffer
-    funnel_late_atr = 0.35      # a market entry is dropped when the price already ran this many ATR past the signal candle's close
+    funnel_late_atr = 0.60      # a market entry is dropped when the price already ran this many ATR past the signal candle's close
 
     @staticmethod
     def funnel_htf(tf: str) -> str:
@@ -104,8 +104,8 @@ class SignalsMixin:
             await self.db.signals.update_one({"_id": ObjectId(signal_id)}, {"$set": {"executed": True}})
         return bool(pos), reason
 
-    async def funnel_shadow(self, signal_id: str, symbol: str, sig: dict, settings: FxSettings, kind: str, acc: dict, confidence: int):
-        await open_shadow(self, signal_id, symbol, sig, settings, kind, acc, ai_confidence=confidence)
+    async def funnel_shadow(self, signal_id: str, symbol: str, sig: dict, settings: FxSettings, kind: str, acc: dict, confidence: int, rule_id: str = None):
+        await open_shadow(self, signal_id, symbol, sig, settings, kind, acc, ai_confidence=confidence, rule_id=rule_id)
 
     async def _exit_on_cross(self, symbol: str, df, i: int):
         """Strategy exits decided at candle close (ema_cross: the EMAs crossed back against the position)."""

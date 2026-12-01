@@ -502,8 +502,7 @@ class TestFunnelRetry:
         monkeypatch.setattr(funnel_mod, "stage2", fake_stage2)
 
         await funnel_mod.run(eng, s)
-        assert eng.shadows and eng.shadows[0]["kind"] == "BAJA_CONFIANZA"
-        assert eng.opened == []
+        assert not eng.shadows and len(eng.opened) == 1   # confidence == threshold now opens (>=)
 
     @pytest.mark.asyncio
     async def test_max_positions_full_blocks_funnel(self, monkeypatch):

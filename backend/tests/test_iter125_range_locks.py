@@ -8,7 +8,8 @@ from tests.test_iter119_range_edge_fit import _run
 
 def _m(edge="supply", **over):
     near, far = {"low": 99.8, "high": 100.2, "touches": 3, "dist_atr": 0.2}, {"low": 97.0, "high": 97.4, "touches": 2, "dist_atr": 2.6}
-    base = {"atr": 1.0, "adx": 12, "rsi": 65 if edge == "supply" else 35, "activity": 0.5, "activity_kind": "volumen", "regime": None, "close": 100.0, "ema20": 100.0, "ema200": 100.0,
+    base = {"atr": 0.3, "adx": 16, "regime": "RANGO / CHOPPY",  # range_ema_lock only bites on an open trend: ADX >= 16 and EMA20/EMA200 > 1.2 ATR apart
+            "_": None, "rsi": 65 if edge == "supply" else 35, "activity": 0.5, "activity_kind": "volumen", "close": 100.0, "ema20": 100.0, "ema200": 100.0,
             "supply": near if edge == "supply" else far, "demand": far if edge == "supply" else near}
     base.update(over)
     return base
@@ -33,11 +34,11 @@ class TestEmaLock:
         assert funnel.range_edge(_m("supply", adx=25, regime="RANGO / CHOPPY", ema20=99.0, ema200=98.0)) is None
 
     def test_stage0_explains_the_lock(self):
-        m = _m("demand", ema20=100.5, ema200=101.0)
+        m = _m("demand", ema20=100.5, ema200=101.0, activity=0.3)
         m["range_edge"] = funnel.range_edge(m)
         why = funnel.stage0(m)
-        assert "ADX 12 < 18" in why and "EXTREMO_DEMANDA bloqueado" in why and "por debajo de EMA20 y EMA200" in why
-        m = _m("supply", ema20=99.0, ema200=98.0)
+        assert "volumen débil" in why and "EXTREMO_DEMANDA bloqueado" in why and "por debajo de EMA20 y EMA200" in why
+        m = _m("supply", ema20=99.0, ema200=98.0, activity=0.3)
         m["range_edge"] = funnel.range_edge(m)
         assert "EXTREMO_OFERTA bloqueado" in funnel.stage0(m) and "por encima de EMA20 y EMA200" in funnel.stage0(m)
 

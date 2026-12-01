@@ -253,7 +253,7 @@ class TestPrompts:
             captured["system"] = system
             return FakeChat(system)
 
-        async def fake_ask(chat, prompt):
+        async def fake_ask(chat, prompt, timeout=None):
             return '{"candidates": []}'
 
         # Avoid _row_txt KeyError by patching it too — we only care about the composed `system`.

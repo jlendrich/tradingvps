@@ -27,10 +27,12 @@ def _patch_metrics_cross(monkeypatch, cross_by_symbol: dict):
     monkeypatch.setattr(funnel_mod, "metrics", fake)
 
 
-async def _mtf_factory(trend_4h="MIXTA", trend_1h="MIXTA"):
+async def _mtf_factory(trend_4h="MIXTA", trend_1h="MIXTA", adx_1h=20, per=None):
+    """`per` {symbol: (trend_1h, adx_1h)} overrides the confirmation frame of single pairs (a strong opposite 1H is what still stops a pullback)."""
     async def _mtf(engine, symbol, price):
+        t1, a1 = (per or {}).get(symbol, (trend_1h, adx_1h))
         return {"4h": {"tf": "4h", "trend": trend_4h, "rsi": 50, "adx": 20, "dist_ema50_atr": 0, "demand": None, "supply": None},
-                "1h": {"tf": "1h", "trend": trend_1h, "rsi": 50, "adx": 20, "dist_ema50_atr": 0}}
+                "1h": {"tf": "1h", "trend": t1, "rsi": 50, "adx": a1, "dist_ema50_atr": 0}}
     return _mtf
 
 
@@ -76,7 +78,7 @@ class TestFastCrossDiscardMixta:
         eng = FakeEngine(mtf=True, funnel_rich=True)
         s = _settings(symbols=["BTCUSDT"])
         _patch_metrics_cross(monkeypatch, {"BTCUSDT": "ALCISTA"})
-        monkeypatch.setattr(funnel_mod, "_mtf", await _mtf_factory("MIXTA", "MIXTA"))
+        monkeypatch.setattr(funnel_mod, "_mtf", await _mtf_factory("MIXTA", "ALCISTA", 30))
         monkeypatch.setattr(funnel_mod, "stage1", _stage1_factory(
             [{"symbol": "BTCUSDT", "side": "short", "reason": "ruptura"}]))
         calls = []
@@ -95,7 +97,7 @@ class TestFastCrossDiscardMixta:
         eng = FakeEngine(mtf=True, funnel_rich=True)
         s = _settings(symbols=["BTCUSDT"])
         _patch_metrics_cross(monkeypatch, {"BTCUSDT": "BAJISTA"})
-        monkeypatch.setattr(funnel_mod, "_mtf", await _mtf_factory("MIXTA", "MIXTA"))
+        monkeypatch.setattr(funnel_mod, "_mtf", await _mtf_factory("MIXTA", "BAJISTA", 30))
         monkeypatch.setattr(funnel_mod, "stage1", _stage1_factory(
             [{"symbol": "BTCUSDT", "side": "long", "reason": "x"}]))
         calls = []
@@ -181,7 +183,7 @@ class TestWith4HAgainstCross:
         eng = FakeEngine(mtf=True, funnel_rich=True)
         s = _settings(symbols=["BTCUSDT"])
         _patch_metrics_cross(monkeypatch, {"BTCUSDT": "BAJISTA"})
-        monkeypatch.setattr(funnel_mod, "_mtf", await _mtf_factory("ALCISTA", "ALCISTA"))
+        monkeypatch.setattr(funnel_mod, "_mtf", await _mtf_factory("ALCISTA", "BAJISTA", 30))
         monkeypatch.setattr(funnel_mod, "stage1", _stage1_factory(
             [{"symbol": "BTCUSDT", "side": "long", "reason": "x"}]))
         calls = []
@@ -272,7 +274,7 @@ class TestMultipleCandidates:
                 m["fast_cross"] = {"BTCUSDT": "ALCISTA", "ETHUSDT": "ALCISTA", "SOLUSDT": "BAJISTA"}[sym]
             return m
         monkeypatch.setattr(funnel_mod, "metrics", fake)
-        monkeypatch.setattr(funnel_mod, "_mtf", await _mtf_factory("MIXTA", "MIXTA"))
+        monkeypatch.setattr(funnel_mod, "_mtf", await _mtf_factory("MIXTA", "MIXTA", per={"BTCUSDT": ("ALCISTA", 30)}))
         monkeypatch.setattr(funnel_mod, "stage1", _stage1_factory([
             {"symbol": "BTCUSDT", "side": "short", "reason": "a"},
             {"symbol": "ETHUSDT", "side": "long", "reason": "b"},

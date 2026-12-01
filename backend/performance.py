@@ -124,7 +124,7 @@ async def confidence_calibration(db) -> dict:
         rows.append((conf[t["signal_id"]], float(t.get("pnl") or 0), True))
     levels = []
     for lv in CAL_LEVELS:
-        sel = [r for r in rows if r[0] > lv]
+        sel = [r for r in rows if r[0] >= lv]
         gw, gl = sum(r[1] for r in sel if r[1] > 0), sum(r[1] for r in sel if r[1] <= 0)
         levels.append({"threshold": lv, "trades": len(sel), "win_rate": round(sum(1 for r in sel if r[1] > 0) / len(sel) * 100, 1) if sel else 0,
                        "pnl": round(gw + gl, 2), "profit_factor": round(gw / abs(gl), 2) if gl else None})

@@ -1,5 +1,6 @@
 from datetime import datetime, timezone
 from models import now_iso
+import ai_rules
 from risk import FEE_RATE, SLIPPAGE, position_size, pnl, check_exit, update_trailing, trade_rules
 
 
@@ -52,6 +53,7 @@ async def monitor_shadows(engine, tickers: dict, rules):
                          fees=round(d["fees"] + exit_fee, 4), reason=reason, closed_at=now_iso())
             await engine.db.shadow_trades.insert_one(trade)
             await engine.db.shadow_positions.delete_one({"_id": d["_id"]})
+            await ai_rules.shadow_miss(engine, d, net, reason)
             continue
         upd = {"mark_price": price, "unrealized_pnl": round(pnl(d["side"], d["entry_price"], price, d["qty"]), 4)}
         if rules["trailing_enabled"] or rules["breakeven_enabled"]:

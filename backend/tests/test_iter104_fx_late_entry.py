@@ -68,4 +68,4 @@ async def test_engine_without_filter_opens(monkeypatch):
 def test_both_fx_bots_are_rich():
     from deps import FX_BOTS
     flags = {e.profile.panel: (e.funnel_rich, e.funnel_late_atr) for e, _ in FX_BOTS if e.profile.panel != "fx2"}  # Hotforex V2 has no AI funnel
-    assert flags == {"fx": (True, 0.35), "pepper": (True, 0.35)}
+    assert flags == {"fx": (True, 0.60), "pepper": (True, 0.60)}

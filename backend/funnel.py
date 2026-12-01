@@ -26,19 +26,22 @@ TF_SECONDS = {"1m": 60, "5m": 300, "15m": 900, "30m": 1800, "1h": 3600, "4h": 14
 TRIGGER_DELAY_SEC = 5   # the funnel fires 5 s after the close (UTC) of the candle of the bot's timeframe, once the exchange/broker has published it
 MTF_BY_TF = {"1h": ("1d", "4h"), "4h": ("1d", "4h")}   # entry timeframe → (structure, confirmation); every lower timeframe uses 4H / 1H
 MTF_DEFAULT = ("4h", "1h")
-MIN_ADX, MIN_VOLUME = 18, 0.55
+MIN_ADX, MIN_VOLUME, FX_MIN_VOLUME = 15, 0.45, 0.25   # FX 1h: the 20-candle volume mean includes London/NY, so Tokyo reads 0.25-0.48×
 OVEREXT_RSI, OVEREXT_ATR = (32, 68), 2.0   # late entries: RSI beyond these and price further than 2 ATR from the EMA20 (rich engines)
-SL_BUFFER_ATR = 0.25                        # safety margin added behind an AI stop (rich engines)
-SWING_BARS, RANGE_BARS, RANGE_CROSSES = 20, 15, 3
+SL_BUFFER_ATR = 0.15                        # safety margin added behind an AI stop (rich engines)
+SWING_BARS, RANGE_BARS, RANGE_CROSSES = 20, 15, 5
 # range-edge path: a sideways pair (ADX < 18 or RANGO / CHOPPY) still reaches the AI when the price sits on a tested edge of the range
-RANGE_ZONE_ATR, RANGE_TOUCHES, RANGE_RSI, RANGE_ROOM_ATR = 0.35, 2, (42, 58), 1.3
+RANGE_ZONE_ATR, RANGE_TOUCHES, RANGE_RSI, RANGE_ROOM_ATR = 0.55, 1, (45, 55), 1.3
+RANGE_LOCK_ADX, RANGE_LOCK_SPREAD_ATR = 16, 1.2   # range_ema_lock only bites on an open trend: ADX >= 16 and EMA20/EMA200 more than 1.2 ATR apart
 TURN_VOLUME, TURN_BARS, TURN_ADX = 2.0, 6, 20   # structural turn: break of the last swing + ADX >= 20 + an impulse candle this strong within the last 6 closed candles
 TURN_SIDE = {"GIRO_ALCISTA_CONFIRMADO": "long", "GIRO_BAJISTA_CONFIRMADO": "short"}
 from risk import COUNTER_RR, COUNTER_BE_R   # noqa: E402  counter-trend trade with a confirmed turn of the entry timeframe: exact 1.3:1, free path up to 100 % of the target
 TREND_RR, RANGE_RR = 2.0, 1.0   # exact reward:risk of every trade: trend / breakout / counter-trend vs range (edge tag or RANGO / CHOPPY regime)
-RR_FREE_4H, RR_FREE_ENTRY, RANGE_ROOM_GAP_ATR = 0.75, 0.30, 0.2   # trend: no structure-timeframe zone before 75 % of the way to the target, no entry-timeframe micro-zone before 30 % · range: target 0.2 ATR short of the opposite edge
+RR_FREE_4H, RR_FREE_ENTRY, RANGE_ROOM_GAP_ATR = 0.60, 0.20, 0.2   # trend: no structure-timeframe zone before 60 % of the way to the target, no entry-timeframe micro-zone before 20 % · range: target 0.2 ATR short of the opposite edge
 PULLBACK_MID_ADX = 28     # orderly pullback: the confirmation timeframe may be neutral or pulling back, never trending against the side with ADX above this
-PULLBACK_ZONE_ATR = 0.5   # orderly pullback: the price must be testing the EMA20 or EMA50 of the entry timeframe within this distance
+PULLBACK_ZONE_ATR = 0.9   # orderly pullback: the price must be testing the EMA20 / EMA50 / EMA200 of the entry timeframe or the EMA50 of the confirmation timeframe within this distance
+PULLBACK_EMA200_ATR = 0.3  # orderly pullback: the close may go past the entry EMA50, never more than this beyond the entry EMA200
+ADAPTED_RR = 1.5          # trend trade whose 2:1 hits a nearby zone: retried at 1.5:1 before giving up
 RANGE_SIDE = {"EXTREMO_OFERTA": "short", "EXTREMO_DEMANDA": "long"}
 # range-edge trades only (EXTREMO_OFERTA / EXTREMO_DEMANDA, 1:1): tighter AI stop 0.65–1.05 ATR + 0.15 ATR buffer (final 0.80–1.20 ATR), target 0.05 ATR short of the opposite edge, entry on the touch candle
 RANGE_SL_ATR_BAND, RANGE_SL_BUFFER_ATR, RANGE_EDGE_GAP_ATR, RANGE_TOUCH_ATR = (0.65, 1.05), 0.15, 0.05, 0.15
@@ -131,7 +134,7 @@ def _relabel(text: str, tfs) -> str:
 
 def _tfs(m: dict):
     return tuple(m["mtf"]) if m.get("mtf") else None
-MAX_CANDIDATES = 3
+MAX_CANDIDATES = 4
 CONFIDENCE_LEVELS = (10, 20, 30, 40, 50, 60, 70, 80, 90)
 FAST_TIMEOUT_SEC, DEEP_TIMEOUT_SEC = 25, 75
 SL_ATR_BAND = (0.85, 4.0)   # an AI stop must sit between 0.85 and 4 ATR from the entry (before the safety buffer → final stop ≥ 1.10 ATR)
@@ -139,6 +142,7 @@ MIN_RR = 1.0
 DEEP_COOLDOWN_SEC = 300    # guard against manual re-scans: a candidate goes back to the strong model on every 15-min trigger, never sooner than 5 min
 REPEAT_MOVE_ATR = 0.15     # stage 1 is not repeated while no eligible pair moved this much (in ATR) since the last call on the same candle
 MTF_TTL = {"1d": 900, "4h": 300, "1h": 120}   # seconds a higher-timeframe frame is reused (multi-timeframe engines only)
+MTF_STALE_SEC = 3600   # a failed refetch may fall back to a cached frame this old
 MTF_FAST = {"provider": "gemini", "model": "gemini-3.5-flash"}   # cheap model of the multi-timeframe stage 1
 BIAS_SIDE = {"ALCISTA": "long", "BAJISTA": "short"}
 MARKET = {"crypto": "criptomonedas (futuros perpetuos USDT)", "fx": "forex y metales (CFD)"}
@@ -153,7 +157,7 @@ def coerce_confidence(v) -> int:
 
 
 # ---------- stage 0 ----------
-def zones(df: pd.DataFrame, i: int, atr: float, price: float, k: int = 3, lookback: int = 150) -> dict:
+def zones(df: pd.DataFrame, i: int, atr: float, price: float, k: int = 5, lookback: int = 150) -> dict:
     """Nearest demand zone below and supply zone above the price: clusters of swing lows / highs (≥2 touches within 0.5 ATR weigh more)."""
     lo, hi = df["low"].values, df["high"].values
     start = max(k, i - lookback)
@@ -216,9 +220,12 @@ def metrics(df: pd.DataFrame, i: int, has_volume: bool, price: float, rich: bool
 
 
 def range_ema_lock(m: dict, edge: str) -> str | None:
-    """A clean trend is not a range: no long from demand with the close below EMA20 and EMA200, no short from supply with the close above both."""
+    """A clean trend is not a range: no long from demand with the close below EMA20 and EMA200, no short from supply with the close above both.
+    Only while a real trend is open (ADX >= 16 and EMA20/EMA200 more than 1.2 ATR apart): in a compressed range the EMAs run through the middle."""
     close, e20, e200 = m.get("close"), m.get("ema20"), m.get("ema200")
     if close is None or e20 is None or e200 is None:
+        return None
+    if m.get("adx", 0) < RANGE_LOCK_ADX or abs(e20 - e200) <= RANGE_LOCK_SPREAD_ATR * m.get("atr", 0):
         return None
     if edge == "EXTREMO_DEMANDA" and close < e20 and close < e200:
         return f"{edge} bloqueado: el cierre ({close:.6g}) está por debajo de EMA20 y EMA200 (tendencia bajista limpia, no rango)"
@@ -276,8 +283,9 @@ def trend_gate(m: dict) -> str | None:
     """ADX / volume reason that keeps a pair out of the trend path."""
     if m["adx"] < MIN_ADX:
         return f"sin tendencia (ADX {m['adx']} < {MIN_ADX})"
-    if m["activity_kind"] == "volumen" and m["activity"] < MIN_VOLUME:   # forex on Yahoo data has no reliable volume: ADX only
-        return f"volumen débil ({m['activity']}× < {MIN_VOLUME}×)"
+    vmin = FX_MIN_VOLUME if m.get("market_kind") == "fx" else MIN_VOLUME
+    if m["activity_kind"] == "volumen" and m["activity"] < vmin:   # forex on Yahoo data has no reliable volume: ADX only
+        return f"volumen débil ({m['activity']}× < {vmin}×)"
     return None
 
 
@@ -300,17 +308,18 @@ def pullback_block(m: dict, side: str) -> str | None:
     """Why a candidate against the EMA9/21 cross is NOT an orderly pullback in favour of the structure timeframe (None = it may reach the strong model)."""
     d, want, mtf = (1 if side == "long" else -1), FAST_CROSS_SIDE[side], m.get("mtf") or {}
     tfs = tuple(mtf) if len(mtf) == 2 else MTF_DEFAULT
-    if (mtf.get(tfs[0]) or {}).get("trend") != want:
+    if (mtf.get(tfs[0]) or {}).get("trend") not in (want, "MIXTA"):
         return f"{tfs[0].upper()} no apoya el lado"
     mid = mtf.get(tfs[1]) or {}
     if mid.get("trend") == FAST_CROSS_SIDE["short" if side == "long" else "long"] and (mid.get("adx") or 0) > PULLBACK_MID_ADX:
         return f"{tfs[1].upper()} en tendencia opuesta fuerte (ADX {mid['adx']} > {PULLBACK_MID_ADX})"
     if m.get("turn") and TURN_SIDE[m["turn"]] != side:
         return f"giro de estructura en contra ({m['turn']})"
-    if (m["close"] - m["ema50"]) * d <= 0:
-        return f"el cierre ya no respeta la EMA50 ({m['close']:.6g} vs {m['ema50']:.6g})"
-    if min(abs(m["price"] - m["ema20"]), abs(m["price"] - m["ema50"])) > PULLBACK_ZONE_ATR * m["atr"]:
-        return f"el precio no está testeando la EMA20/EMA50 (a más de {PULLBACK_ZONE_ATR} ATR)"
+    if m.get("ema200") is not None and (m["close"] - m["ema200"]) * d < -PULLBACK_EMA200_ATR * m["atr"]:   # a pullback to 4H zones may cross the entry EMA50; past the EMA200 it is a reversal
+        return f"el cierre perforó la EMA200 más de {PULLBACK_EMA200_ATR} ATR ({m['close']:.6g} vs {m['ema200']:.6g})"
+    tests = [x for x in (m["ema20"], m["ema50"], m.get("ema200"), mid.get("ema50")) if x is not None]
+    if min(abs(m["price"] - x) for x in tests) > PULLBACK_ZONE_ATR * m["atr"]:
+        return f"el precio no está testeando la EMA20/EMA50/EMA200 ni la EMA50 de {tfs[1].upper()} (a más de {PULLBACK_ZONE_ATR} ATR)"
     if (m["price"] - (m["swing_low"] if side == "long" else m["swing_high"])) * d < 0:
         return f"el precio rompió el último swing {'low' if side == 'long' else 'high'} de {SWING_BARS} velas"
     return None
@@ -434,7 +443,9 @@ MTF_SYSTEM = (
     "(confirmación: tendencia, momentum y si el precio está en una zona útil) y usa la tabla de {tf} solo como gatillo de entrada. "
     "Prefiere pares donde 4H y 1H apoyen la misma dirección o donde 1H esté retrocediendo hacia una zona a favor de 4H. "
     "También puedes proponer el lado contrario a 4H como rebote técnico de contratendencia, pero solo si {tf} muestra un giro claro: RSI en sobreventa/sobrecompra extrema, "
-    "rechazo o absorción en una demanda/oferta relevante, o cruce de las EMAs 20/50."
+    "rechazo o absorción en una demanda/oferta relevante, o cruce de las EMAs 20/50. "
+    "CONTINUACIÓN INTRADÍA: si 1H y {tf} están alineadas con fuerza en la misma dirección (ADX >= 18 y cruce EMA9/EMA21 a favor), SÍ puedes proponer la entrada "
+    "a favor de ese impulso (1H + {tf}) aunque 4H esté en contra o MIXTA: trátala como continuación intradía / contratendencia estructural, no la descartes por 4H."
 )
 
 
@@ -477,7 +488,7 @@ async def stage1(kind: str, tf: str, rows: dict, limit: int, usage_kind: str) ->
     async def ask(cfg):
         chat = _chat(system, f"{usage_kind}-fast", cfg)
         chat._probe = False
-        return parse_json(await asyncio.wait_for(_ask(chat, prompt), FAST_TIMEOUT_SEC), "embudo etapa 1")
+        return parse_json(await _ask(chat, prompt, timeout=FAST_TIMEOUT_SEC), "embudo etapa 1")
     cfg = {**_cfg, **MTF_FAST} if mtf else fast_cfg()
     try:
         data = await ask(cfg)
@@ -510,10 +521,11 @@ DEEP_SYSTEM = (
     "Cuando evalúes un candidato con GIRO_ALCISTA_CONFIRMADO contra una tendencia 4H bajista: NO compres en la cresta de una vela expansiva (> 2.5 ATR); exige al menos "
     "1 vela de retroceso o pausa/consolidación que respete la EMA 9 o el soporte roto, y comprueba que el objetivo 2:1 queda antes de la siguiente zona de oferta de 1H/4H. "
     "Aplica lo simétrico a GIRO_BAJISTA_CONFIRMADO contra una tendencia 4H alcista (no vendas en el suelo de una vela expansiva; objetivo 2:1 antes de la siguiente demanda). "
-    "VELA DE FRENO OBLIGATORIA: exige desaceleración o rechazo en la ÚLTIMA vela cerrada de {tf}. PROHIBIDO aprobar una compra (BUY) si esa vela es bajista activa "
-    "(cuerpo amplio, cierre cerca del mínimo) sin mecha inferior de absorción; PROHIBIDO aprobar una venta (SELL) si esa vela es alcista activa (cuerpo amplio, cierre "
-    "cerca del máximo) sin mecha superior de rechazo. Sin vela de freno o rechazo confirmada, responde PASS. "
-    "Esta regla estricta rige en tendencia, ruptura, contratendencia y retrocesos (objetivo 2:1); la ÚNICA excepción es la ENTRADA EN BORDE DE RANGO descrita a continuación. "
+    "TIMING Y FRENO DE VELA: No entres de frente contra un marubozu expansivo recién cerrado (> 1.5 ATR sin mecha) salvo que exista una vela en curso ('vela ... en curso') "
+    "que ya esté mostrando rechazo claro en zona clave (mecha a favor >= 0.35 ATR o pérdida de impulso de cuerpo). Si es un escaneo de seguimiento con vela en curso "
+    "rechazando una zona de oferta/demanda o EMA, VALIDA ese rechazo en vivo sin exigir que la vela anterior cerrada ya tuviera mecha. En continuaciones a favor de "
+    "tendencia o retrocesos pausados, no exijas vela perfecta de rechazo si el stop técnico está protegido. "
+    "La ENTRADA EN BORDE DE RANGO descrita a continuación tiene su propia regla de timing. "
     "Si el par está en régimen RANGO / CHOPPY o marcado como EXTREMO_OFERTA / EXTREMO_DEMANDA (con ADX < 20), busca rechazos en los bordes del rango "
     "(velas con mecha de rechazo o giro de RSI) con un stop ajustado detrás del borde: el objetivo será 1:1 y debe quedar antes de la zona opuesta del rango "
     "(0.05 ATR de margen en EXTREMO_OFERTA / EXTREMO_DEMANDA, 0.2 ATR en el resto de rangos). No exijas rupturas ni alineación de EMAs de tendencia. "
@@ -570,7 +582,7 @@ async def stage2(kind: str, symbol: str, tf: str, cand: dict, m: dict, df, i: in
         + "¿Abres operación ahora?"
     )
     t0 = time.monotonic()
-    data = parse_json(await asyncio.wait_for(_ask(chat, prompt), DEEP_TIMEOUT_SEC), "embudo etapa 2")
+    data = parse_json(await _ask(chat, prompt, timeout=DEEP_TIMEOUT_SEC), "embudo etapa 2")
     decision = str(data.get("decision", "PASS")).upper()
     num = lambda v: float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) and v > 0 else None  # noqa: E731
     try:
@@ -613,8 +625,13 @@ async def _mtf(engine, symbol: str, price: float) -> dict:
     for tf in tfs:
         hit = cache.get((symbol, tf))
         if not hit or time.time() - hit[0] > fresh_sec(tf, MTF_TTL[tf]):
-            df, _ = await engine.funnel_frame(symbol, tf, 250)
-            hit = cache[(symbol, tf)] = (time.time(), df)
+            try:
+                df, _ = await engine.funnel_frame(symbol, tf, 250)
+                hit = cache[(symbol, tf)] = (time.time(), df)
+            except Exception as e:
+                if not hit or time.time() - hit[0] > MTF_STALE_SEC:   # a short MT-bridge hiccup reuses the last frame (≤ 1 h old)
+                    raise
+                logger.warning(f"funnel mtf {symbol} {tf}: {str(e)[:120] or type(e).__name__} · se reutiliza la vela en caché de hace {int(time.time() - hit[0])} s")
         df = hit[1]
         out[tf] = _htf(df, tf)
         if tf == tfs[0]:
@@ -654,7 +671,8 @@ async def run(engine, settings) -> int:
             i = closed_index(df, tf)
             price = _price(engine, symbol, float(df["close"].iloc[-1]))
             m = metrics(df, i, has_volume, price, getattr(engine, "funnel_rich", False))
-            m["tf"], m["range_edge"] = tf, range_edge(m)
+            m["tf"], m["market_kind"] = tf, kind
+            m["range_edge"] = range_edge(m)
             if minute is not None:   # follow-up scan: the forming candle goes along, labelled, next to the closed-candle metrics
                 m["live"] = live_candle(df, i, tf, m["atr"], price, minute)
             rows[symbol], frames[symbol] = m, (df, i, has_volume)
@@ -795,13 +813,26 @@ async def run(engine, settings) -> int:
 async def _record(engine, cand: dict, m: dict, res: dict, s1: dict, tf: str, threshold: int, decision: str, key: str, note: str = ""):
     """Stores a strong-model verdict that opens nothing (PASS, against 4H, repeated low confidence) so the decisions panel shows it with its confidence."""
     side = {"BUY": "long", "SELL": "short"}.get(res["decision"], cand["side"])
-    await engine.db.signals.insert_one(Signal(
+    return await engine.db.signals.insert_one(Signal(
         symbol=cand["symbol"], side=side, strategy=STRATEGY, timeframe=tf, price=m["price"], sl=0, tp=0, score=2, reasons=[f"Filtro rápido: {cand['reason']}"],
         indicators={k: m[k] for k in ("close", "ema20", "ema50", "ema200", "rsi", "macd_hist", "adx", "atr", "activity")},
         ai_decision=decision, ai_confidence=res["confidence"], ai_min_confidence=threshold, ai_stage=2, ai_model=res["model"], ai_ms=res["ms"],
         ai_reasoning=res["reasoning"], note=note, key=key,
         context={"funnel": {"stage1": {"reason": cand["reason"], "model": s1["model"], "ms": s1["ms"]}, "verdict": res["decision"], "range_edge": cand.get("range_edge"),
                             "mtf": {t: h["trend"] for t, h in (m.get("mtf") or {}).items()} or None}}).to_mongo())
+
+
+async def _rule_shadow(engine, settings, cand: dict, m: dict, res: dict, sid: str, candle_key: str, acc: dict):
+    """PASS forced by a learned rule: follow the blocked trade as a REGLA shadow (ATR / AI stop, 2:1) so a rule that blocks winners collects misses and switches itself off."""
+    if candle_key in engine.signal_keys:
+        return
+    engine.signal_keys.add(candle_key)
+    side, symbol = cand["side"], cand["symbol"]
+    d, price, dg = (1 if side == "long" else -1), _price(engine, symbol, m["price"]), engine.funnel_digits(symbol)
+    sl, _ = stop_level(side, price, m["atr"], settings, res["sl"], dg, SL_BUFFER_ATR if m.get("rich") else 0.0)
+    tp = price + d * TREND_RR * (price - sl) * d
+    sig = {"side": side, "price": price, "sl": sl, "tp": tp if dg is None else round(tp, dg), "strategy": STRATEGY, "atr": m["atr"], "score": 2, "key_ts": m["candle_ts"], "rr_target": TREND_RR}
+    await engine.funnel_shadow(sid, symbol, sig, settings, "REGLA", acc, res["confidence"], rule_id=res["rule"]["id"])
 
 
 async def _deep(engine, settings, cand: dict, m: dict, frame: tuple, s1: dict) -> int:
@@ -821,10 +852,11 @@ async def _deep(engine, settings, cand: dict, m: dict, frame: tuple, s1: dict) -
     tail = (f" · RANGO ({cand['range_edge']})" if cand.get("range_edge") else "") + f" · {res['model']} · {res['ms']} ms"
     threshold = settings.ai_min_confidence
     if res["decision"] == "PASS":
-        await _record(engine, cand, m, res, s1, tf, threshold, "PASS", key, f"Regla aprendida: {res['rule']['text'][:120]}" if res["rule"] else "")
+        ins = await _record(engine, cand, m, res, s1, tf, threshold, "PASS", key, f"Regla aprendida: {res['rule']['text'][:120]}" if res["rule"] else "")
         _note(engine, symbol, 2, "PASS", res["reasoning"], res["confidence"])
         if res["rule"]:
             await ai_rules.hit(engine.db, res["rule"]["id"])
+            await _rule_shadow(engine, settings, cand, m, res, str(ins.inserted_id), candle_key, state["acc"])
         await engine.log("AI_EVAL", f"{symbol}: PASS del modelo potente · confianza {res['confidence']}%" + (f" · regla «{res['rule']['text'][:80]}»" if res["rule"] else "") + f" · {res['reasoning'][:220]}{tail}")
         return 0
     side = "long" if res["decision"] == "BUY" else "short"
@@ -843,21 +875,28 @@ async def _deep(engine, settings, cand: dict, m: dict, frame: tuple, s1: dict) -
     counter = m.get("bias") not in (None, side)
     why = ((counter_block(m, side, price, tp) or rr_block(m, side, price, dist, rr, False)) if turned else
            rr_block(m, side, price, dist, rr, ranging, RANGE_EDGE_GAP_ATR if edge else RANGE_ROOM_GAP_ATR) or (edge and swing_block(m, side, price, tp)) or None)
+    adapted = False
+    if why and not ranging and not turned:   # trend 2:1 blocked by a nearby zone: retry at 1.5:1 before giving up
+        tp2 = price + d * ADAPTED_RR * dist
+        tp2 = tp2 if dg is None else round(tp2, dg)
+        if rr_block(m, side, price, dist, ADAPTED_RR, False) is None:
+            await engine.log("RISK", f"{symbol}: R:R adaptado a {ADAPTED_RR:g}:1 por zona cercana ({why})")
+            rr, tp, why, adapted = ADAPTED_RR, tp2, None, True
     if why:
         why = f"{res['decision']} · PASS por {why}"
         _note(engine, symbol, 2, "PASS", why, res["confidence"])
         await _record(engine, cand, m, res, s1, tf, threshold, "PASS", key, why)
         await engine.log("RISK", f"{symbol}: {why} · confianza {res['confidence']}%{tail}")
         return 0
-    approved = res["confidence"] > threshold
+    approved = res["confidence"] >= threshold
     if not approved and candle_key in engine.signal_keys:   # this candle already has its shadow trade: just report the new verdict
-        _note(engine, symbol, 2, "SOMBRA", f"Confianza {res['confidence']}% ≤ {threshold}% · {res['reasoning']}", res["confidence"])
+        _note(engine, symbol, 2, "SOMBRA", f"Confianza {res['confidence']}% < {threshold}% · {res['reasoning']}", res["confidence"])
         await _record(engine, cand, m, res, s1, tf, threshold, "BAJA_CONFIANZA", key, "Reanálisis: la operación sombra de esta vela ya está abierta")
         await engine.log("AI_EVAL", f"{symbol} {res['decision']} · confianza {res['confidence']}% (umbral {threshold}%) → sigue sin ejecutarse · nuevo análisis al cierre de la próxima vela de {tf} · {res['reasoning'][:160]}{tail}")
         return 0
     sig = {"side": side, "price": price, "sl": sl, "tp": tp, "strategy": STRATEGY, "atr": m["atr"], "score": 2, "key_ts": m["candle_ts"], "rr_target": rr,
            "reasons": [f"Filtro rápido: {cand['reason']}", f"Modelo potente ({res['confidence']}%): {res['reasoning']}"]
-                      + ([f"Contratendencia ({_tfs(m)[0].upper()} {m['mtf'][_tfs(m)[0]]['trend']})"] if counter else []) + [f"Objetivo exacto {rr:g}:1" + (" (rango, sin cierre parcial)" if ranging else f" (contratendencia con giro, sin cierre parcial, breakeven a +{COUNTER_BE_R:g} R)" if turned else "")],
+                      + ([f"Contratendencia ({_tfs(m)[0].upper()} {m['mtf'][_tfs(m)[0]]['trend']})"] if counter else []) + [f"Objetivo exacto {rr:g}:1" + (" (R:R adaptado a 1.5:1 por zona cercana)" if adapted else "") + (" (rango, sin cierre parcial)" if ranging else f" (contratendencia con giro, sin cierre parcial, breakeven a +{COUNTER_BE_R:g} R)" if turned else "")],
            "indicators": {k: m[k] for k in ("close", "ema20", "ema50", "ema200", "rsi", "macd_hist", "adx", "atr", "activity")}}
     if source == "atr":
         sig["atr_levels"] = (settings.atr_sl_mult, settings.atr_sl_mult * rr)
@@ -870,7 +909,7 @@ async def _deep(engine, settings, cand: dict, m: dict, frame: tuple, s1: dict) -
     sid = str((await engine.db.signals.insert_one(signal.to_mongo())).inserted_id)
     head = f"{symbol} {res['decision']} · confianza {res['confidence']}% (umbral {threshold}%)"
     if not approved:
-        _note(engine, symbol, 2, "SOMBRA", f"Confianza {res['confidence']}% ≤ {threshold}% → operación sombra · {res['reasoning']}", res["confidence"])
+        _note(engine, symbol, 2, "SOMBRA", f"Confianza {res['confidence']}% < {threshold}% → operación sombra · {res['reasoning']}", res["confidence"])
         await engine.log("AI_EVAL", f"{head} → RECHAZADA, se sigue como sombra · {res['reasoning'][:200]}{tail}")
         engine.signal_keys.add(candle_key)
         await engine.funnel_shadow(sid, symbol, sig, settings, "BAJA_CONFIANZA", state["acc"], res["confidence"])

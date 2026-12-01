@@ -19,14 +19,14 @@ def ny(day, h, m=0):
 
 class TestStopFloor:
     def test_constants(self):
-        assert funnel.SL_ATR_BAND == (0.85, 4.0) and funnel.SL_BUFFER_ATR == 0.25 and funnel.TREND_RR == 2.0 and funnel.RANGE_RR == 1.0
+        assert funnel.SL_ATR_BAND == (0.85, 4.0) and funnel.SL_BUFFER_ATR == 0.15 and funnel.TREND_RR == 2.0 and funnel.RANGE_RR == 1.0
 
-    @pytest.mark.parametrize("side,ai_sl,final", [("long", 99.15, 98.9), ("short", 100.85, 101.1)])
+    @pytest.mark.parametrize("side,ai_sl,final", [("long", 99.15, 99.0), ("short", 100.85, 101.0)])
     def test_minimum_stop_is_110_atr_and_target_220(self, side, ai_sl, final):
         sl, src = funnel.stop_level(side, 100.0, 1.0, _s(), ai_sl, None, funnel.SL_BUFFER_ATR)
         assert src == "ia" and round(sl, 6) == final
         dist = abs(100.0 - sl)
-        assert round(dist, 6) == 1.10 and round(funnel.TREND_RR * dist, 6) == 2.20 and round(funnel.RANGE_RR * dist, 6) == 1.10
+        assert round(dist, 6) == 1.00 and round(funnel.TREND_RR * dist, 6) == 2.00 and round(funnel.RANGE_RR * dist, 6) == 1.00
 
     @pytest.mark.parametrize("side,ai_sl", [("long", 99.16), ("long", 99.5), ("short", 100.84), ("long", 95.9)])
     def test_out_of_band_falls_back_to_atr_stop(self, side, ai_sl):
@@ -50,9 +50,9 @@ def _m(rsi, near, far, edge="supply", adx=12, regime=None):
 
 class TestRangeEdge:
     def test_constants(self):
-        assert funnel.RANGE_RSI == (42, 58) and funnel.RANGE_ROOM_ATR == 1.3 and funnel.RANGE_ZONE_ATR == 0.35 and funnel.RANGE_TOUCHES == 2 and funnel.MIN_ADX == 18
+        assert funnel.RANGE_RSI == (45, 55) and funnel.RANGE_ROOM_ATR == 1.3 and funnel.RANGE_ZONE_ATR == 0.55 and funnel.RANGE_TOUCHES == 1 and funnel.MIN_ADX == 15
 
-    @pytest.mark.parametrize("rsi,edge,tag", [(58, "supply", "EXTREMO_OFERTA"), (57.9, "supply", None), (42, "demand", "EXTREMO_DEMANDA"), (42.1, "demand", None),
+    @pytest.mark.parametrize("rsi,edge,tag", [(55, "supply", "EXTREMO_OFERTA"), (54.9, "supply", None), (45, "demand", "EXTREMO_DEMANDA"), (45.1, "demand", None),
                                               (61, "supply", "EXTREMO_OFERTA"), (39, "demand", "EXTREMO_DEMANDA"), (50, "supply", None), (50, "demand", None)])
     def test_rsi_thresholds(self, rsi, edge, tag):
         assert funnel.range_edge(_m(rsi, 0.2, 2.0, edge)) == tag
@@ -63,12 +63,12 @@ class TestRangeEdge:
         assert (funnel.range_edge(_m(40, 0.2, far, "demand")) == "EXTREMO_DEMANDA") is ok
 
     def test_still_needs_price_on_the_zone_two_touches_and_sideways(self):
-        assert funnel.range_edge(_m(60, 0.36, 2.0)) is None
-        assert funnel.range_edge(_m(60, 0.35, 2.0)) == "EXTREMO_OFERTA"
+        assert funnel.range_edge(_m(60, 0.56, 2.0)) is None
+        assert funnel.range_edge(_m(60, 0.55, 2.0)) == "EXTREMO_OFERTA"
         m = _m(60, 0.2, 2.0)
-        m["supply"]["touches"] = 1
+        m["supply"]["touches"] = 0
         assert funnel.range_edge(m) is None
-        assert funnel.range_edge(_m(60, 0.2, 2.0, adx=18)) is None and funnel.range_edge(_m(60, 0.2, 2.0, adx=17.9)) == "EXTREMO_OFERTA"
+        assert funnel.range_edge(_m(60, 0.2, 2.0, adx=15)) is None and funnel.range_edge(_m(60, 0.2, 2.0, adx=14.9)) == "EXTREMO_OFERTA"
         assert funnel.range_edge(_m(60, 0.2, 2.0, adx=22, regime="RANGO / CHOPPY")) == "EXTREMO_OFERTA"
 
     def test_minimum_room_fits_the_exact_one_to_one(self):

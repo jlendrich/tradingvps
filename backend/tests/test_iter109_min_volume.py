@@ -29,11 +29,11 @@ from tests.test_iter103_bybit_hardening import FakeEngine, _settings, _force_in_
 
 # ---------------- A. constants ----------------
 class TestConstants:
-    def test_min_volume_is_055(self):
-        assert funnel_mod.MIN_VOLUME == 0.55
+    def test_min_volume_is_045(self):
+        assert funnel_mod.MIN_VOLUME == 0.45 and funnel_mod.FX_MIN_VOLUME == 0.25
 
-    def test_min_adx_is_18(self):
-        assert funnel_mod.MIN_ADX == 18
+    def test_min_adx_is_15(self):
+        assert funnel_mod.MIN_ADX == 15
 
     def test_structural_turn_constants_unchanged(self):
         assert funnel_mod.TURN_VOLUME == 2.0
@@ -51,17 +51,17 @@ def _m(**over):
 
 class TestStage0VolumeThreshold:
     def test_volume_054_discarded(self):
-        r = funnel_mod.stage0(_m(activity=0.54))
+        r = funnel_mod.stage0(_m(activity=0.44))
         assert r is not None
         assert "volumen" in r
-        assert "0.55" in r
+        assert "0.45" in r
 
     def test_trend_gate_054_discarded(self):
-        r = funnel_mod.trend_gate(_m(activity=0.54))
+        r = funnel_mod.trend_gate(_m(activity=0.44))
         assert r is not None
-        assert "volumen" in r and "0.55" in r
+        assert "volumen" in r and "0.45" in r
 
-    @pytest.mark.parametrize("activity", [0.55, 0.6, 0.78, 0.8, 1.0, 2.0])
+    @pytest.mark.parametrize("activity", [0.45, 0.55, 0.6, 0.78, 1.0, 2.0])
     def test_volume_at_or_above_055_passes(self, activity):
         assert funnel_mod.stage0(_m(activity=activity)) is None
         assert funnel_mod.trend_gate(_m(activity=activity)) is None
@@ -72,13 +72,13 @@ class TestStage0VolumeThreshold:
         assert funnel_mod.trend_gate(_m(activity=0.3, activity_kind="rango")) is None
 
     def test_low_adx_still_discards_even_with_high_volume(self):
-        r = funnel_mod.stage0(_m(adx=17.9, activity=2.0))
+        r = funnel_mod.stage0(_m(adx=14.9, activity=2.0))
         assert r is not None
         assert "ADX" in r
 
     def test_low_adx_discards_before_volume_check(self):
         # ADX fails first; message should talk about ADX, not about volume
-        r = funnel_mod.trend_gate(_m(adx=17.9, activity=0.1))
+        r = funnel_mod.trend_gate(_m(adx=14.9, activity=0.1))
         assert r is not None
         assert "ADX" in r
 
@@ -166,7 +166,7 @@ class TestFunnelRunIntegration:
         await _force_in_hours(monkeypatch)
         eng = FakeEngine(mtf=False, funnel_rich=False)
         s = _settings()
-        _patch_activity(monkeypatch, 100.0, 0.5)   # below the new threshold
+        _patch_activity(monkeypatch, 100.0, 0.4)   # below the new threshold
 
         seen = {"stage1_rows": None, "stage2_calls": 0}
 

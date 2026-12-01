@@ -186,7 +186,7 @@ async def test_counter_trend_with_turn_opens_at_13_to_1(monkeypatch, side):
     await funnel.run(eng, s)
     assert len(eng.opened) == 1 and seen[0].get("counter_trend") is True
     risk_atr, reward, doc = _levels(eng)
-    assert risk_atr == pytest.approx(1.25, abs=1e-3) and reward == pytest.approx(1.3 * 1.25, abs=1e-3)       # 1.0 ATR + 0.25 buffer → 1.625 ATR
+    assert risk_atr == pytest.approx(1.15, abs=1e-3) and reward == pytest.approx(1.3 * 1.15, abs=1e-3)       # 1.0 ATR + 0.15 buffer
     f = doc["context"]["funnel"]
     assert f["rr_target"] == 1.3 and f["counter_turn"] is True and f["counter_trend"] is True and f["range_trade"] is False
     assert any("Objetivo exacto 1.3:1 (contratendencia con giro, sin cierre parcial, breakeven a +0.85 R)" in r for r in doc["reasons"])
@@ -212,7 +212,7 @@ async def test_old_two_to_one_would_have_hit_the_barrier(monkeypatch):
     await _force_in_hours(monkeypatch)
     eng, s, _ = _run(monkeypatch, ema50_mid_atr=1.9)
     await funnel.run(eng, s)
-    assert len(eng.opened) == 1 and _levels(eng)[1] == pytest.approx(1.625, abs=1e-3)
+    assert len(eng.opened) == 1 and _levels(eng)[1] == pytest.approx(1.3 * 1.15, abs=1e-3)   # 1.0 ATR + 0.15 buffer
 
 
 @pytest.mark.asyncio
@@ -241,7 +241,7 @@ async def test_strong_model_prompt(monkeypatch, turn):
     seen = {}
     monkeypatch.setattr(funnel, "_chat", lambda system, kind: seen.setdefault("system", system) and None)
 
-    async def ask(chat, prompt):
+    async def ask(chat, prompt, timeout=None):
         seen["prompt"] = prompt
         return '{"decision":"PASS","confidence":10,"sl":null,"tp":null,"rule":0,"reasoning":"x"}'
     monkeypatch.setattr(funnel, "_ask", ask)

@@ -65,13 +65,13 @@ def test_live_state_aggregates_trades():
 def test_judge_side_mismatch_and_failure_are_pass(monkeypatch):
     sig = {"symbol": "SOLUSDT", "side": 1, "setup_name": "x", "entry": 1, "sl": 0.9, "tp": 1.3}
 
-    async def ask(chat, prompt):
+    async def ask(chat, prompt, timeout=None):
         return '{"decision": "SELL", "confidence": 90, "reasoning": "no"}'
     monkeypatch.setattr(judge.ai_advisor, "_ask", ask)
     b = core.build(_bars(3000), pd.DataFrame(columns=["stb", "sts"]), {})
     assert asyncio.run(judge.judge(sig, b, {}, {"R": 3}))["decision"] == "PASS"
 
-    async def boom(chat, prompt):
+    async def boom(chat, prompt, timeout=None):
         raise RuntimeError("down")
     monkeypatch.setattr(judge.ai_advisor, "_ask", boom)
     j = asyncio.run(judge.judge(sig, b, {}, {"R": 3}))

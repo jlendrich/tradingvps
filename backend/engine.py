@@ -858,8 +858,8 @@ class TradingEngine:
             pos = await self.open_position(symbol, sig, settings, signal_id)
         return bool(pos), self._open_fail or "apertura cancelada"
 
-    async def funnel_shadow(self, signal_id: str, symbol: str, sig: dict, settings: Settings, kind: str, acc: dict, confidence: int):
-        await open_shadow(self, signal_id, symbol, sig, settings, kind, acc["equity"], ai_confidence=confidence)
+    async def funnel_shadow(self, signal_id: str, symbol: str, sig: dict, settings: Settings, kind: str, acc: dict, confidence: int, rule_id: str = None):
+        await open_shadow(self, signal_id, symbol, sig, settings, kind, acc["equity"], ai_confidence=confidence, rule_id=rule_id)
 
     async def _exit_on_cross(self, symbol: str, df, i: int):
         """Strategy exits decided at candle close (ema_cross / ema_test: the EMAs crossed back against the position)."""

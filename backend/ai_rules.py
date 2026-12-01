@@ -5,7 +5,8 @@ from bson import ObjectId
 from fastapi import HTTPException
 from pydantic import BaseModel, Field
 
-MAX_MISSES = 3  # winners a rule would have blocked before it is switched off automatically
+ACTIVE_LIMIT = 6  # newest enabled rules sent to stage 2 (more would flood the prompt)
+MAX_MISSES = 2  # winners a rule would have blocked before it is switched off automatically
 
 
 class RuleIn(BaseModel):
@@ -56,9 +57,30 @@ async def hit(db, rule_id: str) -> None:
 
 async def miss(db, rule_id: str) -> dict:
     doc = await db.ai_rules.find_one_and_update({"_id": ObjectId(rule_id)}, {"$inc": {"misses": 1}}, return_document=True)
+    if not doc:
+        return None
     if doc.get("misses", 0) >= MAX_MISSES and doc.get("enabled", True):
         doc = await db.ai_rules.find_one_and_update({"_id": doc["_id"]}, {"$set": {"enabled": False}}, return_document=True)
     return _pub(doc)
+
+
+async def shadow_miss(engine, d: dict, net: float, reason: str) -> dict | None:
+    """A shadow trade a learned rule blocked (kind REGLA) reached its target: one more miss for that rule, switched off at MAX_MISSES."""
+    if not d.get("rule_id") or net <= 0 or reason != "TP":
+        return None
+    try:
+        r = await miss(engine.db, d["rule_id"])
+    except Exception:
+        return None
+    if not r:
+        return None
+    off = not r["enabled"]
+    await engine.log("AI_EVAL", f"{d['symbol']}: la sombra que bloqueó la regla «{r['text'][:120]}» llegó al objetivo (+{net:.2f}) · {r['misses']}/{MAX_MISSES} fallos"
+                     + (" · regla APAGADA automáticamente" if off else ""))
+    if off:
+        await event(engine.db, "DESACTIVAR", r["text"], f"sus sombras habrían ganado {r['misses']} veces", {"symbol": d["symbol"], "pnl": round(net, 2)})
+        await engine.tg(f"📚 <b>Regla apagada</b>: bloqueó {r['misses']} operaciones que habrían llegado al objetivo\n«{r['text']}»", "ai")
+    return r
 
 
 async def active(db, symbol: str = None) -> List[dict]:
@@ -66,7 +88,7 @@ async def active(db, symbol: str = None) -> List[dict]:
     q = {"enabled": True}
     if symbol:
         q["$or"] = [{"symbol": ""}, {"symbol": None}, {"symbol": symbol}]
-    return [_pub(d) async for d in db.ai_rules.find(q).sort("_id", -1)]
+    return [_pub(d) async for d in db.ai_rules.find(q).sort("_id", -1).limit(ACTIVE_LIMIT)]
 
 
 async def add(db, body: RuleIn) -> dict:
