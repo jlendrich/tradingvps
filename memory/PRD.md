@@ -903,3 +903,6 @@ Build spec (next): new bot "Order Flow AI" (own collections of_*, /api/of, route
 - Endpoints: GET /api/diagnostic (bybit), GET /api/{fx|pepper|fx2}/diagnostic (hotforex / pepperstone / hotforex-v2), hours 6..336 (default 48), authenticated.
 - UI: components/bot/DiagnosticButton.jsx in the shared Header (select 24h/48h/7d + «Diagnóstico» FileDown button with loading state), uses the shared http client so every bot downloads its own data.
 - Tests: tests/test_iter137_diagnostic.py (+ testing agent's _extra), full suite 1067 passed / 17 skipped. Public preview ingress still returns «404 page not found» for /api/* (was 502) — platform side; backend healthy on :8001.
+
+### Bybit · selector maker / mercado (2026-12-01)
+- Settings panel (App.js → SettingsPanel extraSelects) adds «Tipo de orden de entrada»: maker (post-only limit, 0.02 %, waits maker_wait_bars, discarded if unfilled) or market (0.055 %). Backend already had Settings.entry_order_type (validated, 422 on other values) used by engine.funnel_open. Verified via curl + UI save screenshot.
