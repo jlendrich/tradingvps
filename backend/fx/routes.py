@@ -12,6 +12,7 @@ from bson import ObjectId
 from models import Position, Trade, Signal, LogEntry, ResetRequest
 import funnel
 import chart
+import diagnostic
 from performance import performance
 from fx.shadow import shadow_stats as fx_shadow_stats
 import evolution
@@ -28,6 +29,7 @@ from fx.engine import FX_STRATEGY_INFO
 from fx import routes_analysis, routes_hfm
 
 logger = logging.getLogger(__name__)
+DIAG_SLUGS = {"hfm": "hotforex", "pepperstone": "pepperstone", "hfm2": "hotforex-v2"}
 
 
 def register(router, engine, store):
@@ -125,6 +127,13 @@ def register(router, engine, store):
     @router.get("/market")
     async def market():
         return market_status()
+
+    @router.get("/diagnostic")
+    async def diagnostic_txt(hours: int = diagnostic.HOURS):
+        slug = DIAG_SLUGS.get(engine.profile.key, engine.profile.key)
+        text = await diagnostic.build(engine, bot_name=engine.profile.bot_name, slug=slug, hours=hours, shadow_fn=fx_shadow_stats,
+                                      usage=ai_usage.snapshot(engine.profile.panel), crypto=False)
+        return diagnostic.response(text, slug, hours)
 
     @router.get("/overview")
     async def overview():

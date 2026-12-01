@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Zap, Play, Square, RefreshCw, RotateCcw, Database, Timer, Settings2, LogOut, LayoutGrid, BookOpen, Server } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ChatLauncher } from "@/components/chat/ChatLauncher";
+import { DiagnosticButton } from "@/components/bot/DiagnosticButton";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
@@ -94,6 +95,7 @@ export default function Header({ status, onToggle, onScan, onReset, busy, onSett
           <Button data-testid="scan-now-button" variant="outline" size="sm" onClick={onScan} className="h-8 border-[#1E293B] bg-transparent font-mono text-[11px] uppercase tracking-wider hover:bg-[#111827]">
             <RefreshCw className="mr-1.5 h-3.5 w-3.5" /> Escanear
           </Button>
+          <DiagnosticButton />
           <AlertDialog>
             <AlertDialogTrigger asChild>
               <Button data-testid="reset-account-button" variant="outline" size="sm" className="h-8 border-[#1E293B] bg-transparent font-mono text-[11px] uppercase tracking-wider hover:bg-[#111827]">

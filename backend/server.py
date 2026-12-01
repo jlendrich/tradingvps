@@ -17,6 +17,7 @@ from market import TF_SECONDS  # noqa: E402
 import chart  # noqa: E402
 from legacy import INFO as LEGACY_INFO  # noqa: E402
 import funnel  # noqa: E402
+import diagnostic  # noqa: E402
 from performance import performance  # noqa: E402
 import evolution  # noqa: E402
 from ai_advisor import current as ai_current  # noqa: E402
@@ -129,6 +130,13 @@ async def dashboard():
         "positions": positions, "trades": trades, "signals": signals, "logs": logs,
         "watchlist": watchlist, "equity": await _equity_curve(), "checkin": await engine.checkin(settings),
     }
+
+
+@api.get("/diagnostic")
+async def diagnostic_txt(hours: int = diagnostic.HOURS):
+    from shadow import shadow_stats
+    text = await diagnostic.build(engine, bot_name="Bybit AI Trading", slug="bybit", hours=hours, shadow_fn=shadow_stats, usage=ai_usage.snapshot("crypto"), crypto=True)
+    return diagnostic.response(text, "bybit", hours)
 
 
 @api.get("/klines")
