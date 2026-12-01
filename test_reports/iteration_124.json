@@ -1,0 +1,24 @@
+{
+  "summary": "Iter137 'Descargar Diagnóstico' feature tested end-to-end. Backend: test_iter137_diagnostic.py plus a new test_iter137_diagnostic_extra.py: 23/23 passed. Also checked live with curl on localhost:8001 for all 3 endpoints: 200 text/plain; charset=utf-8, the right Content-Disposition slug, all 9 sections in order, 401 without a token, 422 for hours 5/337/'abc', 200 for 6/336, default 48h. Bot isolation holds: the HotForex file has no USDT/Bybit/Pepperstone text and the Pepperstone file has no HotForex/Bybit text. Frontend: tested via localhost:3000 with /api forwarded to localhost:8001 (the public ingress /api is down). On /bybit, /hotforex and /pepperstone the header shows the select (default 48h; options 24h/48h/7d) and the Diagnóstico button. Downloads give diagnostico-{bybit|hotforex|pepperstone}-48h-*.txt and, after choosing 7d, -168h-*.txt. The first line names the right bot, the 168h file has '- ventana_horas: 168' and all 9 sections, and the success toast 'Diagnóstico descargado' appears. Regression: Escanear, Reiniciar (dialog opens and cancels), Iniciar bot and Ajustes all render on all 3 bots.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "/api/pepper/diagnostic", "issue": "First line reads 'Pepperstone AI trading' with a lowercase 't' (profile bot_name in fx/broker.py:68), while HotForex uses 'AI Trading'. Cosmetic only."}
+    ]
+  },
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": ["/app/backend/tests/test_iter137_diagnostic.py", "/app/backend/tests/test_iter137_diagnostic_extra.py", "/app/test_reports/pytest/iter124_diag.xml"],
+  "action_items": ["Optional: make the Pepperstone bot_name capitalisation consistent ('Pepperstone AI Trading')."],
+  "critical_code_review_comments": [
+    "diagnostic.py: confidence_calibration(db) is awaited twice in section 6; compute it once.",
+    "diagnostic.py: section 2 loads up to 50000 trades into memory for the all-time stats. Fine now (112 trades), but an aggregation pipeline would scale better.",
+    "diagnostic.py: 'from bson import ObjectId' is imported inside build(); move it to the top-level imports.",
+    "The fx2 (/hotforex-v2) bot also gets /api/fx2/diagnostic with slug 'hotforex-v2'. Not tested since it was out of scope."
+  ],
+  "updated_files": ["/app/backend/tests/test_iter137_diagnostic_extra.py"],
+  "success_rate": {"backend": "100%", "frontend": "100%"},
+  "seed_data_creation": "None",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "The public ingress /api answers 404, so use localhost:8001 for the backend. For the frontend, open localhost:3000 and use page.context.route(PUB+'/api/**') with route.fetch(url=localhost:8001...) + route.fulfill. Log in at / with the password field (login-password-input / login-submit-button), then go to /bybit, /hotforex or /pepperstone directly. pytest.ini adds -n, so don't pass -p no:xdist."
+}
