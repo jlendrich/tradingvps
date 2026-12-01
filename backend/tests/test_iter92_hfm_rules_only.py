@@ -10,6 +10,13 @@ import ai_rules
 import notify
 import trade_learning
 from fx import engine_signals
+import overextension
+
+
+@pytest.fixture(autouse=True)
+def _no_swing_block(monkeypatch):
+    # synthetic frames have a pivot right next to the entry; the swing block has its own tests (test_tp_rr_swing_guards.py)
+    monkeypatch.setattr(overextension, "swing_block", lambda pa, side: "")
 from fx.engine import FxEngine
 from fx.broker import HFM, PEPPERSTONE
 from fx.models import FxSettings

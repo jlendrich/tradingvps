@@ -896,7 +896,7 @@ class TradingEngine:
             context["price_action"] = price_action.refine(df, sig, context["price_action"], htf_tf, htf, d1)
             block = block or price_action.late_entry(sig["side"], sig["price"], t0.get("price"), sig.get("atr"))
         if sig.get("exit_mode") != "cross" and self.overext_filter:
-            block = block or overextension.check(df, sig["side"])  # before any AI call
+            block = block or overextension.check(df, sig["side"]) or overextension.swing_block(context["price_action"], sig["side"])  # before any AI call
         signal = Signal(symbol=symbol, side=sig["side"], strategy=sig["strategy"], timeframe=tf,
                         price=sig["price"], sl=sig["sl"], tp=sig["tp"], score=sig["score"], reasons=sig["reasons"],
                         indicators=sig["indicators"], ai_decision="SIN_IA", key=key, context=context)
@@ -904,10 +904,11 @@ class TradingEngine:
             await self.log("FILTER", f"{symbol}: señal {sig['strategy']} {sig['side'].upper()} sigue sin ejecutarse{tag} · {block}")
             return
         if block:
-            late = "entrada tardía" in block or "sobreextensión" in block
+            swing = block.startswith(overextension.SWING_PREFIX)
+            late = "entrada tardía" in block or "sobreextensión" in block or swing
             await self.log("FILTER" if late else "RISK", f"{symbol}: señal {sig['strategy']} {sig['side'].upper()} {'generada y DESCARTADA' if late else 'descartada'} · {block}")
             ox = "sobreextensión" in block
-            signal.ai_decision, signal.note = ("SOBREEXTENSION", block) if ox else ("BLOQUEADA", f"Bloqueada por riesgo: {block}")
+            signal.ai_decision, signal.note = ("SOBREEXTENSION", block) if ox else ("SWING_CERCANO", block) if swing else ("BLOQUEADA", f"Bloqueada por riesgo: {block}")
             res = await self.db.signals.insert_one(signal.to_mongo())
             await shadow(self, str(res.inserted_id), symbol, sig, settings, signal.ai_decision, acc["equity"], horizon=horizon)
             return

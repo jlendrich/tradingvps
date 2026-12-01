@@ -131,7 +131,7 @@ def apply_levels(sig: dict, sl, tp, min_rr: float = 1.0, spread: float = 0.0, di
     return f"SL {sl0:.6g} → {new_sl:.6g} · TP {tp0:.6g} → {new_tp:.6g} (R:R {reward / risk:.2f})"
 
 
-RULE_MIN_RR = 1.5
+RULE_MIN_RR = 1.3  # AI-proposed SL/TP (ai_adjusted_sl / ai_adjusted_tp) accepted from this R:R
 MAJORS = ("BTCUSDT", "ETHUSDT", "EURUSD", "GBPUSD", "XAUUSD")
 
 
@@ -140,7 +140,7 @@ def high_conviction(sig: dict, d1_trend: str) -> bool:
 
 
 def apply_rule_levels(sig: dict, sl, tp, spread: float = 0.0, digits: int = None):
-    """Levels proposed by the rules check: only applied when the stop is not tighter than the strategy one and R:R stays >= 1.5; otherwise the strategy levels are kept."""
+    """Levels proposed by the rules check: only applied when the stop is not tighter than the strategy one and R:R stays >= RULE_MIN_RR (1.3); otherwise the strategy levels are kept."""
     d = 1 if sig["side"] == "long" else -1
     price, risk0 = sig["price"], abs(sig["price"] - sig["sl"])
     risk = (price - sl) * d if sl is not None else risk0

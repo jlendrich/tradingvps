@@ -40,3 +40,16 @@ def check(df, side: str, upto: int = None) -> str:
         if m["run_down"] and -m["run_atr"] > RUN_ATR:
             why.append(f"{RUN_N} velas bajistas seguidas sin retroceso ({m['run_atr']:.2f} ATR)")
     return ("Descartada por sobreextensión: " + " / ".join(why)) if why else ""
+
+
+SWING_MIN_ATR = 0.65
+SWING_PREFIX = "Bloqueo técnico: swing contrario cercano"
+
+
+def swing_block(pa: dict, side: str) -> str:
+    """LONG with a prior swing resistance / SHORT with a prior swing support closer than 0.65 ATR → block reason (empty = OK)."""
+    opp = (pa or {}).get("opposing_swing_atr")
+    if opp is None or opp >= SWING_MIN_ATR:
+        return ""
+    what = "resistencia" if side == "long" else "soporte"
+    return f"{SWING_PREFIX}: {what} swing previo ({pa['opposing_swing']:.6g}) a {opp:.2f} ATR (mín. {SWING_MIN_ATR} ATR)"

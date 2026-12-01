@@ -82,6 +82,7 @@ def _atr_levels(r, long, params, sl_def, tp_def):
     return sl, tp
 
 
+PULLBACK_RR = 2.0  # ema_pullback: TP = 2 × the SL distance (SL 1×ATR → TP 2×ATR)
 MIN_TREND_ADX = 20  # ema_pullback / supertrend_momentum never trade a sideways market (ADX 10-19), whatever the «Criterios de entrada» mode
 
 
@@ -308,7 +309,8 @@ def ema_pullback(df, i, htf=None, params=None, m=None) -> Optional[dict]:
         f"ADX {r['adx']:.1f}",
     ]
     score = 4 + (1 if r["adx"] > 25 else 0) + (1 if r["vol_ratio"] >= m["vol_conf"] else 0) + (1 if _with_htf(htf, long) else 0)
-    sl, tp = _atr_levels(r, long, params, 1.5, 3.0)
+    sl_k = _k(params, "sl_atr", 1.5)
+    sl, tp = _atr_levels(r, long, {**(params or {}), "tp_atr": PULLBACK_RR * sl_k}, 1.5, PULLBACK_RR * sl_k)  # R:R exactly 2:1 (an optimized 6×ATR TP is never reached intraday)
     return _signal(side, r, sl, tp, "ema_pullback", reasons, score, r["ts"])
 
 

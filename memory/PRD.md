@@ -840,3 +840,9 @@
 
 ## 2026-11 — Cierre de seguridad EMA27
 - Nuevo ajuste en todos los bots de cruce EMA (Labs, Cripto Bot 2, Pepperstone, HotForex test): `ema27_safety_close_on` + `ema27_safety_close_atr` (N×ATR). Precio en vivo toca la EMA27 en contra y avanza N×ATR con PnL neto negativo → cierre total, motivo SEGURIDAD_EMA27. Independiente del cierre con PnL positivo; no desactiva la regla de vela cerrada tras EMA27. Simulado también en los backtests.
+
+## 2026-11 — TP ema_pullback, R:R IA 1.3, bloqueo swing contrario (Bybit + HotForex)
+- ema_pullback: TP = 2 × distancia del SL (strategies.PULLBACK_RR = 2.0; ignora el tp_atr optimizado). SL 1×ATR → TP 2×ATR.
+- ai_funnel.RULE_MIN_RR 1.5 → 1.3: los SL/TP ajustados por la IA se aceptan desde R:R 1.3 (Bybit y HotForex; la evaluación final de HotForex usa min(min_rr, 1.3)).
+- overextension.swing_block: LONG con resistencia swing / SHORT con soporte swing a < 0.65 ATR → descartada antes de la IA, decisión SWING_CERCANO («Bloqueadas swing contrario cercano» en Rendimiento). Nunca en Pepperstone (ema_only) ni Labs.
+- Tests: tests/test_tp_rr_swing_guards.py. Suite completa: 229 fallos / 33 errores, todos ya existentes antes (los únicos nuevos eran de test_iter92, que construye velas con un pivote junto a la entrada; ahí se desactiva el bloqueo).

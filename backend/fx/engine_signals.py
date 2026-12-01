@@ -291,9 +291,13 @@ class SignalsMixin:
         pa_block = price_action.hard_block(pa) if settings.price_action_block and horizon == "short" and not rules_only else ""
         if not block and pa_block:
             block, kind = pa_block, "PRECIO_EXTENDIDO"
-        ox_block = overextension.check(df, sig["side"]) if sig.get("exit_mode") != "cross" and not getattr(self.profile, "ema_only", False) else ""
-        if not block and ox_block:  # before any AI call · never in Pepperstone (EMA cross only, no AI)
+        ai_flow = sig.get("exit_mode") != "cross" and not getattr(self.profile, "ema_only", False)  # never in Pepperstone (EMA cross only, no AI)
+        ox_block = overextension.check(df, sig["side"]) if ai_flow else ""
+        if not block and ox_block:  # before any AI call
             block, kind = ox_block, "SOBREEXTENSION"
+        sw_block = overextension.swing_block(pa, sig["side"]) if ai_flow else ""
+        if not block and sw_block:
+            block, kind = sw_block, "SWING_CERCANO"
         pf_block, pf_kind = ai_funnel.pre_filter(sig, 0 if rules_only else settings.min_rr, SPECS[symbol]["spread"], settings.max_spread_sl_pct) if horizon == "short" else (None, None)
         if not block and pf_block:
             block, kind = pf_block, pf_kind
@@ -319,7 +323,7 @@ class SignalsMixin:
         if block:
             late_kind = "entrada tardía" in block or "spread demasiado abierto" in block or "sobreextensión" in block
             await self.log("FILTER" if late_kind else "RISK", f"{symbol}: señal {sig['strategy']} {sig['side'].upper()} {'generada y DESCARTADA' if late_kind else 'descartada'} · {block}")
-            res = await self.db.signals.insert_one(Signal(**base, ai_decision=kind, note=block if kind == "SOBREEXTENSION" else f"Bloqueada por {BLOCK_BY.get(kind, 'riesgo')}: {block}").to_mongo())
+            res = await self.db.signals.insert_one(Signal(**base, ai_decision=kind, note=block if kind in ("SOBREEXTENSION", "SWING_CERCANO") else f"Bloqueada por {BLOCK_BY.get(kind, 'riesgo')}: {block}").to_mongo())
             if kind != "MERCADO":
                 await shadow(self, str(res.inserted_id), symbol, sig, settings, kind, acc, risk_factor=risk_factor, note=block)
             return
@@ -383,7 +387,7 @@ class SignalsMixin:
                     signal.ai_stage, signal.ai_model, signal.ai_ms = 2, res["model"], res["ms"] + (fast["ms"] if fast else 0)
                     signal.ai_adjusted_sl, signal.ai_adjusted_tp = res.get("adjusted_sl"), res.get("adjusted_tp")
                     approve = res["decision"] == "APROBADA" and res["confidence"] >= settings.ai_min_confidence  # risk is informative only
-                    change = ai_funnel.apply_levels(sig, res.get("adjusted_sl"), res.get("adjusted_tp"), settings.min_rr, SPECS[symbol]["spread"],
+                    change = ai_funnel.apply_levels(sig, res.get("adjusted_sl"), res.get("adjusted_tp"), min(settings.min_rr, ai_funnel.RULE_MIN_RR), SPECS[symbol]["spread"],
                                                     SPECS[symbol]["digits"]) if approve and ctx["learned_rules"] else None
                     if change:
                         signal.sl, signal.tp, signal.default_sl, signal.default_tp, signal.ai_levels_applied = sig["sl"], sig["tp"], sig["default_sl"], sig["default_tp"], True
