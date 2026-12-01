@@ -1,0 +1,28 @@
+{
+  "summary": "Backend-only verification of the 7 funnel-unblock changes. Created tests/test_iter136_funnel_unblock.py (39 unit tests, fakes/monkeypatch only, no real LLM, ai_rules tests on a scratch Mongo DB pytest_inproc_iter136_* that is dropped). All 39 pass. Full suite `python3 -m pytest tests -n 0 -q`: baseline 1023 passed/17 skipped → now 1062 passed/17 skipped (0 failures). GET http://localhost:8001/api/ → 200.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "verified": [
+    "(1) _ask: a call queued 0.6 s behind a held _gate with timeout=0.3 and a fast provider succeeds, so time spent waiting in the queue does not count. A slow stream raises asyncio.TimeoutError with the message 'timeout del proveedor IA (0.2 s sin respuesta)', which is never empty. stage1/stage2/rules_check pass FAST/DEEP timeouts",
+    "(2) _mtf reuses a cached frame that is 1000 s old and logs a warning when funnel_frame raises. It re-raises when the cache is 4000 s old or empty",
+    "(3) MIN_ADX 15; trend_gate fx 0.30 passes, fx 0.24 fails, crypto 0.44 fails, 0.45 passes; range_ema_lock needs adx>=16 AND spread >1.2 ATR; range constants; run() sets market_kind",
+    "(4) pullback_block lets through a MIXTA or same-side structure and blocks the opposite side. The EMA200 rule passes at 0.25 ATR below and blocks at 0.4 ATR below. EMA200 and the confirmation-tf EMA50 count as testing levels. MAX_CANDIDATES 4. MTF_SYSTEM contains CONTINUACIÓN INTRADÍA",
+    "(5) confidence == threshold opens APROBADA, 59 vs 60 makes a BAJA_CONFIANZA shadow; confidence_calibration counts the value equal to the threshold (>=); DEEP_SYSTEM has 'TIMING Y FRENO DE VELA' and no longer has 'VELA DE FRENO OBLIGATORIA'; fx funnel_late_atr 0.60",
+    "(6) zones k=5, SL_BUFFER 0.15, RR_FREE 0.60/0.20. When 2:1 is blocked by a 4H supply 1.2 ATR away, the trade opens at 1.5:1 (tp = 100 + 1.5*1.15, rr_target 1.5, reason and RISK log 'R:R adaptado a 1.5:1 por zona cercana'). When both are blocked the result is a PASS record. With a free path it stays at 2:1",
+    "(7) A rule PASS run twice on the same candle gives exactly one REGLA shadow with rule_id and 2:1 levels, and hit() is called twice. A plain PASS creates no shadow. Both engines' funnel_shadow accept rule_id. shadow_miss ignores losers, non-TP closes and non-rule shadows, increments on a TP win and disables the rule at 2 (log, telegram, DESACTIVAR event). The crypto monitor_shadows calls shadow_miss on a TP. ai_rules.active returns at most 6 (newest first). trade_learning creates a rule only for MALA with confidence >= 80 (none for EVITABLE, ACEPTABLE or 79)"
+  ],
+  "test_report_links": ["/app/backend/tests/test_iter136_funnel_unblock.py", "/app/test_reports/pytest/pytest_iter136.xml"],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "funnel._rule_shadow and the BAJA_CONFIANZA shadow share engine.signal_keys[candle_key]. If a candle already has a low-confidence shadow, a later rule PASS on that candle creates no REGLA shadow. After a REGLA shadow, a later low-confidence verdict on the same candle goes to the 'Reanálisis' branch and gets no BAJA_CONFIANZA shadow. Approved trades are unaffected. Use a separate key, e.g. f'{candle_key}:REGLA', if both statistics matter.",
+    "_rule_shadow always simulates 2:1 (TREND_RR), even when the blocked trade would have been a range 1:1 or a counter-turn 1.3:1. Rule misses may be overstated or understated for range trades. This is minor.",
+    "shadow_miss only counts reason == 'TP'. A rule shadow that wins via TRAILING or breakeven is not counted as a miss. This matches the spec, but note it.",
+    "The _ask timeout applies per retry attempt inside _serialized, so with concurrency-limit retries the worst case is (retries+1)*timeout plus the backoff sleeps. This is intended by the spec."
+  ],
+  "updated_files": ["/app/backend/tests/test_iter136_funnel_unblock.py"],
+  "success_rate": {"backend": "100% (1062 passed, 17 skipped; new file 39/39)", "frontend": "not tested (backend only)"},
+  "seed_data_creation": "None in the preview DB. The ai_rules tests use the scratch DB pytest_inproc_iter136_<pid>, dropped after each test. Verified 0 leftover rules.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "tests/test_iter136_funnel_unblock.py drives funnel._deep directly with FakeEngine from test_iter103 (subclassed to record funnel_shadow kwargs). It restores the real funnel.rr_block, because the conftest autouse fixture stubs it for modules not in its allow-list. The public ingress returns 502 for /api; use localhost:8001."
+}
