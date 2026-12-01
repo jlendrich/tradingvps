@@ -1,0 +1,33 @@
+{
+  "summary": "Order Flow REAL-mode prep (Bybit sub-account, no keys loaded) tested against local backend :8001 and frontend :3000 (public /api forwarded to :8001 via page.route). New suite tests/test_iter135_of_live_api.py: 14/14 pass (mode checklist, 409 go-live gate, 424 no-keys connection test, 422 ftp/bad env/bad mode, state.live + account.live=false, overview.mode=paper, 401 unauth, settings round-trip restored, reset 422 validation, reset {initial:5000} on a scratch DB in-process). test_iter134 re-run 5/5 pass. Frontend: all requested testids present, env chips selectable, Probar conexión shows toast 'Faltan las claves API de la subcuenta…', go-live button disabled, keys hint visible, paper readiness list hides keys row, header shows INICIAR PAPER + REINICIAR BOT, no of-mode-badge; BotSelector shows 5 cards incl. bot-card-of. No page errors. Bot was never switched to REAL; full suite and test_trading_bot.py not run.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "POST /api/of/mode", "issue": "confirm check runs before requirements: {mode:'live',confirm:'nope'} with missing requirements returns 400 'Escribe REAL para confirmar' instead of 409 listing missing requirements. Brief said 400 only when requirements pass. Low impact (UI disables the button), but checking can_go_live first gives a clearer error."},
+      {"endpoint": "POST /api/of/positions/{pid}/close", "issue": "Any exception, including a Bybit failure in _live_close in REAL mode, is swallowed and returned as 404 'Posición no encontrada'. That message is wrong for a real-exchange error."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "/orderflow Paso a subcuenta Bybit", "issues": ["of-live-keys-hint uses text-slate-600 at 10px on a near-black background, so contrast is low and it is hard to read"]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_iter135_of_live_api.py", "/app/test_reports/pytest/pytest_iter135.xml"],
+  "action_items": [
+    "Optional: in POST /of/mode check can_go_live (409) before the REAL confirm word (400)",
+    "Optional: return 502/424 with the Bybit error from manual close instead of 404 when the exchange call fails",
+    "Optional: raise contrast of of-live-keys-hint (e.g. text-slate-400)"
+  ],
+  "critical_code_review_comments": [
+    "conftest.pytest_sessionfinish drops every database prefixed pytest_inproc_*, including those of concurrent pytest runs. Consider dropping only INPROC_DB.",
+    "OfLive.jsx env chip state is local and is only saved after a successful test, which is acceptable. Note that readiness.ready still includes the keys check, so paperReady stays false until keys are loaded (intended)."
+  ],
+  "updated_files": ["/app/backend/tests/test_iter135_of_live_api.py"],
+  "success_rate": {"backend": "100%", "frontend": "100%"},
+  "seed_data_creation": "None. Settings risk_pct was changed to 1.5 and restored. Reset was only tested on a scratch DB (dropped afterwards).",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Public ingress /api returned 502. Use REACT_APP_BACKEND_URL=http://localhost:8001 for pytest and forward the public /api/** to :8001 with page.route in Playwright. Token is stored in localStorage key 'bot_token'. Do not POST /api/of/reset on the real DB because it archives the user's paper history; use the scratch-DB test in test_iter135."
+}
