@@ -10,12 +10,10 @@ PWD = os.environ.get("INITIAL_PASSWORD")
 
 
 @pytest.fixture(scope="module")
-def client():
+def client(app_client):
     import server
-    with TestClient(server.app) as c:
-        r = c.post("/api/auth/login", json={"password": PWD})
-        assert r.status_code == 200, r.text
-        c.headers.update({"Authorization": f"Bearer {r.json()['token']}"})
+    c = app_client
+    if True:
         # wait for websocket + bootstrap (2 days of archives)
         t0 = time.time()
         while time.time() - t0 < 180:
@@ -63,7 +61,7 @@ class TestState:
 
     def test_overview(self, client):
         o = client.get("/api/of/overview").json()
-        assert o == {"running": False, "equity": 10000, "total_return_pct": 0.0, "open_positions": 0}
+        assert o == {"running": False, "equity": 10000, "mode": "paper", "total_return_pct": 0.0, "open_positions": 0}
 
 
 # ---- settings validation
@@ -160,8 +158,8 @@ def _sig(client, combo, side, settings, judge_fn=None, warm=0.0, cal=None):
     eng.WARM_SHARE = warm
     if judge_fn:
         judge.judge = judge_fn
-    if cal:
-        context.calendar = cal
+    real_cal = old[2]
+    context.calendar = cal or (lambda s: {**real_cal(s), "blocked": None})   # a real red USD event in the window must not flip the gate tests
     try:
         client.portal.call(client.bot._signal, combo, side, b, st, settings, bar)
     finally:

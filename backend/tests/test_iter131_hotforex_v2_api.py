@@ -10,13 +10,8 @@ PWD = os.environ.get("INITIAL_PASSWORD")
 
 
 @pytest.fixture(scope="module")
-def client():
-    import server
-    with TestClient(server.app) as c:
-        r = c.post("/api/auth/login", json={"password": PWD})
-        assert r.status_code == 200, r.text
-        c.headers.update({"Authorization": f"Bearer {r.json()['token']}"})
-        yield c
+def client(app_client):
+    yield app_client
 
 
 # ---- endpoints exist / auth / other bots unaffected

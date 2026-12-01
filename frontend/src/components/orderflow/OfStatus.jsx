@@ -38,7 +38,7 @@ export function OfRegistry({ reg, revalidating, onRevalidate }) {
 export function OfReadiness({ rd }) {
   return (
     <div data-testid="of-readiness" className="space-y-1.5">
-      {rd.checks.map((c) => (
+      {rd.checks.filter((c) => c.id !== "keys").map((c) => (
         <div key={c.id} data-testid={`of-ready-${c.id}`} className="flex items-center justify-between gap-2 text-[12px]">
           <span className="flex items-center gap-2 text-slate-300">{c.ok ? <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" /> : <Circle className="h-3.5 w-3.5 text-slate-600" />}{c.label}</span>
           {c.value != null && <span className="num font-mono text-[11px] text-slate-400">{c.value}</span>}
@@ -47,7 +47,6 @@ export function OfReadiness({ rd }) {
       <p data-testid="of-ready-verdict" className={`pt-1 text-[12px] font-semibold ${rd.ready ? "text-emerald-300" : "text-slate-400"}`}>
         {rd.ready ? "Listo para pasar a la subcuenta real de Bybit." : "Sigue en paper hasta cumplir todo."}
       </p>
-      <p className="text-[10px] text-slate-600">Cuando llegue el momento, crea una subcuenta en Bybit con una clave API solo de trading (sin retiros) y cárgala como {rd.keys.join(" y ")}.</p>
     </div>
   );
 }

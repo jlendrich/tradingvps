@@ -12,6 +12,7 @@ import OfTrades from "@/components/orderflow/OfTrades";
 import OfSettings from "@/components/orderflow/OfSettings";
 import OfResetButton from "@/components/orderflow/OfResetButton";
 import { OfReadiness, OfRegistry } from "@/components/orderflow/OfStatus";
+import OfLive from "@/components/orderflow/OfLive";
 
 const load = async () => {
   const [s, sig, tr] = await Promise.all([api.get("/of/state"), api.get("/of/signals"), api.get("/of/trades")]);
@@ -21,23 +22,25 @@ const load = async () => {
 function Header({ d, onToggle, onReset }) {
   const nav = useNavigate();
   const f = d.feed;
+  const isLive = d.live.mode === "live";
   return (
     <header className="flex flex-wrap items-center justify-between gap-4">
       <div className="flex items-center gap-3">
         <Button data-testid="of-back-btn" variant="ghost" size="sm" onClick={() => nav("/")} className="h-8 px-2 text-slate-400"><ArrowLeft className="h-4 w-4" /></Button>
         <div>
           <h1 className="font-display text-2xl font-black tracking-tight text-slate-50 sm:text-3xl">Order Flow <span className="text-cyan-300">AI</span></h1>
-          <p className="font-mono text-[11px] text-slate-500">ETH · SOL en Bybit · footprint, CVD, VWAP, perfil de volumen · la IA decide · paper</p>
+          <p className="font-mono text-[11px] text-slate-500">ETH · SOL en Bybit · footprint, CVD, VWAP, perfil de volumen · la IA decide · {isLive ? "subcuenta REAL" : "paper"}</p>
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-4">
+        {isLive && <span data-testid="of-mode-badge" className="rounded-sm border border-rose-500/60 bg-rose-500/15 px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-rose-300">Modo REAL · Bybit {d.live.env}</span>}
         <span data-testid="of-feed-status" className={`font-mono text-[10px] uppercase tracking-wider ${f.connected ? "text-emerald-300" : "text-rose-300"}`}>
           {f.connected ? `Flujo en vivo · ${f.source}` : `Sin conexión${f.error ? ` · ${f.error}` : ""}`}
         </span>
         <span data-testid="of-equity" className="flex items-center gap-1.5 font-mono text-sm text-slate-100"><Wallet className="h-4 w-4 text-slate-500" />{fmtUsd(d.account.equity)}</span>
-        <OfResetButton current={d.account.initial} onReset={onReset} />
+        {!isLive && <OfResetButton current={d.account.initial} onReset={onReset} />}
         <Button data-testid="of-toggle-btn" onClick={onToggle} className={`h-9 rounded-sm font-mono text-[11px] font-bold uppercase tracking-wider ${d.settings.running ? "bg-rose-500 hover:bg-rose-400" : "bg-cyan-500 text-[#07090E] hover:bg-cyan-400"}`}>
-          {d.settings.running ? <><Square className="mr-1.5 h-3.5 w-3.5" />Detener</> : <><Play className="mr-1.5 h-3.5 w-3.5" />Iniciar paper</>}
+          {d.settings.running ? <><Square className="mr-1.5 h-3.5 w-3.5" />Detener</> : <><Play className="mr-1.5 h-3.5 w-3.5" />{isLive ? "Iniciar REAL" : "Iniciar paper"}</>}
         </Button>
       </div>
     </header>
@@ -67,7 +70,7 @@ export default function OrderFlowPage() {
   return (
     <div data-testid="orderflow-page" className="min-h-screen bg-[#07090E] px-4 py-6 text-slate-200 sm:px-8">
       <div className="mx-auto max-w-[1500px] space-y-5">
-        <Header d={data} onToggle={() => call(() => api.put("/of/settings", { running: !data.settings.running }), data.settings.running ? "Bot detenido" : "Bot iniciado en paper")}
+        <Header d={data} onToggle={() => call(() => api.put("/of/settings", { running: !data.settings.running }), data.settings.running ? "Bot detenido" : (data.live.mode === "live" ? "Bot iniciado en REAL" : "Bot iniciado en paper"))}
           onReset={(initial) => { setSel(null); call(() => api.post("/of/reset", { initial }), `Cuenta paper reiniciada con ${initial.toLocaleString("es")} USDT`); }} />
         <Warmup feed={data.feed} />
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
@@ -79,7 +82,7 @@ export default function OrderFlowPage() {
               <button key={s} data-testid={`of-context-sym-${s}`} onClick={() => { setSel(null); setSym(s); }} className={`rounded-sm border px-2 py-0.5 font-mono text-[10px] ${sym === s && !sel ? "border-cyan-500/60 text-cyan-200" : "border-[#1E293B] text-slate-400"}`}>{s.replace("USDT", "")}</button>))}</div>}>
             <OfContext symbol={sym} signal={sel} />
           </Panel>
-          <Panel testId="of-trades-panel" title="Posiciones y operaciones (paper)" icon={Activity} className="lg:col-span-12" bodyClass="p-3" delay={140}>
+          <Panel testId="of-trades-panel" title={data.live.mode === "live" ? "Posiciones y operaciones (REAL · Bybit)" : "Posiciones y operaciones (paper)"} icon={Activity} className="lg:col-span-12" bodyClass="p-3" delay={140}>
             <OfTrades positions={data.positions} orders={data.orders} trades={data.trades} onClose={(id) => call(() => api.post(`/of/positions/${id}/close`), "Posición cerrada")} />
           </Panel>
           <Panel testId="of-registry-panel" title="Setups validados" icon={ListChecks} className="lg:col-span-5" bodyClass="p-3" delay={180}>
@@ -87,6 +90,7 @@ export default function OrderFlowPage() {
           </Panel>
           <Panel testId="of-readiness-panel" title="Paso a subcuenta Bybit" icon={BadgeCheck} className="lg:col-span-4" bodyClass="p-3" delay={220}>
             <OfReadiness rd={data.readiness} />
+            <OfLive live={data.live} paperReady={data.readiness.ready} onChange={refresh} />
           </Panel>
           <Panel testId="of-settings-panel" title="Ajustes" icon={Settings2} className="lg:col-span-3" bodyClass="p-3" delay={260}>
             <OfSettings settings={data.settings} onSave={(b) => call(() => api.put("/of/settings", b), "Ajustes guardados")} />

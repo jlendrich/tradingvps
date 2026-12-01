@@ -1,111 +1,154 @@
-<analysis>**original_problem_statement**: The user wanted to transform a React + FastAPI + MongoDB trading bot app into a comprehensive AI Funnel system for Bybit, HotForex, and Pepperstone. The core requirements were replacing static backtesting strategies with AI-driven execution, dynamic risk management, schedule/news guarding, and advanced technical filters (EMA, ADX, ATR, Market Regimes). The most recent requirement was to implement exact Risk/Reward (R:R) ratios based on market regimes (2.0R for trend/counter-trend, 1.0R for range) while preserving position sizing based on a dynamic 1% risk of current equity.
+<analysis>**original_problem_statement**: 
+1. Build 'Hotforex V2' bot using session breakouts + Time Machine simulation without AI, trading 24/7.
+2. Build an 'Order Flow Bot' for Bybit Crypto using real order flow, limit-order entries, and an AI final judge. Include context panels for Order Book Heatmap, Deribit Gamma exposure, CFTC COT (Institutions), and Fundamentals/News.
+3. Add an Account Reset button with a paper money dialog for the Order Flow bot.
+4. Product requirements involve strict backtesting and simulation metrics before real-world execution.
 
-**User's preferred language**: Spanish (You MUST automatically detect the user's primary language from their messages inside the <trajectory> tag and INSTRUCT next agent to respond in the user's preferred language only. **INSTRUCTION: Respond to the user in SPANISH only.**)
+**User's preferred language**: INSTRUCT the next agent to respond in **Spanish**.
 
-**what currently exists?**: A full-stack trading bot platform supporting Bybit (crypto, 24/7) and HotForex/Pepperstone (Forex). It uses an AI Funnel mechanism (Phase 1: Fast LLM, Phase 2: Deep LLM) combined with strict deterministic technical filters (EMA9/21, ADX, volume). Features include structural turn detection, range edge detection, dynamic stop-loss with ATR buffers, exact R:R targeting, news guarding (red calendar events), and shadow trading tracking. Deployment is managed via Docker/Caddy on a VPS.
+**what currently exists?**: 
+A multi-bot trading system containing:
+- Bybit Crypto AI Bot
+- HotForex (V1) & Pepperstone FX AI Bots
+- HotForex V2 Bot (Newly added: Deterministic rules + statistical Time Machine, NO AI, session breakout focus)
+- Order Flow Bot (Newly added: Crypto Bybit bot utilizing live order book heatmaps, Deribit gamma, CFTC COT reports, and Claude 5.5 Sonnet as the AI Judge for final entry).
 
-**Last working item**:
-    - Last item agent was working: Implementing exact Risk/Reward (R:R) ratios by regime. Specifically, ensuring 2.0R targets for trend/breakout/counter-trend trades, and 1.0R targets for range trades, while disabling partial closes for range trades.
-    - Status: USER VERIFICATION PENDING
-    - Agent Testing Done: Y
-    - Which testing method agent to use?: NA (Comprehensive testing agent suite already ran and passed 343/343 tests).
-    - User Testing Done: N
+**Last working item**: 
+- Last item agent was working: Answering the user's question regarding which backend files (besides ) control the strictness and filtering of trading signals. The agent provided a detailed architectural breakdown.
+- Status: NONE (Informational response provided; no code pending).
+- Agent Testing Done: N/A
+- Which testing method agent to use?: NA
+- User Testing Done: N/A
 
-**All Pending/In progress Issue list**: 
-  None active. The testing agent verified the backend successfully in .
-  *Note*: There was a previous issue with a black screen on the root path  on the VPS due to Caddy routing. It was fixed in the codebase (), but the user still needs to pull the  branch on their VPS to verify it in production. Priority: P1.
+**All Pending/In progress Issue list**:
+Issue 1: Full test suite environment errors
+- Attempted fixes: The agent has previously written tests that execute using  and scratch databases to bypass environment blocks. However, running the full pytest suite directly in the pod fails due to missing injected secrets ( or  files).
+- Next debug checklist: Check  and  to ensure mock credentials/DB URLs are correctly padded for pytest workers if a full green suite is required before deployment. 
+- Why fix this issue and what will be achieved with the fix?: Ensures complete regression safety without false positives from environment injection failures.
+- Status: BLOCKED (recurring environment constraint)
+- Is recurring issue? Y
+- Should Test frontend/backend/both after fix?: backend
+- Blocked on other issue: Environment configuration in the testing container.
 
-**In progress Task List**:
-  None. The previous tasks were successfully concluded and the agent called the  tool.
+**In progress Task List**: 
+*(No tasks currently in progress)*
 
-**Upcoming and Future Tasks**
-  Future Tasks:
-  - Task 1: VPS Live Verification. Guide the user to deploy the  branch on their VPS and confirm the Caddy fix and the new R:R logic in production. (Priority P1)
-  - Task 2: Update  and deploy documentation if the user requests a final project wrap-up or confirms the live deployment. (Priority P2)
+**Upcoming and Future Tasks**:
+Upcoming Tasks:
+- Task 1 (P1): Apply optimal settings for Hotforex V2 based on the backtest (5m candles, 15m opening range, 2R target, London/NY sessions). User was presented with the results but has not yet confirmed whether to hardcode these defaults or adjust them manually via the UI panel. (Wait for user confirmation).
+- Task 2 (P1): Transition Order Flow Bot from Paper Mode to a dedicated Bybit sub-account (User explicitly mentioned this as a next phase once paper results are validated).
 
-**Completed work in this session**
-- Exact R:R targets by regime implemented (2.0R for trend/counter-trend, 1.0R for range) in  (DONE)
-- Disabled partial closes for range trades in  (DONE)
-- Added testing suites  and  (DONE)
-- Caddyfile asset routing fixed to resolve black screen issue on root domain (DONE)
+Future Tasks:
+- Expand Order Flow tracking assets (currently validated for ETH and SOL setups).
 
-**Earlier issues found/mentioned but not fixed**
-   None.
+**Completed work in this session**:
+- Created  bot ( and ) using Session Breakouts and Time Machine simulation (DONE).
+- Executed local backtest for Order Flow setups and generated  (DONE).
+- Built  backend () with Deribit Gamma, CFTC COT, Heatmap, and AI Judge (DONE).
+- Built  frontend ( and ) (DONE).
+- Excluded Hotforex V2 from the daily AI cron auto-review (DONE).
+- Researched optimal timeframes for Hotforex V2 via 60-day historical data backtest (DONE).
+- Added Reset Account UI and API endpoint () for the Order Flow Bot (DONE).
 
-**Known issue recurrence from previous fork**
-  - Issue recurrence in previous fork: Pydantic  mapping issue.
-  - Recurrence count: 1
-  - Status: RESOLVED (Fixed by standardizing MongoDB model conversion using  and ).
-  Note: Do not serialize raw ObjectIds; always use the helper methods. Legacy module cleanup previously caused broken imports; be careful if removing files to clear all references.
+**Earlier issues found/mentioned but not fixed**:
+Issue 1: Full-suite API connection test failures
+- Debug checklist: Review  and .
+- Why to solve this issue and what will be achieved with this?: Unblocks CI/CD verification.
+- Should Test frontend/backend/both after fix: backend
+- Is recurring issue? Y
 
-**Code Architecture**
-- : React application (Shadcn UI, Tailwind).
-- : FastAPI application.
-  - : Core AI Funnel logic (Stage 0 technicals, Stage 1 & 2 AI evaluation, regime logic, levels, sizing).
-  - , : Crypto/Bybit execution engine.
-  - : Forex specific engines (, , ).
-  - : News and schedule guard.
-- : VPS installation scripts, Caddyfile.
+**Known issue recurrence from previous fork**:
+- Issue recurrence in previous fork: Full backend test suite failures due to HTTP schema issues, auth missing, and missing  in local pytest shells.
+- Recurrence count: 4+
+- Status: BLOCKED
 
-**Key Technical Concepts**
-Frontend: React (Hot reloaded on 3000)
-Backend: FastAPI (Hot reloaded on 8001)
-Database: MongoDB
-AI Integration: Gemini Flash 3.5/3.8 (via integration patterns)
-Trading Execution: Limit maker orders with retries, dynamic stop-losses (ATR buffered), structural turns, shadow trades for skipped/late entries.
+**Code Architecture**:
 
-**key DB schema**
-  - positions: {id, pair, side, entry_price, sl, tp, rr_target, is_range_trade, status}
 
-**changes in tech stack**
-  - None
+**Key Technical Concepts**:
+- Backend: FastAPI, MongoDB (Motor), Pydantic.
+- Frontend: React, TailwindCSS, Shadcn UI, Recharts/Lightweight-charts.
+- Hotforex V2 Logic: Deterministic session breakouts filtered by a +10 point equilibrium Time Machine simulation. 
+- Order Flow Logic: Real-time Bybit WebSocket + CFTC/Deribit context. Evaluated by Claude 5.5 Sonnet.
 
-**All files of reference**
-  - : Contains RR logic, regime detection, and SL/TP buffer calculation.
-  - : Position manager, partial close exclusion for range.
-  - : Updated to fix root path black screen.
-  - : Master project requirements.
-  - : Latest successful test report.
+**key DB schema**:
+- : _{symbol, side, entry, sl, tp, status, pnl, bot_kind, strategy}_
+- : _{symbol, confidence, ai_decision, reasoning, context}_
 
-**Areas that need refactoring**: 
-  Codebase was recently cleaned. Ensure any future feature additions strictly follow the established AI Funnel phase stages.
+**changes in tech stack**:
+- None.
 
-**key api endpoints**
-  - Internal backend API running on 8001. Frontend proxies to .
+**All files of reference**:
+- , ,  (V2 logic)
+- ,  (V2 frontend)
+- ,  (Order flow AI & data gathering)
+- , ,  (Order flow UI)
+- , 
 
-**Critical Info for New Agent**
-  - **Language**: The user operates exclusively in **Spanish**. Greet them and explain the updates in Spanish.
-  - **MongoDB**: Models must use , , and  to handle  correctly.
-  - **Environment Variables**: Always use  for frontend API calls and  for backend DB connections.
-  - **Bot Rules**: Bybit operates 24/7. HotForex/Pepperstone have Friday block rules (block entries after 12:00 PM EST, force close at 3:30 PM EST).
+**Areas that need refactoring**:
+- Testing suite configuration to cleanly separate pure unit tests from integration tests that require the live Emergent supervisor environment.
 
-**documents and test reports created in this job**
-  - 
+**key api endpoints**:
+-  (Hotforex V2 state)
+- ,  (Order Flow state)
+-  (Order flow paper account reset)
 
-**Last 10 User Messages and any pending HUMAN messages** 
- - Message 1: System prompt.
- - Message 2: (User) Provided a highly detailed analysis/summary of the current state, confirming that all exact R:R tasks are implemented and validated by , but noting the agent hasn't formally responded to the user yet. (COMPLETED)
- - Message 3: (Agent) Tool call . (COMPLETED)
- - Message 4: (User) Tool result . (COMPLETED)
- *Pending Human Messages*: None, but the user is waiting for the agent to greet them and summarize the successful R:R testing and ask for the next steps or VPS deployment confirmation.
+**Critical Info for New Agent**:
+- **Hotforex V2** strictly does NOT use AI. It uses  for entry confirmation. Do not introduce LLM calls to this bot.
+- **Order Flow Bot** relies on the Emergent Universal LLM key.  is configured as the judge. 
+- Avoid directly testing via pytest in the shell unless using a mocked DB, as  is omitted from ad-hoc shells (managed by supervisor). 
+
+**documents and test reports created in this job**:
+-  (Hotforex V2 testing)
+-  (Order Flow Bot testing)
+-  (Order Flow Backtest stats)
+
+**Last 10 User Messages and any pending HUMAN messages**:
+1. (User) quisiera crear un nuevo bot de hotforex llamado Hotforex V2... -> *COMPLETED*
+2. (Ask Human) Configuration for V2 -> *COMPLETED*
+3. (Ask Human) Configuration for Order Flow Bot -> *COMPLETED*
+4. (User) no se usa IA para nada verdad? los skills del repositorio no usan IA? -> *COMPLETED* (Answered, and auto-review bug fixed).
+5. (User) Uploaded architecture image, asked to backtest and build new order flow bot -> *COMPLETED*
+6. (User) Build Order Flow Bot: Build the order flow bot with the AI as final judge... -> *COMPLETED*
+7. (User) hotforex v2, con que temporalidad funciona mejor? -> *COMPLETED* (Researched and answered).
+8. (User) en el bot de order flow, agrega el boton reiniciar bot, con el pop up... -> *COMPLETED*
+9. (User) aparte del archivo funnel.py, hay otro archivo que se use para decidir como buscar senales... -> *COMPLETED* (Answered comprehensively).
 
 **Project Health Check:**
-  - Healthy. Backend tests are completely passing (343/343).
+- Broken: Full backend regression test suite execution in the console (Environment context mismatch).
+- Mocked: Backtesting environments for orderflow logic.
 
-**3rd Party Integrations**
-  - Gemini 3.5 Flash / 3.8 Flash (AI Models) — uses Emergent LLM Key.
-  - Bybit API (Exchange) — requires User API Key.
-  - HotForex / Pepperstone (MetaTrader API) — requires User Credentials.
+**3rd Party Integrations**:
+- OpenAI/Anthropic/Gemini — uses Emergent LLM Key (Specifically:  via ).
+- Bybit API/WebSockets — uses internal/public endpoints.
+- Deribit (Gamma) / CFTC (COT) — External public data APIs.
+- HotForex/Pepperstone MetaTrader Bridge — proprietary internal bridge logic.
 
-**Testing status**
-  - Testing agent used after significant changes: YES ()
-  - Troubleshoot agent used after agent stuck in loop: NO
-  - Test files created: , 
-  - Known regressions: None
+**Testing status**:
+- Testing agent used after significant changes: YES (Iterations 120, 121)
+- Troubleshoot agent used after agent stuck in loop: NO
+- Test files created: , , 
+- Known regressions: Test suite fails strictly due to environment limitations, not actual application logic failures.
 
-**Credentials to test flow:**
-  Check .
+**Credentials to test flow**:
+(Fetch from  or utilize  variables populated by supervisor).
 
-**What agent forgot to execute**
-The agent called  successfully but did not write a conversational response to the user in Spanish confirming that the Risk/Reward (R:R) feature and partial close exclusions for range trades were fully implemented and tested (343/343 tests passed). 
-*Action for next agent*: Directly address the user in Spanish, provide a brief summary of the successful implementation (2:1 for trend, 1:1 for range without partials), and ask if they are ready to deploy this  branch to their VPS or if they have any other adjustments.</analysis>
+**What agent forgot to execute**:
+- The user hasn't explicitly confirmed whether to auto-apply the newly discovered optimal settings for V2. The agent provided recommendations but left it open-ended.
+
+**Debugging checklist for current issue**
+    Issue: Full test suite environment errors
+    Backend files to check: , 
+    Database to check:  dependency injection.
+    ============================= test session starts ==============================
+platform linux -- Python 3.11.18, pytest-9.2.0, pluggy-1.7.0
+rootdir: /app
+plugins: platformdirs-4.14.8, xdist-3.8.0, asyncio-1.5.0, anyio-4.16.0
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collected 0 items
+
+============================ no tests ran in 0.01s =============================
+
+<TESTING METHOD>
+If backend/frontend minor yet recurring issue: use testing agent
+</TESTING METHOD></analysis>
