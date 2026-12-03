@@ -289,3 +289,6 @@ class TestMultipleCandidates:
         # SCAN summary log counts 2 candidates
         scan = [t for lv, t in eng.logs if lv == "SCAN" and "candidato" in t]
         assert any("2 candidato" in t for t in scan), scan
+
+
+pytestmark = pytest.mark.usefixtures("no_trend_entry_lock")   # iter138 RSI / MTF-alignment lock is covered by test_iter138

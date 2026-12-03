@@ -262,3 +262,6 @@ class TestCooldownAndSignalContext:
         assert docs and docs[-1]["ai_decision"] == "APROBADA"
         live = docs[-1]["context"]["funnel"]["live_candle"]
         assert live is not None and live["label"] == "vela 1h en curso (minuto 15/60)"
+
+
+pytestmark = pytest.mark.usefixtures("no_trend_entry_lock")   # iter138 RSI / MTF-alignment lock is covered by test_iter138

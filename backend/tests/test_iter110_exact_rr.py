@@ -165,3 +165,6 @@ def test_position_carries_rr_target_and_partial_guard_is_in_both_engines():
         src = open(f"/app/backend/{f}").read()
         assert src.count('rules["partial_tp_enabled"] and p.rr_target != 1.0 and not p.partial_done') == 2
         assert src.count('rr_target=sig.get("rr_target")') == 2
+
+
+pytestmark = pytest.mark.usefixtures("no_trend_entry_lock")   # iter138 RSI / MTF-alignment lock is covered by test_iter138

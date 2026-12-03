@@ -117,3 +117,6 @@ async def test_trend_trade_ignores_the_swing_lock(monkeypatch):
     _with_swing(monkeypatch, 0.6, "long")
     await funnel.run(eng, s)
     assert len(eng.opened) == 1
+
+
+pytestmark = pytest.mark.usefixtures("no_trend_entry_lock")   # iter138 RSI / MTF-alignment lock is covered by test_iter138

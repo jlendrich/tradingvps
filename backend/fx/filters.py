@@ -51,10 +51,10 @@ def seasonality_bias(symbol: str, now: datetime = None) -> str:
 
 # ---------- currency exposure ----------
 def exposure_counts(open_docs: list) -> dict:
-    """Net directional count per currency: long EURUSD = +1 EUR, −1 USD."""
+    """Net directional count per currency: long EURUSD = +1 EUR, −1 USD (positions already at breakeven are ignored)."""
     out = {}
     for p in open_docs:
-        if p["symbol"] not in SPECS:
+        if p["symbol"] not in SPECS or p.get("breakeven") is True:   # stop at entry or better: no downside risk, frees the currency slot
             continue
         base, quote = currencies(p["symbol"])
         sign = 1 if p["side"] == "long" else -1

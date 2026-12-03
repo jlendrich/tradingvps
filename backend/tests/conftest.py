@@ -63,3 +63,10 @@ def _free_path_to_target(request, monkeypatch):
     if not any(k in request.module.__name__ for k in ("iter110", "iter111", "iter113", "iter114", "iter119", "iter127", "iter128")):
         import funnel
         monkeypatch.setattr(funnel, "rr_block", lambda *a, **k: None)
+
+
+@_pytest.fixture
+def no_trend_entry_lock(monkeypatch):
+    """Suites written before iter138 test other filters with MIXTA higher frames: switch off the RSI / MTF-alignment lock there (covered by test_iter138)."""
+    import funnel
+    monkeypatch.setattr(funnel, "trend_entry_block", lambda m, c, ext: None)

@@ -43,6 +43,10 @@ PULLBACK_ZONE_ATR = 0.9   # orderly pullback: the price must be testing the EMA2
 PULLBACK_EMA200_ATR = 0.3  # orderly pullback: the close may go past the entry EMA50, never more than this beyond the entry EMA200
 ADAPTED_RR = 1.5          # trend trade whose 2:1 hits a nearby zone: retried at 1.5:1 before giving up
 RANGE_SIDE = {"EXTREMO_OFERTA": "short", "EXTREMO_DEMANDA": "long"}
+RANGE_MTF_ADX = 20             # range edge vetoed when the structure tf, or the confirmation tf with ADX >= this, trends against the rebound
+TREND_RSI_MAX, TREND_RSI_MIN = 65.0, 36.0   # anti-chase: no long above / short below this RSI outside the range path
+SL_COOLDOWN_BARS = 3           # same pair and side wait this many candles after a Stop Loss
+LIVE_LATE_ATR = 0.35           # follow-up scan: max run from the live price the AI saw (the candle-close scan keeps funnel_late_atr vs the close)
 # range-edge trades only (EXTREMO_OFERTA / EXTREMO_DEMANDA, 1:1): tighter AI stop 0.65–1.05 ATR + 0.15 ATR buffer (final 0.80–1.20 ATR), target 0.05 ATR short of the opposite edge, entry on the touch candle
 RANGE_SL_ATR_BAND, RANGE_SL_BUFFER_ATR, RANGE_EDGE_GAP_ATR, RANGE_TOUCH_ATR = (0.65, 1.05), 0.15, 0.05, 0.15
 
@@ -232,6 +236,49 @@ def range_ema_lock(m: dict, edge: str) -> str | None:
     if edge == "EXTREMO_OFERTA" and close > e20 and close > e200:
         return f"{edge} bloqueado: el cierre ({close:.6g}) está por encima de EMA20 y EMA200 (tendencia alcista limpia, no rango)"
     return None
+
+
+def range_mtf_veto(m: dict) -> str | None:
+    """No range rebound against the higher timeframes: demand vetoed if the structure tf is BAJISTA or the confirmation tf is BAJISTA with ADX >= 20 (mirror for supply)."""
+    edge, tfs = m.get("range_edge"), _tfs(m)
+    if not edge or not tfs:
+        return None
+    against = FAST_CROSS_SIDE["short" if RANGE_SIDE[edge] == "long" else "long"]
+    top, mid = m["mtf"].get(tfs[0]) or {}, m["mtf"].get(tfs[1]) or {}
+    if top.get("trend") == against or (mid.get("trend") == against and (mid.get("adx") or 0) >= RANGE_MTF_ADX):
+        return f"{edge} anulado: {tfs[0].upper()} {top.get('trend')} / {tfs[1].upper()} {mid.get('trend')} (ADX {mid.get('adx')}) en contra del rebote"
+    return None
+
+
+def trend_entry_block(m: dict, c: dict, ext) -> str | None:
+    """Post stage-1 locks for every non-range candidate: anti-chase RSI and (MTF engines, no confirmed turn / rebound) at least one higher tf in favour."""
+    if c.get("range_edge"):
+        return None
+    if c["side"] == "long" and m["rsi"] > TREND_RSI_MAX:
+        return f"compra tardía con RSI > {TREND_RSI_MAX:g} (RSI {m['rsi']})"
+    if c["side"] == "short" and m["rsi"] < TREND_RSI_MIN:
+        return f"venta tardía con RSI < {TREND_RSI_MIN:g} (RSI {m['rsi']})"
+    tfs, want = _tfs(m), FAST_CROSS_SIDE[c["side"]]
+    if not tfs or ext or (m.get("turn") and TURN_SIDE[m["turn"]] == c["side"]):
+        return None
+    if want not in ((m["mtf"].get(tfs[0]) or {}).get("trend"), (m["mtf"].get(tfs[1]) or {}).get("trend")):
+        return f"sin tendencia a favor en {tfs[0].upper()} ni {tfs[1].upper()} ({m['mtf'][tfs[0]]['trend']} / {m['mtf'][tfs[1]]['trend']}) y sin giro confirmado"
+    return None
+
+
+async def sl_cooldown(engine, symbol: str, side: str, tf: str, now: float = None) -> str | None:
+    """Same pair and side wait SL_COOLDOWN_BARS candles after the last Stop Loss of that pair."""
+    trades = getattr(getattr(engine, "db", None), "trades", None)
+    if trades is None:   # lightweight engines (tests, research) without a trade history
+        return None
+    last = await trades.find_one({"symbol": symbol, "reason": "SL"}, {"side": 1, "closed_at": 1}, sort=[("closed_at", -1)])
+    if not last or last.get("side") != side or not last.get("closed_at"):
+        return None
+    try:
+        age = (time.time() if now is None else now) - datetime.fromisoformat(str(last["closed_at"]).replace("Z", "+00:00")).timestamp()
+    except ValueError:
+        return None
+    return "enfriamiento tras Stop Loss reciente (espera 3 velas)" if age < SL_COOLDOWN_BARS * TF_SECONDS.get(tf, 3600) else None
 
 
 def range_edge(m: dict) -> str | None:
@@ -727,6 +774,14 @@ async def run(engine, settings) -> int:
             m["bias"] = BIAS_SIDE.get(m["mtf"][tfs[0]]["trend"])
             engine.analysis[symbol]["htf"] = {"MIXTA": "NEUTRAL"}.get(m["mtf"][tfs[0]]["trend"], m["mtf"][tfs[0]]["trend"])
             engine.analysis[symbol]["mtf"] = {tf: h["trend"] for tf, h in m["mtf"].items()}
+            veto = range_mtf_veto(m)
+            if veto:
+                gated = trend_gate(m)
+                m["range_edge"] = None
+                if gated:   # the pair only got here through the range path
+                    _note(engine, symbol, 0, "DESCARTADO", veto)
+                    dropped.append(f"{symbol} ({veto})")
+                    continue
         why = overext_discard(m, (m.get("mtf") or {}).get(tfs[0], {}).get("trend"))
         if why:
             _note(engine, symbol, 0, "DESCARTADO", why)
@@ -774,6 +829,12 @@ async def run(engine, settings) -> int:
                 why = f"{c['side'].upper()} en {edge}: en mercado lateral solo se admite {RANGE_SIDE[edge].upper()} desde este borde"
                 _note(engine, c["symbol"], 1, "DESCARTADO", why)
                 await engine.log("RISK", f"{c['symbol']}: candidato {why} · descartado sin IA potente")
+                continue
+            why = trend_entry_block(eligible[c["symbol"]], c, ext) or await sl_cooldown(engine, c["symbol"], c["side"], tf)
+            if why:
+                s1["candidates"].remove(c)
+                _note(engine, c["symbol"], 1, "DESCARTADO", f"{c['side'].upper()} · {why}")
+                await engine.log("RISK", f"{c['symbol']}: candidato {c['side'].upper()} descartado sin IA potente · {why}")
                 continue
             cross = eligible[c["symbol"]].get("fast_cross")
             if cross and cross != FAST_CROSS_SIDE[c["side"]] and not c.get("counter_trend") and not ext and not c.get("range_edge"):
@@ -921,12 +982,15 @@ async def _deep(engine, settings, cand: dict, m: dict, frame: tuple, s1: dict) -
         t = _ticker(engine, symbol)
         d = 1 if side == "long" else -1
         px = (t.get("price") or price) + d * (t.get("spread") or 0) / 2   # ask for a buy, bid for a sell
-        ran = (px - m["close"]) * d / m["atr"] if m["atr"] else 0
+        live = m.get("live") is not None   # follow-up scan: measured from the live price the AI saw, not from the previous candle close
+        ref, late = (m["price"], LIVE_LATE_ATR) if live else (m["close"], late)
+        ran = (px - ref) * d / m["atr"] if m["atr"] else 0
         if ran > late:
-            why = f"entrada tardía: el precio ya corrió {ran:.2f} ATR a favor desde el cierre de la vela señal (máx. {late})"
+            why = (f"entrada tardía: el precio ya corrió {ran:.2f} ATR a favor desde el precio analizado en vivo (máx. {late})" if live
+                   else f"entrada tardía: el precio ya corrió {ran:.2f} ATR a favor desde el cierre de la vela señal (máx. {late})")
             await engine.db.signals.update_one({"_id": ObjectId(sid)}, {"$set": {"ai_decision": "TARDIA", "note": f"No ejecutada · {why}"}})
             _note(engine, symbol, 2, "PASS", why, res["confidence"])
-            await engine.log("RISK", f"{symbol}: {res['decision']} aprobada pero descartada · {why} ({m['close']:.6g} → {px:.6g})")
+            await engine.log("RISK", f"{symbol}: {res['decision']} aprobada pero descartada · {why} ({ref:.6g} → {px:.6g})")
             seen = engine.__dict__.setdefault("funnel_late_keys", set())
             if candle_key not in seen:   # one shadow per candle: what the late fill would have done
                 seen.add(candle_key)

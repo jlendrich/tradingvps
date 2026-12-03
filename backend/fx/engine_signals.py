@@ -117,7 +117,7 @@ class SignalsMixin:
                 await self.close_position(str(d["_id"]), None, EXIT_REASON)
 
     async def _blocks(self, symbol: str, settings: FxSettings, acc: dict, side: str = None, horizon: str = "short"):
-        open_docs = await self.db.positions.find({}, {"symbol": 1, "side": 1, "horizon": 1, "exit_mode": 1, "strategy": 1}).to_list(100)
+        open_docs = await self.db.positions.find({}, {"symbol": 1, "side": 1, "horizon": 1, "exit_mode": 1, "strategy": 1, "breakeven": 1}).to_list(100)
         open_syms = [p["symbol"] for p in open_docs]
         if not market_open():
             return "mercado cerrado", "MERCADO", open_syms

@@ -287,7 +287,8 @@ class TestIntegrationF_CounterTrend:
             return {"decision": "SELL", "confidence": 80, "sl": 100.8, "tp": 98.0, "rule": None, "reasoning": "contra OK", "model": "deep", "ms": 1}
         monkeypatch.setattr(funnel_mod, "stage2", s2)
         await funnel_mod.run(eng, s)
-        assert len(eng.opened) == 1
+        assert eng.opened == []   # iter138: a supply edge against 4H + 1H ALCISTA is vetoed (0 % win rate in production)
+        assert any("EXTREMO_OFERTA anulado" in t for _, t in eng.logs)
 
 
 class TestIntegrationG_RegimeAndVolume:
@@ -395,3 +396,5 @@ class TestNoFalsePositives:
              "demand": {"low": 97.0, "high": 97.2, "touches": 2, "dist_atr": 2.6}}
         assert funnel.range_edge(m) is None
 
+
+pytestmark = pytest.mark.usefixtures("no_trend_entry_lock")   # iter138 RSI / MTF-alignment lock is covered by test_iter138

@@ -458,3 +458,6 @@ class TestFollowUpGuards:
         assert funnel.DEEP_COOLDOWN_SEC == 300 and "15m" not in funnel.FOLLOW_UPS
         src = inspect.getsource(funnel.run)
         assert "if follow[1] else DEEP_COOLDOWN_SEC" in src and "tf in FOLLOW_UPS and engine.__dict__.get(\"funnel_opened\"" in src
+
+
+pytestmark = pytest.mark.usefixtures("no_trend_entry_lock")   # iter138 RSI / MTF-alignment lock is covered by test_iter138

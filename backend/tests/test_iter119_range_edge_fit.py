@@ -214,3 +214,6 @@ async def test_choppy_regime_without_edge_keeps_trend_band_and_02_gap(monkeypatc
     eng, s = _run(monkeypatch, side="short", edge=None, ai_sl_atr=1.0, opposite_atr=1.3, regime="RANGO / CHOPPY")   # 1.25 + 0.2 > 1.3
     await funnel.run(eng, s)
     assert not eng.opened and any("0.2 ATR de margen" in t for _, t in eng.logs)
+
+
+pytestmark = pytest.mark.usefixtures("no_trend_entry_lock")   # iter138 RSI / MTF-alignment lock is covered by test_iter138

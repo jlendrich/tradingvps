@@ -244,3 +244,6 @@ class TestRichSwingFallback:
         m = funnel.metrics(df, i, True, closes[i], True)
         window = df.iloc[max(2, i - funnel.SWING_BARS + 1):i + 1]
         assert m["swing_low"] == pytest.approx(float(window["low"].min()), rel=1e-9)
+
+
+pytestmark = pytest.mark.usefixtures("no_trend_entry_lock")   # iter138 RSI / MTF-alignment lock is covered by test_iter138

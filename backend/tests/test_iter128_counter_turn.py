@@ -270,3 +270,6 @@ async def test_closed_trade_keeps_its_target_path(rr):
                  reason="TP", opened_at="2026-01-01T00:00:00+00:00").to_mongo().get("rr_target") == rr
     for mod in (engine, engine_positions):
         assert "strategy=p.strategy, rr_target=p.rr_target," in inspect.getsource(mod)
+
+
+pytestmark = pytest.mark.usefixtures("no_trend_entry_lock")   # iter138 RSI / MTF-alignment lock is covered by test_iter138

@@ -162,6 +162,11 @@ def _sig(client, combo, side, settings, judge_fn=None, warm=0.0, cal=None):
         judge.judge = judge_fn
     real_cal = old[2]
     context.calendar = cal or (lambda s: {**real_cal(s), "blocked": None})   # a real red USD event in the window must not flip the gate tests
+    if not getattr(client, "_keep_open", False):   # scratch DB: an order / position left by an earlier suite must not turn the gate into «ya hay una posición»
+        async def _flat():
+            await client.bot.db.of_orders.update_many({"symbol": combo["symbol"], "status": "open"}, {"$set": {"status": "cancelled"}})
+            await client.bot.db.of_positions.update_many({"symbol": combo["symbol"], "status": "open"}, {"$set": {"status": "closed"}})
+        client.portal.call(_flat)
     try:
         client.portal.call(client.bot._signal, combo, side, b, st, settings, bar)
     finally:
@@ -195,7 +200,7 @@ class TestEngineGate:
 
     def test_low_confidence_pass(self, client):
         sig = _sig(client, _combo("ETH_vwap_reclaim"), 1, S, judge_fn=_approve("BUY", 54))
-        assert sig["decision"] == "PASS" and "54" in sig["note"] and sig["executed"] is False
+        assert sig["decision"] == "PASS" and "54" in sig["note"] and sig["executed"] is False, sig.get("note")
 
     def test_side_mismatch_pass(self, client):
         sig = _sig(client, _combo("ETH_vwap_reclaim"), 1, S, judge_fn=_approve("PASS", 90))
@@ -216,7 +221,11 @@ class TestEngineGate:
         qty = min(10000 * 0.01 / risk, 10000 * 5 / o[0]["limit"])
         assert o[0]["risk"] == pytest.approx(risk)
         assert o[0]["qty"] == pytest.approx(qty) and o[0]["expires"] - time.time() == pytest.approx(2 * 900, abs=30)
-        busy = _sig(client, _combo("ETH_vwap_reclaim"), -1, S, judge_fn=_approve("SELL", 90))
+        client._keep_open = True   # this call must see the order just placed
+        try:
+            busy = _sig(client, _combo("ETH_vwap_reclaim"), -1, S, judge_fn=_approve("SELL", 90))
+        finally:
+            client._keep_open = False
         assert busy["decision"] == "BLOQUEADA" and "ya hay" in busy["note"]
         mx = _sig(client, _combo("SOL_cvd_divergence"), 1, {**S, "max_positions": 1}, judge_fn=_approve("BUY", 90))
         assert mx["decision"] == "BLOQUEADA" and "máximo" in mx["note"]
