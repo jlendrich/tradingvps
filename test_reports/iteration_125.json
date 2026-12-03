@@ -1,0 +1,27 @@
+{
+  "summary": "Iter138 profit-leak fixes (backend only). New tests/test_iter138_profit_leaks.py (45 tests) covers range_mtf_veto (unit, plus run() drop at stage 0 / continue with range_edge None), trend_entry_block (RSI 65/36 boundaries, range exemption, MTF alignment, turn/ext exemptions, no-MTF engines), sl_cooldown (unit with fake trades.find_one, 15m/1h windows, other side/older/no db, run() RISK drop), FX exposure_counts/exposure_block breakeven, FxEngine._blocks projection (fake self, real SignalsMixin._blocks), and the _deep late check (live 0.36 TARDIA / 0.34 opens measured from m['price']; close scan uses m['close'] + funnel_late_atr 0.60). All 45 pass. Full suite: 1130 passed, 17 skipped, 0 failed (1085 + 45).",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "funnel.run stage 0", "issue": "For a range-only pair (trend_gate fails) the SCAN log 'pasa al modelo rápido por la vía de extremo de rango' is written BEFORE range_mtf_veto runs, so a vetoed pair logs 'passes to the fast model' and then 'anulado' in the same cycle. That's confusing in the diagnostics. Move the SCAN log after the veto, or skip it when vetoed."},
+      {"endpoint": "funnel.sl_cooldown", "issue": "It only looks at the pair's most recent SL (find_one sorted by closed_at). If the last SL was on the opposite side, an earlier but still recent SL on the requested side is ignored. This matches the spec ('last Stop Loss of that pair'), but check that this is what you want. Sorting closed_at as a string depends on a consistent ISO format, which now_iso gives."}
+    ]
+  },
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": ["/app/backend/tests/test_iter138_profit_leaks.py", "/app/test_reports/pytest/pytest_iter138.xml"],
+  "action_items": [
+    "Optional: emit the range-path SCAN log only after range_mtf_veto has passed",
+    "Note: uvicorn --reload watches backend/tests. Editing a test file while the suite runs restarted the backend, and it hung after 'Finished server process' (curl 000) until 'supervisorctl restart backend'. That caused 146 transient API-test timeouts in the first run. Consider excluding tests/ from reload."
+  ],
+  "critical_code_review_comments": [
+    "range_mtf_veto / trend_entry_block / sl_cooldown are small and read correctly; trend_entry_block runs before the EMA9/21 cross check as intended.",
+    "The stage-1 candidate filtering (including the new locks) only runs when stage1 is called again; cached s1 candidates were already filtered, so this is fine.",
+    "exposure_block has only one caller (fx/engine_signals._blocks), and its projection includes breakeven, so no other exposure path is missing the field."
+  ],
+  "updated_files": ["/app/backend/tests/test_iter138_profit_leaks.py"],
+  "success_rate": {"backend": "100%", "frontend": "N/A (skipped as requested)"},
+  "seed_data_creation": "None. All tests use in-memory fakes, and no DB records were created.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run with: cd /app/backend && python3 -m pytest tests -n 0 -q (1130 passed / 17 skipped expected). Do not edit files under backend/ while the suite runs: the backend hot-reload can hang, and the API tests then time out. The iter138 late-entry tests patch funnel.forming_minute / live_candle to simulate a follow-up scan on 15m, with close=99.5 vs price=100 so the reference can be seen. Bots were not started; the backend was restarted once (bots stay DETENIDO)."
+}

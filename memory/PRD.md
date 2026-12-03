@@ -906,3 +906,11 @@ Build spec (next): new bot "Order Flow AI" (own collections of_*, /api/of, route
 
 ### Bybit · selector maker / mercado (2026-12-01)
 - Settings panel (App.js → SettingsPanel extraSelects) adds «Tipo de orden de entrada»: maker (post-only limit, 0.02 %, waits maker_wait_bars, discarded if unfilled) or market (0.055 %). Backend already had Settings.entry_order_type (validated, 422 on other values) used by engine.funnel_open. Verified via curl + UI save screenshot.
+
+### 5 fugas de rentabilidad (2026-12-01, iteration 125)
+- funnel.range_mtf_veto: EXTREMO_DEMANDA vetoed if tfs[0] BAJISTA or tfs[1] BAJISTA with ADX ≥ 20 (mirror for supply); a pair that only came through the range path is dropped at stage 0, otherwise range_edge = None.
+- funnel.trend_entry_block (post stage 1, non-range): LONG RSI > 65 / SHORT RSI < 36 dropped; MTF engines need tfs[0] or tfs[1] in favour unless a same-side confirmed turn or an overextension rebound.
+- funnel.sl_cooldown: same pair + side blocked for 3 candles after that pair's last SL («enfriamiento tras Stop Loss reciente (espera 3 velas)»).
+- fx.filters.exposure_counts ignores breakeven positions; FxEngine._blocks projects breakeven.
+- _deep late check: follow-up scans (m.live) measure from m.price with LIVE_LATE_ATR 0.35; candle-close scans keep m.close + funnel_late_atr 0.60.
+- Tests: older suites using MIXTA frames opt out via conftest fixture no_trend_entry_lock (pytestmark); iter107 counter-trend supply test now expects the veto; iter133 _sig flattens its symbol in the scratch DB (order-dependent flake). New tests/test_iter138_profit_leaks.py (45). Full suite 1130 passed, 17 skipped.
