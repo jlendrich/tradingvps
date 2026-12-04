@@ -28,10 +28,41 @@ const TOUCH = [
     [["ema27_safety_close_atr", "Distancia más allá de la EMA27 (×ATR)", 0.1, 0.5]], "ema27_safety_close_on"],
 ];
 
+const SELECT = "h-8 rounded-sm border border-[#1E293B] bg-[#07090E] px-2 text-xs text-slate-200";
+
+function C2Entry({ form, set }) {
+  const field = (k, label, hint, step, min, def) => (
+    <label className="block">
+      <span className="mb-1 block font-mono text-[10px] uppercase tracking-wider text-slate-500">{label}</span>
+      <Input data-testid={`settings-${k.replaceAll("_", "-")}-input`} type="number" step={step} min={min} value={form[k] ?? def}
+        onChange={(e) => set(k, e.target.value)} className="num h-8 w-full border-[#1E293B] bg-[#07090E] text-xs" />
+      <span className="mt-1 block text-[11px] text-slate-500">{hint}</span>
+    </label>
+  );
+  return (
+    <div data-testid="c2-entry-card" className="mt-3 rounded-sm border border-[#1E293B] bg-[#07090E]/60 p-2.5">
+      <p className="text-sm text-slate-200">Entrada, tamaño y stop loss</p>
+      <div className="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <label className="block">
+          <span className="mb-1 block font-mono text-[10px] uppercase tracking-wider text-slate-500">Leer el cruce en</span>
+          <select data-testid="settings-c2-entry-source-select" value={form.c2_entry_source || "live"} onChange={(e) => set("c2_entry_source", e.target.value)} className={`${SELECT} w-full`}>
+            <option value="live">Precio en vivo (vela en curso)</option>
+            <option value="closed">Última vela cerrada</option>
+          </select>
+          <span className="mt-1 block text-[11px] text-slate-500">En vivo revisa cada 15 s y abre en cuanto se cruzan; la salida por cruce contrario también es en vivo.</span>
+        </label>
+        {field("c2_size_usdt", "Tamaño por operación (USDT)", "Valor de la posición (no el margen). Margen = tamaño ÷ apalancamiento.", 10, 5, 100)}
+        {field("c2_sl_r", "Stop loss (N × R)", `Pérdida si salta el SL = N × tu riesgo por operación (${form.risk_per_trade ?? 1}% de la cuenta). Por defecto 1R.`, 0.1, 0.1, 1)}
+      </div>
+    </div>
+  );
+}
+
 export default function EmaTestSettings({ form, set, meta, main = false, lab = false }) {
   if (!("ema_test_enabled" in form)) return null;
   const on = main || !!form.ema_test_enabled;
   const fx = !!meta?.sessions;
+  const simple = !!meta?.simple_cross;  // Cripto Bot 2: any new cross, fixed USDT size, SL at N×R
   const syms = form.ema_test_symbols || [];
   const toggleSym = (s) => set("ema_test_symbols", syms.includes(s) ? syms.filter((x) => x !== s) : [...syms, s]);
   return (
@@ -50,14 +81,14 @@ export default function EmaTestSettings({ form, set, meta, main = false, lab = f
           <FlaskConical className="mt-0.5 h-4 w-4 shrink-0 text-fuchsia-300" />
           <span>
             <span className="block font-display text-[13px] font-semibold uppercase tracking-wide text-fuchsia-200">Test Cruce EMA 9/21 <span className="ml-1 rounded-sm bg-fuchsia-500/30 px-1 text-[9px] text-fuchsia-100">EXPERIMENTAL</span></span>
-            <span className="block text-[11px] text-slate-400">EMA9 cruza EMA21 al cierre de la vela ({form.timeframe}) → largo al alza, corto a la baja. Sin TP ni stop normal (solo SL de seguridad {form.ema_sl_atr ?? 3}×ATR): cierra y se invierte en el siguiente cruce contrario.</span>
+            {simple ? <span data-testid="c2-entry-summary" className="block text-[11px] text-slate-400">Abre en cuanto hay un cruce nuevo: compra si la EMA9 queda por encima de la EMA21 y venta si queda por debajo ({form.c2_entry_source === "closed" ? "última vela cerrada" : "precio en vivo, vela en curso"}). Sin TP: cierra y se invierte en el cruce contrario; SL a {form.c2_sl_r ?? 1}R.</span> : <span className="block text-[11px] text-slate-400">EMA9 cruza EMA21 al cierre de la vela ({form.timeframe}) → largo al alza, corto a la baja. Sin TP ni stop normal (solo SL de seguridad {form.ema_sl_atr ?? 3}×ATR): cierra y se invierte en el siguiente cruce contrario.</span>}
           </span>
         </span>
         <Switch data-testid="settings-ema-test-enabled-switch" checked={on} onCheckedChange={(v) => set("ema_test_enabled", v)} className="data-[state=checked]:bg-fuchsia-500" />
       </label>
       <p data-testid="ema-test-warning" className="mt-2 flex items-start gap-1.5 rounded-sm border border-amber-500/40 bg-amber-500/10 px-2 py-1.5 text-[11px] text-amber-200">
         <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-        <span>Riesgo alto: estas operaciones no tienen take profit ni stop normal, solo un SL de seguridad a {form.ema_sl_atr ?? 3}×ATR (ni paper ni REAL), ignoran la IA de aprobación, el embudo{fx ? ", las sesiones permitidas" : ""} y los filtros de mercado, y no cuentan en «Máx. posiciones». El tamaño se calcula con ese SL de 3×ATR y tu riesgo por operación. Rentabilidad no comprobada: úsalo con capital que puedas arriesgar. Son inmunes también a la revisión IA de posiciones abiertas. Al apagar el test, las posiciones abiertas siguen hasta su cruce de cierre.{fx ? " Solo el límite de pérdida diaria y el cierre de fin de semana (si está activo) las cierran antes." : ""}</span>
+        <span>Riesgo alto: estas operaciones no tienen take profit ni stop normal, solo un SL de seguridad a {simple ? `${form.c2_sl_r ?? 1}R` : `${form.ema_sl_atr ?? 3}×ATR`} (ni paper ni REAL), ignoran la IA de aprobación, el embudo{fx ? ", las sesiones permitidas" : ""} y los filtros de mercado, y no cuentan en «Máx. posiciones». {simple ? `Tamaño fijo de ${form.c2_size_usdt ?? 100} USDT por operación.` : `El tamaño se calcula con ese SL de ${form.ema_sl_atr ?? 3}×ATR y tu riesgo por operación.`} Rentabilidad no comprobada: úsalo con capital que puedas arriesgar. Son inmunes también a la revisión IA de posiciones abiertas. Al apagar el test, las posiciones abiertas siguen hasta su cruce de cierre.{fx ? " Solo el límite de pérdida diaria y el cierre de fin de semana (si está activo) las cierran antes." : ""}</span>
       </p>
       <div className="mt-2">
         <p className="mb-1.5 font-mono text-[10px] uppercase tracking-wider text-slate-500">Pares del test ({syms.length})</p>
@@ -72,7 +103,8 @@ export default function EmaTestSettings({ form, set, meta, main = false, lab = f
         <p className="text-[11px] text-slate-500">Pulsa un par para encenderlo o apagarlo en el test. Operan aunque no estén en «Pares a operar». Las operaciones del test llevan la etiqueta «Cruce EMAs Especial» en posiciones e historial.</p>
       </div>
       </>}
-      {(main || lab) && (
+      {simple && <C2Entry form={form} set={set} />}
+      {(main || lab) && !simple && (
         <div className="mt-3 flex flex-wrap items-center gap-3 rounded-sm border border-[#1E293B] bg-[#07090E]/60 p-2.5">
           <div className="min-w-[180px] flex-1">
             <p className="text-sm text-slate-200">Stop loss (N × ATR)</p>
@@ -98,7 +130,7 @@ export default function EmaTestSettings({ form, set, meta, main = false, lab = f
           <p data-testid="ema-close-beyond-hint" className="text-[11px] text-slate-500">Con la operación abierta, si una vela cierra por debajo de la EMA 27 (en un largo) o por encima (en un corto), la posición se cierra sin esperar al cruce contrario. Una mecha que cruza la EMA 27 y vuelve no cierra la operación: solo cuenta el precio de cierre.</p>
         </div>
       )}
-      {!main && <div className="mt-3 rounded-sm border border-[#1E293B] bg-[#07090E]/60 p-2.5">
+      {!main && !simple && <div className="mt-3 rounded-sm border border-[#1E293B] bg-[#07090E]/60 p-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <p className="text-sm text-slate-200">Filtro de lateral (ADX)</p>
@@ -115,7 +147,7 @@ export default function EmaTestSettings({ form, set, meta, main = false, lab = f
           </div>
         )}
       </div>}
-      <div className="mt-3 rounded-sm border border-[#1E293B] bg-[#07090E]/60 p-2.5">
+      {!simple && <div className="mt-3 rounded-sm border border-[#1E293B] bg-[#07090E]/60 p-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <p className="text-sm text-slate-200">Entrada confirmada (ADX + EMAs cercanas)</p>
@@ -135,7 +167,7 @@ export default function EmaTestSettings({ form, set, meta, main = false, lab = f
             <p className="text-[11px] text-slate-500 sm:col-span-3">Por defecto ADX 24 · 0.5×ATR · 20 velas. Ajusta el plazo de velas a tu temporalidad y compáralo en Backtest.</p>
           </div>
         )}
-      </div>
+      </div>}
       {[...(main || lab ? EXITS : []), ...TOUCH].map(([key, title, hint, fields, onKey = `ema_${key}_on`]) => (
         <div key={key} data-testid={`ema-exit-${key}`} className="mt-3 rounded-sm border border-[#1E293B] bg-[#07090E]/60 p-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">

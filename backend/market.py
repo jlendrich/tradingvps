@@ -32,7 +32,8 @@ async def candle_scan_loop(engine):
     while True:
         settings = await engine.get_settings()
         now = time.time()
-        sync, delay, only = engine.candle_sync, getattr(engine, "candle_delay", CANDLE_DELAY_SEC), getattr(engine, "candle_only", False)
+        sync, delay = engine.candle_sync, getattr(engine, "candle_delay", CANDLE_DELAY_SEC)
+        only = engine.is_candle_only(settings) if hasattr(engine, "is_candle_only") else getattr(engine, "candle_only", False)
         if settings.timeframe != tf:
             tf, due = settings.timeframe, next_candle_scan(settings.timeframe, now, delay)
         normal = not sync or engine.scan_full or now >= due
@@ -54,7 +55,7 @@ async def candle_scan_loop(engine):
                 await engine.log("ERROR", f"Error en escaneo: {e}")
         first = False
         nxt = min(due, followup.next_ts(time.time(), delay, settings) or due) if fu_on else due
-        wait = settings.scan_interval_sec if not sync else max(0.5, min(nxt - time.time(), TEST_SCAN_SEC) if test else nxt - time.time())
+        wait = settings.scan_interval_sec if not sync else max(0.5, min(nxt - time.time(), getattr(engine, "test_scan_sec", TEST_SCAN_SEC)) if test else nxt - time.time())
         engine.next_scan_ts = time.time() + wait if not sync else nxt
         try:
             await asyncio.wait_for(engine.scan_event.wait(), timeout=wait)

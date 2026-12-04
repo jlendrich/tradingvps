@@ -404,6 +404,22 @@ def _ema_test_confirmed(df, i, c: dict) -> Optional[dict]:
     return {**_signal("long" if long else "short", a, sl, tp, EMA_TEST, reasons, 3, int(a["ts"])), "exit_mode": "cross"}
 
 
+def simple_cross(df, i) -> Optional[dict]:
+    """Cripto Bot 2: a NEW EMA9/21 cross between candle i-1 (closed) and candle i (closed, or the live forming one) · no colour, ADX or confirmation.
+    SL/TP are placeholders: the bot sets the SL from its fixed size and N×R."""
+    a, b = df.iloc[i], df.iloc[i - 1]
+    if a["ema9"] > a["ema21"] and b["ema9"] <= b["ema21"]:
+        side = "long"
+    elif a["ema9"] < a["ema21"] and b["ema9"] >= b["ema21"]:
+        side = "short"
+    else:
+        return None
+    long = side == "long"
+    sl, tp = _atr_levels(a, long, None, SAFETY_SL_ATR, 2 * SAFETY_SL_ATR)
+    reasons = [f"EMA9 {'por encima' if long else 'por debajo'} de la EMA21 tras un cruce nuevo", "Cripto Bot 2 · SL por N×R con tamaño fijo · salida y giro en el cruce contrario"]
+    return {**_signal(side, a, sl, tp, EMA_TEST, reasons, 3, int(a["ts"])), "exit_mode": "cross"}
+
+
 def candle_colour_ok(a, long: bool) -> bool:
     """The signal candle must close green for a buy and red for a sell."""
     return float(a["close"]) > float(a["open"]) if long else float(a["close"]) < float(a["open"])

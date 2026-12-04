@@ -12,7 +12,7 @@ from fx.engine_core import PrefixedDB
 from models import Settings, SettingsUpdate, Position, Trade, Signal, LogEntry, ResetRequest, BacktestRequest, AVAILABLE_SYMBOLS, TIMEFRAMES, now_iso
 from market import TF_SECONDS
 from indicators import build_df, trend_label
-from strategies import ema_test, ema_test_params, EMA_TEST, STRATEGY_INFO
+from strategies import ema_test, ema_test_params, simple_cross, exit_signal, EMA_TEST, EXIT_REASON, STRATEGY_INFO
 from backtest import run_backtest
 from risk import trade_rules, pnl, partial_qty, FEE_RATE, SLIPPAGE
 from fx import risk as fx_risk
@@ -29,6 +29,7 @@ DEFAULT_PAIRS = ["BTCUSDT", "ETHUSDT", "SOLUSDT", "XRPUSDT"]
 
 logger = logging.getLogger(__name__)
 LIVE_LABS = ("lab", "cripto2")
+SIMPLE_CROSS_LABS = ("cripto2",)  # entry on any new EMA9/21 cross (live or closed candle), fixed USDT size, SL at N×R
 
 
 class LabEngine(TradingEngine):
@@ -126,6 +127,7 @@ class LabEngine(TradingEngine):
         self.live_store = LabBybitStore(self.db) if self.live_capable else None
         self.cfg = LabBybitConfig()
         self._partial_fail = {}
+        self.simple_cross = key in SIMPLE_CROSS_LABS
 
     async def apply_config(self, cfg):
         """The main app config never drives a lab: the 1h lab has its own Bybit connection (apply_live)."""
@@ -225,7 +227,51 @@ class LabEngine(TradingEngine):
             await self.db.equity.insert_one({"ts": now_iso(), "equity": s["equity"], "balance": s["balance"], "net_deposits": nd})
 
     candle_sync, candle_only, candle_delay = True, True, 7  # one scan per closed candle of the lab timeframe, 7 s after the close (entries and exits are candle-close decisions)
-    ai_gate, close_beyond_exit_ema, sessions_filter = False, True, True
+    ai_gate, close_beyond_exit_ema, sessions_filter, followups = False, True, True, False
+    test_scan_sec = 15  # Cripto Bot 2 with live entries: re-reads the forming candle every 15 s
+
+    def is_candle_only(self, settings: Settings) -> bool:
+        return not (self.simple_cross and settings.c2_entry_source == "live")
+
+    async def _c2_levels(self, sig: dict, settings: Settings) -> bool:
+        """Cripto Bot 2: size = c2_size_usdt, SL where the loss = c2_sl_r × risk per trade. False (logged) when it cannot be placed."""
+        if self.live and self.broker:
+            equity = (await self.broker.wallet(max_age=0))["equity"]
+        else:
+            equity = (await self.account_summary())["equity"]
+        price, long = sig["price"], sig["side"] == "long"
+        loss = equity * settings.risk_per_trade / 100 * settings.c2_sl_r
+        dist = loss / (settings.c2_size_usdt / price)
+        if dist <= 0 or (long and dist >= price):
+            await self.log("RISK", f"{sig.get('symbol', '')}: SL de {settings.c2_sl_r:g}R imposible con un tamaño de {settings.c2_size_usdt:g} USDT · sube el tamaño")
+            return False
+        sig.update(sl=price - dist if long else price + dist, tp=price + 2 * dist if long else price - 2 * dist, risk_r=settings.c2_sl_r)
+        sig["reasons"] = [*sig["reasons"], f"Tamaño {settings.c2_size_usdt:g} USDT · SL a {settings.c2_sl_r:g}R = {loss:.2f} USDT ({dist:.6g} desde la entrada)"]
+        return True
+
+    async def open_position(self, symbol: str, sig: dict, settings: Settings, signal_id: str, **kw):
+        if sig.get("risk_r"):  # Cripto Bot 2: the size is sig-driven (risk × N over the N×R distance = the fixed USDT size)
+            settings = settings.model_copy(update={"risk_per_trade": settings.risk_per_trade * sig["risk_r"]})
+        return await super().open_position(symbol, sig, settings, signal_id, **kw)
+
+    async def _c2_scan_symbol(self, symbol: str, df, settings: Settings, normal: bool, test_syms: set):
+        """Cripto Bot 2: closed-candle exits only on candle-close scans; live mode also exits (and reverses) when the live EMAs turn against the position."""
+        live = settings.c2_entry_source == "live"
+        i = len(df) - 1 if live else len(df) - 2
+        if self.running and normal:
+            await self._exit_on_cross(symbol, df, len(df) - 2, settings.timeframe, settings)
+        if self.running and live:
+            row = df.iloc[i]
+            async for d in self.db.positions.find({"symbol": symbol, "strategy": EMA_TEST}, {"_id": 1, "side": 1}):
+                if exit_signal(EMA_TEST, d["side"], row):
+                    await self.log("INFO", f"{symbol}: EMA9/EMA21 cruzadas en contra de la posición {d['side'].upper()} (precio en vivo) · cierre y giro")
+                    await self.close_position(str(d["_id"]), None, EXIT_REASON)
+        sig = simple_cross(df, i) if symbol in test_syms else None
+        if sig and self.running:
+            sig["symbol"] = symbol
+            if await self._c2_levels(sig, settings):
+                await self._handle_test_signal(symbol, sig, settings, df)
+        return sig, df.iloc[i]
 
     async def scan_once(self, settings: Settings, normal: bool = True):
         self.scanning = True
@@ -236,6 +282,13 @@ class LabEngine(TradingEngine):
             for symbol in list(dict.fromkeys([*settings.ema_test_symbols, *open_test])):
                 try:
                     df = build_df(await self.market.fetch_klines(symbol, settings.timeframe, 300, cache_sec=5))  # never a copy cached before the candle closed
+                    if self.simple_cross:
+                        tsig, row = await self._c2_scan_symbol(symbol, df, settings, normal, test_syms)
+                        found += bool(tsig and self.running)
+                        self.analysis[symbol] = {"trend": trend_label(row), "rsi": round(float(row["rsi"]), 1), "macd_hist": float(row["macd_hist"]),
+                                                 "adx": round(float(row["adx"]), 1), "htf": None, "signal": tsig["side"] if tsig else None,
+                                                 "signal_strategy": EMA_TEST if tsig else None, "updated_at": now_iso()}
+                        continue
                     i = len(df) - 2
                     row = df.iloc[i]
                     if self.running:
@@ -250,7 +303,7 @@ class LabEngine(TradingEngine):
                 except Exception as e:
                     await self.log("ERROR", f"{symbol}: {e}")
             self.last_scan = now_iso()
-            if self.running:
+            if self.running and (normal or not self.simple_cross):
                 await self.log("SCAN", f"Escaneo {settings.timeframe} completado · {len(test_syms)} pares en test · {found} cruces")
         finally:
             self.scanning = False
@@ -274,7 +327,8 @@ def build_router(lab: LabEngine, require_auth) -> APIRouter:
     @r.get("/meta")
     async def meta():
         return {"symbols": AVAILABLE_SYMBOLS, "timeframes": TIMEFRAMES, "strategies": [EMA_TEST], "strategy_keys": [], "strategy_info": STRATEGY_INFO,
-                "long_horizon_keys": [], "signal_modes": [], "mode_info": {}, "profiles": [], "session_list": [{"id": x[0], "name": x[1]} for x in SESSIONS]}
+                "long_horizon_keys": [], "signal_modes": [], "mode_info": {}, "profiles": [], "session_list": [{"id": x[0], "name": x[1]} for x in SESSIONS],
+                "simple_cross": lab.simple_cross}
 
     @r.get("/overview")
     async def overview():

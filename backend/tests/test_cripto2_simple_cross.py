@@ -1,0 +1,178 @@
+"""Cripto Bot 2: entry on any new EMA9/21 cross (live forming candle or last closed), fixed USDT size, SL at N×R."""
+import asyncio
+from types import SimpleNamespace
+
+import pandas as pd
+import pytest
+import requests
+
+import lab
+import strategies
+from indicators import build_df
+from models import Settings
+
+API = "http://localhost:8001"
+
+
+_BASE = build_df([[i * 300_000, 100 + (i % 3), 101 + (i % 3), 99 + (i % 3), 100 + (i % 3), 10] for i in range(260)]).iloc[-3:].reset_index(drop=True)
+
+
+def _df(e9, e21, opens=None, closes=None):
+    n = len(e9)
+    base = pd.concat([_BASE.iloc[[-1]]] * n, ignore_index=True)
+    closes = closes or [100.0] * n
+    over = {"ts": [i * 300_000 for i in range(n)], "open": opens or closes, "high": [c + 1 for c in closes], "low": [c - 1 for c in closes],
+            "close": closes, "atr": [1.0] * n, "ema9": e9, "ema21": e21, "adx": [5.0] * n}
+    for k, v in over.items():
+        base[k] = v
+    return base
+
+
+def test_simple_cross_ignores_colour_and_adx():
+    # long cross on a RED candle with ADX 5: the classic test rejects it, Cripto Bot 2 opens
+    df = _df([99, 101], [100, 100], opens=[100, 102], closes=[100, 100.5])
+    assert strategies.simple_cross(df, 1)["side"] == "long"
+    assert strategies.ema_test(df, 1) is None
+    df = _df([101, 99], [100, 100], opens=[100, 99], closes=[100, 100.5])  # short cross on a green candle
+    assert strategies.simple_cross(df, 1)["side"] == "short"
+
+
+def test_simple_cross_needs_a_new_cross():
+    assert strategies.simple_cross(_df([101, 102], [100, 100]), 1) is None  # already above: no new cross
+    assert strategies.simple_cross(_df([99, 98], [100, 100]), 1) is None
+    assert strategies.simple_cross(_df([100, 101], [100, 100]), 1)["side"] == "long"  # equal → above counts
+
+
+class _Col:
+    def __init__(self, docs=()):
+        self.docs = list(docs)
+
+    def find(self, q=None, proj=None):
+        docs = [d for d in self.docs if all(d.get(k) == v for k, v in (q or {}).items() if not isinstance(v, dict))]
+
+        class C:
+            def __aiter__(s):
+                s.it = iter(docs)
+                return s
+
+            async def __anext__(s):
+                try:
+                    return next(s.it)
+                except StopIteration:
+                    raise StopAsyncIteration
+
+            async def to_list(s, n):
+                return docs
+        return C()
+
+
+def _lab(equity=1000.0, positions=()):
+    e = lab.LabEngine.__new__(lab.LabEngine)
+    e.simple_cross, e.running, e.logs, e.closed, e.handled = True, True, [], [], []
+    e.broker, e.cfg, e.live = None, SimpleNamespace(mode="PAPER"), False
+    e.db = SimpleNamespace(positions=_Col(positions))
+    e.ema27 = {}
+
+    async def acc():
+        return {"equity": equity}
+
+    async def log(*a):
+        e.logs.append(a)
+
+    async def close(pid, price, reason):
+        e.closed.append(reason)
+
+    async def handle(symbol, sig, settings, df):
+        e.handled.append(sig)
+
+    async def exit_on_cross(*a, **k):
+        e.logs.append(("EXIT_CLOSED_CANDLE",))
+    e.account_summary, e.log, e.close_position, e._handle_test_signal, e._exit_on_cross = acc, log, close, handle, exit_on_cross
+    return e
+
+
+@pytest.mark.parametrize("side,r", [("long", 1.0), ("short", 1.0), ("long", 2.5)])
+def test_c2_levels_fixed_size_and_n_r(side, r):
+    e = _lab(1000.0)
+    s = Settings(risk_per_trade=1.0, c2_sl_r=r, c2_size_usdt=200.0)
+    sig = {"side": side, "price": 50.0, "reasons": []}
+    assert asyncio.run(e._c2_levels(sig, s))
+    qty = 200.0 / 50.0
+    loss = abs(sig["price"] - sig["sl"]) * qty
+    assert loss == pytest.approx(1000 * 0.01 * r)  # SL hit = N × risk
+    assert (sig["price"] - sig["sl"]) * (1 if side == "long" else -1) > 0 and sig["risk_r"] == r
+    # the sizing then yields exactly the fixed notional: qty = equity × (risk × N) / dist
+    assert 1000 * (1.0 * r) / 100 / abs(sig["price"] - sig["sl"]) * 50.0 == pytest.approx(200.0)
+
+
+def test_c2_levels_impossible_sl_blocked():
+    e = _lab(1000.0)
+    sig = {"side": "long", "price": 50.0, "reasons": []}
+    assert not asyncio.run(e._c2_levels(sig, Settings(risk_per_trade=5, c2_sl_r=10, c2_size_usdt=5)))
+    assert "imposible" in e.logs[-1][1]
+
+
+def test_open_position_scales_risk_by_r(monkeypatch):
+    seen = {}
+
+    async def sup(self, symbol, sig, settings, signal_id, **kw):
+        seen["risk"] = settings.risk_per_trade
+    monkeypatch.setattr(lab.TradingEngine, "open_position", sup)
+    e = _lab()
+    asyncio.run(e.open_position("SOLUSDT", {"risk_r": 2.0}, Settings(risk_per_trade=1.5), None, exit_mode="cross"))
+    assert seen["risk"] == 3.0
+    asyncio.run(e.open_position("SOLUSDT", {}, Settings(risk_per_trade=1.5), None))
+    assert seen["risk"] == 1.5
+
+
+def test_candle_only_by_source():
+    e = _lab()
+    assert e.is_candle_only(Settings(c2_entry_source="live")) is False
+    assert e.is_candle_only(Settings(c2_entry_source="closed")) is True
+    e.simple_cross = False
+    assert e.is_candle_only(Settings(c2_entry_source="live")) is True
+
+
+def test_live_scan_reverses_and_opens():
+    # open long, live forming candle crosses down → close the long, open the short
+    e = _lab(positions=[{"_id": "p1", "symbol": "SOLUSDT", "strategy": strategies.EMA_TEST, "side": "long"}])
+    df = _df([101, 101, 99], [100, 100, 100])
+    s = Settings(c2_entry_source="live", c2_size_usdt=100)
+    sig, _ = asyncio.run(e._c2_scan_symbol("SOLUSDT", df, s, False, {"SOLUSDT"}))
+    assert e.closed == [strategies.EXIT_REASON] and sig["side"] == "short" and e.handled and e.handled[0]["sl"] > 100
+    assert ("EXIT_CLOSED_CANDLE",) not in e.logs  # closed-candle exits only on candle-close scans
+
+
+def test_closed_mode_uses_last_closed_candle():
+    e = _lab()
+    df = _df([99, 101, 101], [100, 100, 100])  # cross on the closed candle (index 1); forming candle irrelevant
+    sig, _ = asyncio.run(e._c2_scan_symbol("SOLUSDT", df, Settings(c2_entry_source="closed"), True, {"SOLUSDT"}))
+    assert sig["side"] == "long" and ("EXIT_CLOSED_CANDLE",) in e.logs
+    e = _lab()
+    df = _df([99, 99, 101], [100, 100, 100])  # only the live candle crossed: closed mode waits
+    assert asyncio.run(e._c2_scan_symbol("SOLUSDT", df, Settings(c2_entry_source="closed"), True, {"SOLUSDT"}))[0] is None
+
+
+def test_other_labs_unchanged():
+    from deps import LABS
+    keys = {x.bot_key: x.simple_cross for x in LABS}
+    assert keys == {"lab": False, "lab4h": False, "cripto2": True}
+
+
+@pytest.fixture(scope="module")
+def h():
+    t = requests.post(f"{API}/api/auth/login", json={"password": "BlackCat2233@"}).json()["token"]
+    return {"Authorization": f"Bearer {t}"}
+
+
+def test_settings_roundtrip(h):
+    s = requests.get(f"{API}/api/cripto2/settings", headers=h).json()
+    assert s["c2_entry_source"] == "live" and s["c2_sl_r"] == 1.0 and s["c2_size_usdt"] == 100.0
+    assert requests.get(f"{API}/api/cripto2/meta", headers=h).json()["simple_cross"] is True
+    assert requests.get(f"{API}/api/lab/meta", headers=h).json()["simple_cross"] is False
+    assert requests.put(f"{API}/api/cripto2/settings", json={"c2_entry_source": "closed", "c2_sl_r": 2, "c2_size_usdt": 250}, headers=h).status_code == 200
+    s = requests.get(f"{API}/api/cripto2/settings", headers=h).json()
+    assert (s["c2_entry_source"], s["c2_sl_r"], s["c2_size_usdt"]) == ("closed", 2.0, 250.0)
+    for bad in ({"c2_entry_source": "x"}, {"c2_sl_r": 0}, {"c2_size_usdt": 1}):
+        assert requests.put(f"{API}/api/cripto2/settings", json=bad, headers=h).status_code == 422
+    requests.put(f"{API}/api/cripto2/settings", json={"c2_entry_source": "live", "c2_sl_r": 1, "c2_size_usdt": 100}, headers=h)

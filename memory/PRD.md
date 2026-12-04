@@ -850,3 +850,10 @@
 ## 2026-12 — Cripto Bot 2: BUY / SELL manual
 - LabDashboard: PriceChart con `trade` para MANUAL_BOTS (= ["cripto2"]) → botones Buy/Sell y diálogo de orden manual (SL/TP por ATR, riesgo %, gestión por operación: breakeven, trailing, parcial; sin tarjeta de IA). Usa /api/cripto2/manual-order (shared_routes): paper o REAL con la subcuenta propia (en REAL fusiona con la posición abierta del par como Bybit principal).
 - Las operaciones manuales llevan TP y gestión estándar (no cruce EMA); el TP se muestra en detalle/descarga aunque el bot sea "sin TP".
+
+## 2026-12 — Cripto Bot 2: entrada simple por cruce, tamaño fijo y SL N×R
+- Solo cripto2 (lab.SIMPLE_CROSS_LABS): abre en cualquier cruce NUEVO EMA9/21 (strategies.simple_cross), sin color de vela, ADX ni entrada confirmada.
+- `c2_entry_source` "live" (por defecto: vela en curso, escaneo cada 15 s, salida/giro también en vivo cuando las EMAs se ponen en contra; reglas de vela cerrada en cada cierre) | "closed" (última vela cerrada).
+- `c2_size_usdt` (100 por defecto, valor de la posición) y `c2_sl_r` (1R por defecto): SL donde la pérdida = N × riesgo por operación; el SL por ATR ya no se usa en este bot.
+- UI: tarjeta «Entrada, tamaño y stop loss» (meta.simple_cross); se ocultan filtro ADX, entrada confirmada y SL ×ATR. Tests: tests/test_cripto2_simple_cross.py.
+- Pendiente: el backtest de Cripto Bot 2 sigue usando la entrada/SL clásicos del Lab.
