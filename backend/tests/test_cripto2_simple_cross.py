@@ -390,3 +390,45 @@ def test_backtest_c2_partial_in_r():
     res = backtest.simulate(df, backtest.simple_cross_signals(df), 1.0, 3, trade_rules(Settings(c2_partial_on=True, c2_partial_r=0.5, c2_trail_on=True, c2_trail_r=1.0)),
                             1000.0, None, fixed=(200.0, 1.0), c2_slope=2.0)
     assert any(t["partial"] for t in res["trades"])
+
+
+def _aged_pos(side, minutes):
+    from datetime import datetime, timedelta, timezone
+    return [{"_id": "p1", "symbol": "SOLUSDT", "strategy": strategies.EMA_TEST, "side": side,
+             "opened_at": (datetime.now(timezone.utc) - timedelta(minutes=minutes)).isoformat()}]
+
+
+@pytest.mark.parametrize("age,delay,closes", [(2, 5, False), (6, 5, True), (0.5, 0, True)])
+def test_cross_exit_waits_delay(age, delay, closes):
+    e = _lab(positions=_aged_pos("short", age))
+    e._c2_waits = set()
+    asyncio.run(e._c2_scan_symbol("SOLUSDT", _df([99.0, 99.0, 100.5], [100, 100, 100]), Settings(c2_cross_delay_min=delay, c2_slope_min_atr=2), False, set()))
+    assert e.closed == ([strategies.EXIT_REASON] if closes else [])
+    if not closes:
+        assert any("ignorado" in a[1] for a in e.logs)
+
+
+def test_delay_does_not_hold_slope_exit():
+    e = _lab(positions=_aged_pos("long", 1))
+    e._c2_waits = set()
+    asyncio.run(e._c2_scan_symbol("SOLUSDT", _df([101.0, 101.0, 100.9], [100, 100, 100]), Settings(c2_cross_delay_min=30), False, set()))
+    assert e.closed == [strategies.SLOPE_REASON]
+
+
+def test_backtest_cross_delay():
+    import backtest
+    from risk import trade_rules
+    df = _bt_frame()
+    sigs = backtest.simple_cross_signals(df)
+    base = backtest.simulate(df, sigs, 1.0, 3, trade_rules(Settings()), 1000.0, None, fixed=(200.0, 1.0), c2_slope=2.0)
+    slow = backtest.simulate(df, sigs, 1.0, 3, trade_rules(Settings()), 1000.0, None, fixed=(200.0, 1.0), c2_slope=2.0, c2_delay_ms=10 ** 12)
+    assert any(t["reason"] == strategies.EXIT_REASON for t in base["trades"])
+    assert not any(t["reason"] == strategies.EXIT_REASON for t in slow["trades"])
+
+
+def test_cross_delay_setting_roundtrip(h):
+    assert requests.get(f"{API}/api/cripto2/settings", headers=h).json()["c2_cross_delay_min"] == 0
+    assert requests.put(f"{API}/api/cripto2/settings", json={"c2_cross_delay_min": 15}, headers=h).status_code == 200
+    assert requests.get(f"{API}/api/cripto2/settings", headers=h).json()["c2_cross_delay_min"] == 15
+    assert requests.put(f"{API}/api/cripto2/settings", json={"c2_cross_delay_min": -1}, headers=h).status_code == 422
+    requests.put(f"{API}/api/cripto2/settings", json={"c2_cross_delay_min": 0}, headers=h)

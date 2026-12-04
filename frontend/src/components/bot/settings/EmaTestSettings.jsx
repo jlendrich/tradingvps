@@ -92,11 +92,12 @@ function C2Entry({ form, set }) {
       <div data-testid="c2-exit-card" className="mt-3 border-t border-[#1E293B] pt-2.5">
         <p className="text-sm text-slate-200">Salidas (precio en vivo, revisadas cada 15 s)</p>
         <ul className="mt-1 list-disc space-y-0.5 pl-4 text-[11px] text-slate-400">
-          <li>La EMA9 cruza la EMA21 en contra de la operación: cierra al momento, sin esperar al cierre de la vela.</li>
+          <li>La EMA9 cruza la EMA21 en contra de la operación: cierra al momento, sin esperar al cierre de la vela (salvo la espera mínima de abajo).</li>
           <li>La EMA9 apunta en contra: una compra se cierra si la EMA9 baja y una venta si sube más que el ángulo mínimo. Plana no cierra.</li>
           <li>El stop loss de N × R sigue como protección. Opcionales (abajo): cierre parcial, trailing y breakeven en R. Sin reglas de la EMA27. Las operaciones manuales mantienen su SL y TP.</li>
         </ul>
-        <div className="mt-2 max-w-xs">
+        <div className="mt-2 grid max-w-2xl grid-cols-1 gap-3 sm:grid-cols-2">
+          {field("c2_cross_delay_min", "Espera antes del cierre por cruce (minutos)", "Minutos desde la apertura en los que un cruce EMA9/EMA21 en contra NO cierra la operación, para evitar cierres por un movimiento rápido de la vela. 0 = sin espera. El SL y la regla de la EMA9 en contra siguen activos.", 1, 0, 0)}
           {field("c2_slope_min_atr", "Ángulo mínimo en contra (× ATR por vela)", "Cuánto tiene que moverse la EMA9 en contra en la vela en curso respecto a la anterior, en múltiplos del ATR. 0 = cualquier inclinación. Por defecto 0,05.", 0.01, 0, 0.05)}
         </div>
         <C2RExits form={form} set={set} />

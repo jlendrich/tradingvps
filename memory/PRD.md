@@ -875,3 +875,6 @@
 - POST /backtest (Bybit, HotForex, Pepperstone, Labs, Cripto Bot 2) → {job_id}; GET /api/<bot>/backtest-jobs/{id} → status/progress/result (en memoria: se pierde si el backend se reinicia). Curva de equidad reducida a ~1500 puntos. Frontend Backtest.jsx sondea cada 2 s y muestra el progreso. Chat IA espera el resultado.
 - Medido en preview: BTC 5m (420k velas, todas las estrategias) ≈ 4 min la primera vez (descarga Bitget ~15 min), SOL 1h ≈ 1 min, EURUSD 15m Dukascopy ≈ 1 min.
 - tests/conftest.py convierte los POST /backtest de tests antiguos en síncronos (sondeo). Tests: tests/test_history_4y.py.
+
+## 2026-12 — Cripto Bot 2: espera antes del cierre por cruce
+- `c2_cross_delay_min` (0 por defecto, 0–1440): minutos desde la apertura (opened_at) en los que el cruce EMA9/21 en contra no cierra la operación (se registra una vez). No afecta al SL ni a la regla de la EMA9 en contra. Backtest: simulate(c2_delay_ms=…).

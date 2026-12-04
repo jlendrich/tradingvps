@@ -56,7 +56,8 @@ def _levels(sig, sl_atr, tp_atr):
 
 
 def simulate(df, signals: dict, risk_pct: float, leverage: int, trailing, initial: float,
-             symbol: str = None, sl_atr: float = None, tp_atr: float = None, start: int = 210, end: int = None, close_exit_ema: bool = False, ema_exits: bool = False, fixed: tuple = None, c2_slope: float = None) -> dict:
+             symbol: str = None, sl_atr: float = None, tp_atr: float = None, start: int = 210, end: int = None, close_exit_ema: bool = False, ema_exits: bool = False, fixed: tuple = None, c2_slope: float = None,
+             c2_delay_ms: int = 0) -> dict:
     """`c2_slope` (Cripto Bot 2): EMA-cross trades only leave on the stop, the EMA9/21 cross against them or the EMA9 slope against them (× ATR), at the candle close.
     `fixed` = (size_usdt, sl_r) · Cripto Bot 2: fixed notional per trade and SL where the loss = sl_r × risk_pct of the balance.
     `trailing` is either a bool (classic rules) or a rules dict from risk.trade_rules (trailing + partial take-profit).
@@ -97,7 +98,7 @@ def simulate(df, signals: dict, risk_pct: float, leverage: int, trailing, initia
             if c2_slope is not None and cross_only:
                 if price is not None:
                     close(price, reason, i)
-                elif exit_signal(pos["strategy"], pos["side"], {"ema9": e9[i], "ema21": e21[i]}):
+                elif ts[i] - pos["open_ts"] >= c2_delay_ms and exit_signal(pos["strategy"], pos["side"], {"ema9": e9[i], "ema21": e21[i]}):
                     close(closes[i], EXIT_REASON, i)
                 elif i > 0 and slope_against(pos["side"], ema9_slope_atr(e9[i], e9[i - 1], atrs[i - 1]), c2_slope):
                     close(closes[i], SLOPE_REASON, i)
@@ -183,7 +184,7 @@ def simulate(df, signals: dict, risk_pct: float, leverage: int, trailing, initia
                     balance -= fee
                     pos = {"side": sig["side"], "strategy": sig["strategy"], "entry": sig["price"], "sl": sl, "init_sl": sl,
                            "tp": tp, "atr": sig["atr"], "qty": qty, "init_qty": qty, "fee": fee, "risk_amt": qty * abs(sig["price"] - sl),
-                           "be": False, "mfe": 0.0, "mae": 0.0, "partial": False, "partial_gross": 0.0, "opened_at": _iso(ts[i])}
+                           "be": False, "mfe": 0.0, "mae": 0.0, "partial": False, "partial_gross": 0.0, "opened_at": _iso(ts[i]), "open_ts": int(ts[i])}
                 else:
                     rejected += 1
             elif fixed:

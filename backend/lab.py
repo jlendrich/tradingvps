@@ -1,6 +1,7 @@
 """Bybit Lab: paper-only clone of the crypto engine for strategy research. It trades ONLY the «Test cruce EMA 9/21» mode, has its own
 collections (lab_*) and shares the market data of the main Bybit bot. No REAL mode, no AI, no news, no regular strategies."""
 import asyncio
+from datetime import datetime, timezone
 import time
 from fastapi import APIRouter, Depends, HTTPException, Query
 from bson import ObjectId
@@ -240,6 +241,7 @@ class LabEngine(TradingEngine):
     candle_sync, candle_only, candle_delay = True, True, 7  # one scan per closed candle of the lab timeframe, 7 s after the close (entries and exits are candle-close decisions)
     ai_gate, close_beyond_exit_ema, sessions_filter, followups = False, True, True, False
     simple_cross = False  # set per instance (Cripto Bot 2)
+    _c2_waits: set = set()  # positions whose opposite-cross exit was held back by c2_cross_delay_min (log once)
     test_scan_sec = 15  # Cripto Bot 2 with live entries: re-reads the forming candle every 15 s
 
     def is_candle_only(self, settings: Settings) -> bool:
@@ -280,8 +282,13 @@ class LabEngine(TradingEngine):
         if self.running:
             now, prev = df.iloc[-1], df.iloc[-2]
             slope = ema9_slope_atr(float(now["ema9"]), float(prev["ema9"]), float(prev["atr"]))
-            async for d in self.db.positions.find({"symbol": symbol, "strategy": EMA_TEST}, {"_id": 1, "side": 1}):
-                if exit_signal(EMA_TEST, d["side"], now):
+            async for d in self.db.positions.find({"symbol": symbol, "strategy": EMA_TEST}, {"_id": 1, "side": 1, "opened_at": 1}):
+                age_min = (datetime.now(timezone.utc) - datetime.fromisoformat(d["opened_at"])).total_seconds() / 60 if d.get("opened_at") else 1e9
+                if exit_signal(EMA_TEST, d["side"], now) and age_min < settings.c2_cross_delay_min:
+                    if d["_id"] not in self._c2_waits:  # logged once per position
+                        self._c2_waits.add(d["_id"])
+                        await self.log("INFO", f"{symbol}: cruce EMA en contra ignorado · la posición lleva {age_min:.1f} de {settings.c2_cross_delay_min:g} min de espera")
+                elif exit_signal(EMA_TEST, d["side"], now):
                     await self.log("INFO", f"{symbol}: EMA9 cruzó la EMA21 en contra de la posición {d['side'].upper()} (precio en vivo) · cierre")
                     await self.close_position(str(d["_id"]), None, EXIT_REASON)
                 elif slope_against(d["side"], slope, settings.c2_slope_min_atr):
@@ -447,9 +454,10 @@ def build_router(lab: LabEngine, require_auth) -> APIRouter:
             progress(f"calculando {len(df):,} velas")
             if lab.simple_cross:  # Cripto Bot 2: any new cross, fixed USDT size, SL at N×R (live entries approximated at the close of the cross candle)
                 result = await asyncio.to_thread(lambda: simulate(df, simple_cross_signals(df), req.risk_per_trade, req.leverage, trade_rules(s), acc["initial_balance"],
-                                                                  req.symbol, fixed=(s.c2_size_usdt, s.c2_sl_r), c2_slope=s.c2_slope_min_atr))
+                                                                  req.symbol, fixed=(s.c2_size_usdt, s.c2_sl_r), c2_slope=s.c2_slope_min_atr,
+                                                                  c2_delay_ms=int(s.c2_cross_delay_min * 60_000)))
                 result.pop("r_multiples", None)
-                rules = {"entry": "cruce nuevo EMA9/21", "entry_source": s.c2_entry_source, "size_usdt": s.c2_size_usdt, "sl_r": s.c2_sl_r, "slope_min_atr": s.c2_slope_min_atr}
+                rules = {"entry": "cruce nuevo EMA9/21", "entry_source": s.c2_entry_source, "size_usdt": s.c2_size_usdt, "sl_r": s.c2_sl_r, "slope_min_atr": s.c2_slope_min_atr, "cross_delay_min": s.c2_cross_delay_min}
                 return history.thin_curve({"symbol": req.symbol, "strategy": EMA_TEST, "timeframe": req.timeframe, "params": rules, **result})
             result = await asyncio.to_thread(lambda: run_backtest(df, EMA_TEST, req.risk_per_trade, req.leverage, trade_rules(s), initial=acc["initial_balance"], symbol=req.symbol,
                                                                   params=params or None, close_exit_ema=True, ema_exits=True))

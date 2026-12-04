@@ -97,6 +97,10 @@ export default function SettingsPanel({ settings, meta, profileActive, onSave, o
       body[k] = Math.min(max, Math.max(min, v || def));
       if (body[k] !== v) clamped.push(`${label} → ${body[k]}`);
     });
+    if ("c2_cross_delay_min" in body) {
+      const v = Number(body.c2_cross_delay_min);
+      body.c2_cross_delay_min = Number.isFinite(v) && v >= 0 && v <= 1440 ? v : 0;
+    }
     if ("c2_slope_min_atr" in body) {
       const v = Number(body.c2_slope_min_atr);
       body.c2_slope_min_atr = Number.isFinite(v) && v >= 0 && v <= 2 ? v : 0.05;
