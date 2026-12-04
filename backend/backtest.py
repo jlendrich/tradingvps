@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 import numpy as np
-from strategies import evaluate, exit_signal, closed_beyond_exit_ema, EXIT_REASON, CLOSE_EMA_REASON, CROSS_ONLY
-from risk import FEE_RATE, position_size, pnl, check_exit, update_trailing, trade_rules, partial_qty, tp_in_r, EMA_PARTIAL_PCT
+from strategies import evaluate, simple_cross, exit_signal, closed_beyond_exit_ema, EXIT_REASON, CLOSE_EMA_REASON, CROSS_ONLY
+from risk import FEE_RATE, MIN_NOTIONAL, lot_qty, position_size, pnl, check_exit, update_trailing, trade_rules, partial_qty, tp_in_r, EMA_PARTIAL_PCT
 from fx import risk as fx_risk
 from ema27_touch import SAFETY_CLOSE_REASON, TOUCH_CLOSE_REASON
 
@@ -21,6 +21,26 @@ def scan_signals(df, strategy: str, params: dict = None, mode: str = "strict", d
     return out
 
 
+def _fixed_qty(p, balance, leverage, symbol, size_usdt):
+    qty = lot_qty(symbol, size_usdt / p) if symbol else size_usdt / p
+    return qty if qty * p <= balance * leverage * 0.95 and qty * p >= MIN_NOTIONAL else 0.0
+
+
+def _fixed_levels(sig, balance, risk_pct, leverage, symbol, size_usdt, sl_r):
+    """SL so that the fixed size loses sl_r × risk at the stop (TP virtual at 2× that distance); (None, None) when it cannot be placed."""
+    p, d = sig["price"], 1 if sig["side"] == "long" else -1
+    qty = _fixed_qty(p, balance, leverage, symbol, size_usdt)
+    dist = balance * risk_pct / 100 * sl_r / qty if qty > 0 else 0
+    if dist <= 0 or (d == 1 and dist >= p):
+        return None, None
+    return p - d * dist, p + d * 2 * dist
+
+
+def simple_cross_signals(df) -> dict:
+    """Cripto Bot 2: every new EMA9/21 cross on a closed candle."""
+    return {i: sig for i in range(210, len(df)) if (sig := simple_cross(df, i))}
+
+
 def _levels(sig, sl_atr, tp_atr):
     if sl_atr is None:
         return sig["sl"], sig["tp"]
@@ -36,8 +56,9 @@ def _levels(sig, sl_atr, tp_atr):
 
 
 def simulate(df, signals: dict, risk_pct: float, leverage: int, trailing, initial: float,
-             symbol: str = None, sl_atr: float = None, tp_atr: float = None, start: int = 210, end: int = None, close_exit_ema: bool = False, ema_exits: bool = False) -> dict:
-    """`trailing` is either a bool (classic rules) or a rules dict from risk.trade_rules (trailing + partial take-profit).
+             symbol: str = None, sl_atr: float = None, tp_atr: float = None, start: int = 210, end: int = None, close_exit_ema: bool = False, ema_exits: bool = False, fixed: tuple = None) -> dict:
+    """`fixed` = (size_usdt, sl_r) · Cripto Bot 2: fixed notional per trade and SL where the loss = sl_r × risk_pct of the balance.
+    `trailing` is either a bool (classic rules) or a rules dict from risk.trade_rules (trailing + partial take-profit).
     `ema_exits` (Bybit Labs): EMA-cross trades use the three independent exits of Pepperstone (partial N % at N×ATR, trailing N×ATR, breakeven at N×ATR)."""
     rules = trade_rules(trailing)
     use_trailing, use_partial = rules["trailing_enabled"], rules["partial_tp_enabled"]
@@ -57,7 +78,7 @@ def simulate(df, signals: dict, risk_pct: float, leverage: int, trailing, initia
         net = gross + pos["partial_gross"] - pos["fee"] - fee
         balance += gross - fee
         tp_r = tp_in_r(pos["side"], pos["entry"], pos["init_sl"], pos["tp"])
-        trades.append({"side": pos["side"], "strategy": pos["strategy"], "entry": pos["entry"], "exit": float(price),
+        trades.append({"side": pos["side"], "strategy": pos["strategy"], "entry": pos["entry"], "exit": float(price), "qty": float(pos["init_qty"]),
                        "pnl": round(float(net), 2), "r": round(float(net / pos["risk_amt"]), 3), "reason": reason,
                        "mfe_r": round(pos["mfe"], 2), "mae_r": round(pos["mae"], 2), "mfe_tp_pct": round(pos["mfe"] / tp_r * 100, 1) if tp_r else 0.0,
                        "partial": pos["partial"], "opened_at": pos["opened_at"], "closed_at": _iso(ts[i])})
@@ -132,17 +153,19 @@ def simulate(df, signals: dict, risk_pct: float, leverage: int, trailing, initia
                                                            be_enabled=rules["breakeven_enabled"], trail_enabled=use_trailing)
         if not pos and i in signals:
             sig = signals[i]
-            sl, tp = _levels(sig, sl_atr, tp_atr)
+            sl, tp = _fixed_levels(sig, balance, risk_pct, leverage, symbol, *fixed) if fixed else _levels(sig, sl_atr, tp_atr)
             if sl is not None:
-                qty, _ = position_size(balance, balance, risk_pct, sig["price"], sl, leverage, symbol)
+                qty = _fixed_qty(sig["price"], balance, leverage, symbol, fixed[0]) if fixed else position_size(balance, balance, risk_pct, sig["price"], sl, leverage, symbol)[0]
                 if qty > 0:
                     fee = sig["price"] * qty * FEE_RATE
                     balance -= fee
                     pos = {"side": sig["side"], "strategy": sig["strategy"], "entry": sig["price"], "sl": sl, "init_sl": sl,
-                           "tp": tp, "atr": sig["atr"], "qty": qty, "fee": fee, "risk_amt": qty * abs(sig["price"] - sl),
+                           "tp": tp, "atr": sig["atr"], "qty": qty, "init_qty": qty, "fee": fee, "risk_amt": qty * abs(sig["price"] - sl),
                            "be": False, "mfe": 0.0, "mae": 0.0, "partial": False, "partial_gross": 0.0, "opened_at": _iso(ts[i])}
                 else:
                     rejected += 1
+            elif fixed:
+                rejected += 1  # SL of N×R impossible with that size, or not enough margin
         if pos and i == end - 1 and end < n:
             close(closes[i], "FIN", i)
         equity = balance + (pnl(pos["side"], pos["entry"], closes[i], pos["qty"]) if pos else 0)

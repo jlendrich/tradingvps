@@ -176,3 +176,47 @@ def test_settings_roundtrip(h):
     for bad in ({"c2_entry_source": "x"}, {"c2_sl_r": 0}, {"c2_size_usdt": 1}):
         assert requests.put(f"{API}/api/cripto2/settings", json=bad, headers=h).status_code == 422
     requests.put(f"{API}/api/cripto2/settings", json={"c2_entry_source": "live", "c2_sl_r": 1, "c2_size_usdt": 100}, headers=h)
+
+
+def _bt_frame():
+    import math
+    n = 400
+    closes = [100 + 8 * math.sin(i / 9) for i in range(n)]
+    return build_df([[i * 300_000, c, c + 0.4, c - 0.4, c, 10] for i, c in enumerate(closes)])
+
+
+def test_backtest_simple_entries_fixed_size_and_sl_r():
+    import backtest
+    from risk import trade_rules
+    df = _bt_frame()
+    sigs = backtest.simple_cross_signals(df)
+    assert sigs and all(strategies.simple_cross(df, i)["side"] == s["side"] for i, s in sigs.items())
+    classic = backtest.scan_signals(df, strategies.EMA_TEST, None)
+    assert len(sigs) >= len(classic)  # no colour / ADX filters
+    res = backtest.simulate(df, sigs, 1.0, 3, trade_rules(Settings()), 1000.0, None, close_exit_ema=True, ema_exits=True, fixed=(200.0, 1.0))
+    assert res["total_trades"] > 0
+    for t in res["trades"]:
+        assert t["qty"] * t["entry"] == pytest.approx(200.0, rel=1e-6)  # fixed notional
+        if t["reason"] == "SL":
+            assert t["r"] == pytest.approx(-1.0, abs=0.15)  # stop = 1R (+ fees)
+
+
+def test_backtest_sl_r_scales_stop():
+    import backtest
+    sig = {"side": "short", "price": 50.0}
+    sl1, _ = backtest._fixed_levels(sig, 1000, 1.0, 3, None, 200.0, 1.0)
+    sl2, _ = backtest._fixed_levels(sig, 1000, 1.0, 3, None, 200.0, 2.0)
+    assert (sl1 - 50) * 4 == pytest.approx(10.0) and (sl2 - 50) == pytest.approx(2 * (sl1 - 50))
+    assert backtest._fixed_levels({"side": "long", "price": 50.0}, 1000, 5, 3, None, 5.0, 10) == (None, None)
+    assert backtest._fixed_levels(sig, 10, 1.0, 3, None, 200.0, 1.0) == (None, None)  # not enough margin
+
+
+def test_backtest_endpoint_uses_cripto2_rules(h):
+    r = requests.post(f"{API}/api/cripto2/backtest", json={"symbol": "SOLUSDT", "timeframe": "1h", "risk_per_trade": 1, "leverage": 3}, headers=h)
+    assert r.status_code == 200, r.text
+    d = r.json()
+    assert d["params"]["entry"] == "cruce nuevo EMA9/21" and d["params"]["size_usdt"] == 100 and d["params"]["sl_r"] == 1
+    for t in d["trades"]:
+        assert 90 <= t["qty"] * t["entry"] <= 100.0001  # fixed 100 USDT, rounded down to Bybit's lot
+    lab_d = requests.post(f"{API}/api/lab/backtest", json={"symbol": "BTCUSDT", "timeframe": "1h", "risk_per_trade": 1, "leverage": 3}, headers=h).json()
+    assert "entry" not in (lab_d.get("params") or {})

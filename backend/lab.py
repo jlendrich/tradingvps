@@ -13,7 +13,7 @@ from models import Settings, SettingsUpdate, Position, Trade, Signal, LogEntry, 
 from market import TF_SECONDS
 from indicators import build_df, trend_label
 from strategies import ema_test, ema_test_params, simple_cross, exit_signal, EMA_TEST, EXIT_REASON, STRATEGY_INFO
-from backtest import run_backtest
+from backtest import run_backtest, simulate, simple_cross_signals
 from risk import trade_rules, pnl, partial_qty, FEE_RATE, SLIPPAGE
 from fx import risk as fx_risk
 import maintenance
@@ -421,6 +421,12 @@ def build_router(lab: LabEngine, require_auth) -> APIRouter:
         s = await lab.get_settings()
         params = ema_test_params(s)
         df = build_df(await lab.market.fetch_klines(req.symbol, req.timeframe, 1000, cache_sec=60))
+        if lab.simple_cross:  # Cripto Bot 2: any new cross, fixed USDT size, SL at N×R (live entries approximated at the close of the cross candle)
+            result = simulate(df, simple_cross_signals(df), req.risk_per_trade, req.leverage, trade_rules(s), acc["initial_balance"], req.symbol,
+                              close_exit_ema=True, ema_exits=True, fixed=(s.c2_size_usdt, s.c2_sl_r))
+            result.pop("r_multiples", None)
+            rules = {"entry": "cruce nuevo EMA9/21", "entry_source": s.c2_entry_source, "size_usdt": s.c2_size_usdt, "sl_r": s.c2_sl_r}
+            return {"symbol": req.symbol, "strategy": EMA_TEST, "timeframe": req.timeframe, "params": rules, **result}
         result = run_backtest(df, EMA_TEST, req.risk_per_trade, req.leverage, trade_rules(s), initial=acc["initial_balance"], symbol=req.symbol, params=params or None, close_exit_ema=True, ema_exits=True)
         result.pop("r_multiples", None)
         return {"symbol": req.symbol, "strategy": EMA_TEST, "timeframe": req.timeframe, "params": params or None, **result}

@@ -856,4 +856,4 @@
 - `c2_entry_source` "live" (por defecto: vela en curso, escaneo cada 15 s, salida/giro también en vivo cuando las EMAs se ponen en contra; reglas de vela cerrada en cada cierre) | "closed" (última vela cerrada).
 - `c2_size_usdt` (100 por defecto, valor de la posición) y `c2_sl_r` (1R por defecto): SL donde la pérdida = N × riesgo por operación; el SL por ATR ya no se usa en este bot.
 - UI: tarjeta «Entrada, tamaño y stop loss» (meta.simple_cross); se ocultan filtro ADX, entrada confirmada y SL ×ATR. Tests: tests/test_cripto2_simple_cross.py.
-- Pendiente: el backtest de Cripto Bot 2 sigue usando la entrada/SL clásicos del Lab.
+- Backtest de Cripto Bot 2 (2026-12): backtest.simple_cross_signals + simulate(fixed=(c2_size_usdt, c2_sl_r)) → cruces nuevos, tamaño fijo (redondeado al lote), SL a N×R; en modo en vivo se aproxima al cierre de la vela del cruce. Los trades del backtest incluyen qty.

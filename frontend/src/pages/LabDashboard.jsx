@@ -32,6 +32,7 @@ const brandOf = (suffix, name) => ({
   dataTooltip: (s) => (s.live_capable ? "Comparte los precios y velas del bot de Bybit. En modo REAL envía las órdenes a su propia subcuenta de Bybit." : "Comparte los precios y velas del bot de Bybit. Este bot nunca envía órdenes reales."),
   resetHint: "Se borrarán posiciones, historial, cruces detectados y curva de equidad del laboratorio. En paper, elige abajo el capital ficticio con el que empieza la cuenta; en REAL las estadísticas empiezan desde la equidad de la subcuenta.",
 });
+const C2_INTRO = (s) => `Reglas de Cripto Bot 2 sobre las últimas 1.000 velas reales: entra en cada cruce nuevo EMA9/21 (sin color de vela, ADX ni confirmación), tamaño fijo de ${s.c2_size_usdt ?? 100} USDT, SL a ${s.c2_sl_r ?? 1}R (${s.risk_per_trade}% × ${s.c2_sl_r ?? 1} de la cuenta), ${s.leverage}x, comisiones 0.055% y las salidas que tengas activadas.${s.c2_entry_source === "closed" ? "" : " Con «precio en vivo» la entrada y el giro se aproximan al cierre de la vela del cruce."}`;
 const INTRO = (s) => `Test cruce EMA 9/21 sobre las últimas 1.000 velas reales con los ajustes guardados del laboratorio (entrada confirmada, filtro ADX, cierre parcial, trailing y breakeven): ${s.risk_per_trade}% por operación, ${s.leverage}x y comisiones 0.055%.`;
 
 export default function LabDashboard({ onLogout, bot = "lab", suffix = "", name = "" }) {
@@ -116,7 +117,7 @@ export default function LabDashboard({ onLogout, bot = "lab", suffix = "", name 
                   onCloseAll={() => act(() => http.post("/positions/close-all"), "Todas las posiciones cerradas")} />
               </TabsContent>
               <TabsContent value="history" className="mt-0"><TradeHistory trades={data.trades} maxH="max-h-none md:max-h-[840px]" /></TabsContent>
-              <TabsContent value="backtest" className="mt-0"><Backtest meta={meta} settings={btSettings} intro={INTRO} /></TabsContent>
+              <TabsContent value="backtest" className="mt-0"><Backtest meta={meta} settings={btSettings} intro={meta?.simple_cross ? C2_INTRO : INTRO} /></TabsContent>
               <TabsContent value="performance" className="mt-0">
                 <Performance tradeCount={data.account.total_trades} settings={data.settings} strategyKeys={[]} onSave={() => {}} />
               </TabsContent>
