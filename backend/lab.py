@@ -12,7 +12,7 @@ from fx.engine_core import PrefixedDB
 from models import Settings, SettingsUpdate, Position, Trade, Signal, LogEntry, ResetRequest, BacktestRequest, AVAILABLE_SYMBOLS, TIMEFRAMES, now_iso
 from market import TF_SECONDS
 from indicators import build_df, trend_label
-from strategies import ema_test, ema_test_params, simple_cross, exit_signal, EMA_TEST, EXIT_REASON, STRATEGY_INFO
+from strategies import ema_test, ema_test_params, simple_cross, exit_signal, ema9_slope_atr, slope_against, EMA_TEST, EXIT_REASON, SLOPE_REASON, STRATEGY_INFO
 from backtest import run_backtest, simulate, simple_cross_signals
 from risk import trade_rules, pnl, partial_qty, FEE_RATE, SLIPPAGE
 from fx import risk as fx_risk
@@ -47,6 +47,9 @@ class LabEngine(TradingEngine):
             await self.close_position(p.id, p.sl, reason)
             return
         updates.update(mark_price=price, unrealized_pnl=round(pnl(p.side, p.entry_price, price, p.qty), 4))
+        if self.simple_cross:  # Cripto Bot 2: only the N×R stop here; the live cross / EMA9 slope exits run in the scan
+            await self.db.positions.update_one({"_id": ObjectId(p.id)}, {"$set": updates})
+            return
         if await ema27_touch.apply(self, p, price, rules, updates, updates["unrealized_pnl"] - p.fees):
             return
         ex = fx_risk.ema_exits(rules, p.side, p.entry_price, p.atr, price, p.sl, self._ema_be(p), p.partial_done)
@@ -79,6 +82,8 @@ class LabEngine(TradingEngine):
     async def _ema_partial_live(self, p: Position, price: float, rules: dict, updates: dict):
         """REAL: the same three exits on Bybit · partial = reduce-only market close, breakeven / trailing = move the position stop."""
         p.qty = updates.get("qty", p.qty)  # size just read from the exchange
+        if self.simple_cross:
+            return  # Cripto Bot 2: no partial / trailing / breakeven / EMA27 exits (the N×R stop stays on Bybit)
         if await ema27_touch.apply(self, p, price, rules, updates, pnl(p.side, p.entry_price, price, p.qty) - p.fees):
             return
         ex = fx_risk.ema_exits(rules, p.side, p.entry_price, p.atr, price, p.sl, self._ema_be(p), p.partial_done)
@@ -228,10 +233,11 @@ class LabEngine(TradingEngine):
 
     candle_sync, candle_only, candle_delay = True, True, 7  # one scan per closed candle of the lab timeframe, 7 s after the close (entries and exits are candle-close decisions)
     ai_gate, close_beyond_exit_ema, sessions_filter, followups = False, True, True, False
+    simple_cross = False  # set per instance (Cripto Bot 2)
     test_scan_sec = 15  # Cripto Bot 2 with live entries: re-reads the forming candle every 15 s
 
     def is_candle_only(self, settings: Settings) -> bool:
-        return not (self.simple_cross and settings.c2_entry_source == "live")
+        return not self.simple_cross  # Cripto Bot 2 exits are always live (every 15 s), whatever the entry source
 
     async def _c2_levels(self, sig: dict, settings: Settings) -> bool:
         """Cripto Bot 2: size = c2_size_usdt, SL where the loss = c2_sl_r × risk per trade. False (logged) when it cannot be placed."""
@@ -255,17 +261,20 @@ class LabEngine(TradingEngine):
         return await super().open_position(symbol, sig, settings, signal_id, **kw)
 
     async def _c2_scan_symbol(self, symbol: str, df, settings: Settings, normal: bool, test_syms: set):
-        """Cripto Bot 2: closed-candle exits only on candle-close scans; live mode also exits (and reverses) when the live EMAs turn against the position."""
+        """Cripto Bot 2 exits (live forming candle, every scan; manual trades keep their SL/TP): the EMA9 crosses the EMA21 against the trade,
+        or the EMA9 points against it (falls / rises more than c2_slope_min_atr × ATR over the candle). The N×R stop is handled by the monitor / Bybit."""
         live = settings.c2_entry_source == "live"
         i = len(df) - 1 if live else len(df) - 2
-        if self.running and normal:
-            await self._exit_on_cross(symbol, df, len(df) - 2, settings.timeframe, settings)
-        if self.running and live:
-            row = df.iloc[i]
+        if self.running:
+            now, prev = df.iloc[-1], df.iloc[-2]
+            slope = ema9_slope_atr(float(now["ema9"]), float(prev["ema9"]), float(prev["atr"]))
             async for d in self.db.positions.find({"symbol": symbol, "strategy": EMA_TEST}, {"_id": 1, "side": 1}):
-                if exit_signal(EMA_TEST, d["side"], row):
-                    await self.log("INFO", f"{symbol}: EMA9/EMA21 cruzadas en contra de la posición {d['side'].upper()} (precio en vivo) · cierre y giro")
+                if exit_signal(EMA_TEST, d["side"], now):
+                    await self.log("INFO", f"{symbol}: EMA9 cruzó la EMA21 en contra de la posición {d['side'].upper()} (precio en vivo) · cierre")
                     await self.close_position(str(d["_id"]), None, EXIT_REASON)
+                elif slope_against(d["side"], slope, settings.c2_slope_min_atr):
+                    await self.log("INFO", f"{symbol}: la EMA9 apunta en contra de la posición {d['side'].upper()} ({slope:+.3f}×ATR por vela, límite {settings.c2_slope_min_atr:g}) · cierre")
+                    await self.close_position(str(d["_id"]), None, SLOPE_REASON)
         sig = simple_cross(df, i) if symbol in test_syms else None
         if sig and self.running:
             sig["symbol"] = symbol
@@ -423,9 +432,9 @@ def build_router(lab: LabEngine, require_auth) -> APIRouter:
         df = build_df(await lab.market.fetch_klines(req.symbol, req.timeframe, 1000, cache_sec=60))
         if lab.simple_cross:  # Cripto Bot 2: any new cross, fixed USDT size, SL at N×R (live entries approximated at the close of the cross candle)
             result = simulate(df, simple_cross_signals(df), req.risk_per_trade, req.leverage, trade_rules(s), acc["initial_balance"], req.symbol,
-                              close_exit_ema=True, ema_exits=True, fixed=(s.c2_size_usdt, s.c2_sl_r))
+                              fixed=(s.c2_size_usdt, s.c2_sl_r), c2_slope=s.c2_slope_min_atr)
             result.pop("r_multiples", None)
-            rules = {"entry": "cruce nuevo EMA9/21", "entry_source": s.c2_entry_source, "size_usdt": s.c2_size_usdt, "sl_r": s.c2_sl_r}
+            rules = {"entry": "cruce nuevo EMA9/21", "entry_source": s.c2_entry_source, "size_usdt": s.c2_size_usdt, "sl_r": s.c2_sl_r, "slope_min_atr": s.c2_slope_min_atr}
             return {"symbol": req.symbol, "strategy": EMA_TEST, "timeframe": req.timeframe, "params": rules, **result}
         result = run_backtest(df, EMA_TEST, req.risk_per_trade, req.leverage, trade_rules(s), initial=acc["initial_balance"], symbol=req.symbol, params=params or None, close_exit_ema=True, ema_exits=True)
         result.pop("r_multiples", None)

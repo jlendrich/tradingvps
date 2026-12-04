@@ -128,7 +128,7 @@ def test_open_position_scales_risk_by_r(monkeypatch):
 def test_candle_only_by_source():
     e = _lab()
     assert e.is_candle_only(Settings(c2_entry_source="live")) is False
-    assert e.is_candle_only(Settings(c2_entry_source="closed")) is True
+    assert e.is_candle_only(Settings(c2_entry_source="closed")) is False  # exits are always live
     e.simple_cross = False
     assert e.is_candle_only(Settings(c2_entry_source="live")) is True
 
@@ -147,7 +147,7 @@ def test_closed_mode_uses_last_closed_candle():
     e = _lab()
     df = _df([99, 101, 101], [100, 100, 100])  # cross on the closed candle (index 1); forming candle irrelevant
     sig, _ = asyncio.run(e._c2_scan_symbol("SOLUSDT", df, Settings(c2_entry_source="closed"), True, {"SOLUSDT"}))
-    assert sig["side"] == "long" and ("EXIT_CLOSED_CANDLE",) in e.logs
+    assert sig["side"] == "long" and ("EXIT_CLOSED_CANDLE",) not in e.logs  # old closed-candle exits are gone
     e = _lab()
     df = _df([99, 99, 101], [100, 100, 100])  # only the live candle crossed: closed mode waits
     assert asyncio.run(e._c2_scan_symbol("SOLUSDT", df, Settings(c2_entry_source="closed"), True, {"SOLUSDT"}))[0] is None
@@ -220,3 +220,74 @@ def test_backtest_endpoint_uses_cripto2_rules(h):
         assert 90 <= t["qty"] * t["entry"] <= 100.0001  # fixed 100 USDT, rounded down to Bybit's lot
     lab_d = requests.post(f"{API}/api/lab/backtest", json={"symbol": "BTCUSDT", "timeframe": "1h", "risk_per_trade": 1, "leverage": 3}, headers=h).json()
     assert "entry" not in (lab_d.get("params") or {})
+
+
+
+def _pos(side):
+    return [{"_id": "p1", "symbol": "SOLUSDT", "strategy": strategies.EMA_TEST, "side": side}]
+
+
+@pytest.mark.parametrize("side,e9,closes", [
+    ("long", [101.0, 101.0, 100.9], True),     # EMA9 falls 0.1 ATR > 0.05 → close
+    ("long", [101.0, 101.0, 100.97], False),   # falls 0.03 < 0.05
+    ("long", [101.0, 101.0, 101.0], False),    # flat
+    ("long", [101.0, 101.0, 101.3], False),    # rising
+    ("short", [99.0, 99.0, 99.1], True),
+    ("short", [99.0, 99.0, 98.8], False),
+])
+def test_slope_exit(side, e9, closes):
+    e = _lab(positions=_pos(side))
+    asyncio.run(e._c2_scan_symbol("SOLUSDT", _df(e9, [100, 100, 100]), Settings(c2_slope_min_atr=0.05), False, set()))
+    assert e.closed == ([strategies.SLOPE_REASON] if closes else [])
+
+
+def test_slope_zero_means_any_slope():
+    e = _lab(positions=_pos("long"))
+    asyncio.run(e._c2_scan_symbol("SOLUSDT", _df([101.0, 101.0, 100.99], [100, 100, 100]), Settings(c2_slope_min_atr=0), False, set()))
+    assert e.closed == [strategies.SLOPE_REASON]
+
+
+def test_cross_exit_live_and_manual_untouched():
+    e = _lab(positions=_pos("short") + [{"_id": "m1", "symbol": "SOLUSDT", "strategy": "manual", "side": "long"}])
+    asyncio.run(e._c2_scan_symbol("SOLUSDT", _df([99.0, 99.0, 100.5], [100, 100, 100]), Settings(), False, set()))
+    assert e.closed == [strategies.EXIT_REASON]  # the manual long (EMA9 falling would not matter) is never touched
+
+
+def test_paper_monitor_only_stop():
+    import ema27_touch
+    from models import Position
+    e = _lab()
+    e.simple_cross = True
+    e.db = SimpleNamespace(positions=SimpleNamespace(update_one=lambda *a, **k: _noop()))
+    p = Position(id="6b13097c2fd53845941fdef8", symbol="SOLUSDT", side="long", strategy=strategies.EMA_TEST, entry_price=100, qty=1, leverage=3, margin=33,
+                 sl=95, tp=110, initial_sl=95, atr=1, exit_mode="cross", fees=0.0, mark_price=100.0)
+    called = []
+
+    async def apply(*a, **k):
+        called.append(1)
+        return False
+    orig = ema27_touch.apply
+    ema27_touch.apply = apply
+    try:
+        from risk import trade_rules
+        asyncio.run(e._manage_paper_position(p, 103.0, trade_rules(Settings(ema_partial_on=True, ema27_touch_close_on=True))))
+        assert not called and not e.closed
+        asyncio.run(e._manage_paper_position(p, 94.0, trade_rules(Settings())))
+        assert e.closed == ["SL"]
+    finally:
+        ema27_touch.apply = orig
+
+
+async def _noop():
+    return None
+
+
+def test_backtest_c2_exits():
+    import backtest
+    from risk import trade_rules
+    df = _bt_frame()
+    res = backtest.simulate(df, backtest.simple_cross_signals(df), 1.0, 3, trade_rules(Settings(ema_partial_on=True, ema_trail_on=True)), 1000.0, None,
+                            fixed=(200.0, 1.0), c2_slope=0.05)
+    reasons = {t["reason"] for t in res["trades"]}
+    assert reasons <= {"SL", strategies.EXIT_REASON, strategies.SLOPE_REASON, "FIN"} and strategies.SLOPE_REASON in reasons
+    assert not any(t["partial"] for t in res["trades"])

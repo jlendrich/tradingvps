@@ -96,6 +96,10 @@ export default function SettingsPanel({ settings, meta, profileActive, onSave, o
       body[k] = Math.min(max, Math.max(min, v || def));
       if (body[k] !== v) clamped.push(`${label} → ${body[k]}`);
     });
+    if ("c2_slope_min_atr" in body) {
+      const v = Number(body.c2_slope_min_atr);
+      body.c2_slope_min_atr = Number.isFinite(v) && v >= 0 && v <= 2 ? v : 0.05;
+    }
     for (const k of ["ema27_touch_close_atr", "ema27_safety_close_atr"]) {
       if (!(k in body)) continue;
       const v = Number(body[k]);

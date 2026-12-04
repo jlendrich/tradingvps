@@ -81,6 +81,7 @@ class Settings(BaseModel):
     c2_entry_source: Literal["live", "closed"] = "live"  # Cripto Bot 2: EMA9/21 cross read on the live (forming) candle or on the last closed one
     c2_sl_r: float = 1.0             # Cripto Bot 2: SL where the loss = N × the risk per trade
     c2_size_usdt: float = 100.0      # Cripto Bot 2: fixed position size (notional, USDT)
+    c2_slope_min_atr: float = 0.05   # Cripto Bot 2 exit: EMA9 slope against the trade (live, × ATR per candle) beyond this closes it
     sessions_allowed: List[str] = ["sydney", "tokyo", "london", "newyork"]  # Bybit Labs: new entries only while one of these sessions is open
     ema27_touch_close_on: bool = False   # EMA-cross trades: close when the live price touches the EMA27 and goes N×ATR beyond it, with PnL > 0 (replaces the candle-close EMA27 rule)
     ema27_touch_close_atr: float = 0.5
@@ -262,6 +263,7 @@ class SettingsUpdate(BaseModel):
     c2_entry_source: Optional[Literal["live", "closed"]] = None
     c2_sl_r: Optional[float] = Field(default=None, ge=0.1, le=10)
     c2_size_usdt: Optional[float] = Field(default=None, ge=5, le=1_000_000)
+    c2_slope_min_atr: Optional[float] = Field(default=None, ge=0, le=2)
     sessions_allowed: Optional[List[str]] = None
     ema27_touch_close_on: Optional[bool] = None
     ema27_touch_close_atr: Optional[float] = Field(default=None, ge=0, le=10)

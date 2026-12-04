@@ -420,6 +420,19 @@ def simple_cross(df, i) -> Optional[dict]:
     return {**_signal(side, a, sl, tp, EMA_TEST, reasons, 3, int(a["ts"])), "exit_mode": "cross"}
 
 
+SLOPE_REASON = "PENDIENTE_EMA9"  # Cripto Bot 2: the EMA9 points against the trade
+
+
+def ema9_slope_atr(ema9_now: float, ema9_prev: float, atr: float) -> float:
+    """EMA9 change over one candle in ATR units: > 0 rising, < 0 falling, 0 flat."""
+    return (ema9_now - ema9_prev) / atr if atr else 0.0
+
+
+def slope_against(side: str, slope: float, min_atr: float) -> bool:
+    """A buy closes when the EMA9 falls more than min_atr; a sell when it rises more than min_atr (flat never closes)."""
+    return slope < -min_atr if side == "long" else slope > min_atr
+
+
 def candle_colour_ok(a, long: bool) -> bool:
     """The signal candle must close green for a buy and red for a sell."""
     return float(a["close"]) > float(a["open"]) if long else float(a["close"]) < float(a["open"])

@@ -41,7 +41,7 @@ function C2Entry({ form, set }) {
   );
   return (
     <div data-testid="c2-entry-card" className="mt-3 rounded-sm border border-[#1E293B] bg-[#07090E]/60 p-2.5">
-      <p className="text-sm text-slate-200">Entrada, tamaño y stop loss</p>
+      <p className="text-sm text-slate-200">Entrada, tamaño, stop loss y salidas</p>
       <div className="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-3">
         <label className="block">
           <span className="mb-1 block font-mono text-[10px] uppercase tracking-wider text-slate-500">Leer el cruce en</span>
@@ -53,6 +53,17 @@ function C2Entry({ form, set }) {
         </label>
         {field("c2_size_usdt", "Tamaño por operación (USDT)", "Valor de la posición (no el margen). Margen = tamaño ÷ apalancamiento.", 10, 5, 100)}
         {field("c2_sl_r", "Stop loss (N × R)", `Pérdida si salta el SL = N × tu riesgo por operación (${form.risk_per_trade ?? 1}% de la cuenta). Por defecto 1R.`, 0.1, 0.1, 1)}
+      </div>
+      <div data-testid="c2-exit-card" className="mt-3 border-t border-[#1E293B] pt-2.5">
+        <p className="text-sm text-slate-200">Salidas (precio en vivo, revisadas cada 15 s)</p>
+        <ul className="mt-1 list-disc space-y-0.5 pl-4 text-[11px] text-slate-400">
+          <li>La EMA9 cruza la EMA21 en contra de la operación: cierra al momento, sin esperar al cierre de la vela.</li>
+          <li>La EMA9 apunta en contra: una compra se cierra si la EMA9 baja y una venta si sube más que el ángulo mínimo. Plana no cierra.</li>
+          <li>El stop loss de N × R sigue como protección. No hay parcial, trailing, breakeven ni reglas de la EMA27. Las operaciones manuales mantienen su SL y TP.</li>
+        </ul>
+        <div className="mt-2 max-w-xs">
+          {field("c2_slope_min_atr", "Ángulo mínimo en contra (× ATR por vela)", "Cuánto tiene que moverse la EMA9 en contra en la vela en curso respecto a la anterior, en múltiplos del ATR. 0 = cualquier inclinación. Por defecto 0,05.", 0.01, 0, 0.05)}
+        </div>
       </div>
     </div>
   );
@@ -124,7 +135,7 @@ export default function EmaTestSettings({ form, set, meta, main = false, lab = f
           </div>
         </div>
       )}
-      {!main && (
+      {!main && !simple && (
         <div className="mt-3 rounded-sm border border-[#1E293B] bg-[#07090E]/60 p-2.5">
           <p className="text-sm text-slate-200">Cierre de vela al otro lado de la EMA 27 <span data-testid="ema27-candle-rule-badge" className={`ml-1 rounded-sm px-1 text-[9px] ${form.ema27_touch_close_on ? "bg-slate-700 text-slate-300" : "bg-fuchsia-500/30 text-fuchsia-100"}`}>{form.ema27_touch_close_on ? "DESACTIVADO POR «CIERRE AL TOCAR LA EMA27»" : "SIEMPRE ACTIVO"}</span></p>
           <p data-testid="ema-close-beyond-hint" className="text-[11px] text-slate-500">Con la operación abierta, si una vela cierra por debajo de la EMA 27 (en un largo) o por encima (en un corto), la posición se cierra sin esperar al cruce contrario. Una mecha que cruza la EMA 27 y vuelve no cierra la operación: solo cuenta el precio de cierre.</p>
@@ -168,7 +179,7 @@ export default function EmaTestSettings({ form, set, meta, main = false, lab = f
           </div>
         )}
       </div>}
-      {[...(main || lab ? EXITS : []), ...TOUCH].map(([key, title, hint, fields, onKey = `ema_${key}_on`]) => (
+      {(simple ? [] : [...(main || lab ? EXITS : []), ...TOUCH]).map(([key, title, hint, fields, onKey = `ema_${key}_on`]) => (
         <div key={key} data-testid={`ema-exit-${key}`} className="mt-3 rounded-sm border border-[#1E293B] bg-[#07090E]/60 p-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="min-w-[180px] flex-1">
