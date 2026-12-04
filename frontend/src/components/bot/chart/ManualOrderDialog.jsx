@@ -39,7 +39,7 @@ export default function ManualOrderDialog({ side, symbol, price, atr, digits, tf
   const submit = async () => {
     setBusy(true);
     try {
-      await http.post("/manual-order", { symbol, side, sl: Number(sl), ...(noTp ? {} : { tp: Number(tp) }), atr, risk_pct: Number(risk), manage: toPayload(manage) });
+      await http.post("/manual-order", { symbol, side, sl: Number(sl), ...(noTp ? {} : { tp: Number(tp) }), atr, risk_pct: Number(risk), manage: toPayload(trade.noAi ? { ...manage, ai_review: false } : manage) });
       toast.success(`${long ? "Compra" : "Venta"} manual de ${symbol} abierta`);
       trade.onDone?.();
       onClose();
@@ -69,7 +69,7 @@ export default function ManualOrderDialog({ side, symbol, price, atr, digits, tf
           <label className="col-span-2"><span className={LABEL}>Riesgo de la operación (% de la equidad)</span>
             <input data-testid="manual-order-risk-input" type="number" step={0.1} min={0.1} max={5} value={risk} onChange={(e) => setRisk(e.target.value)} className={INPUT} /></label>
         </div>
-        <ManageSection manage={manage} onChange={setManage} />
+        <ManageSection manage={manage} onChange={setManage} noAi={!!trade.noAi} />
         <p data-testid="manual-order-summary" className="font-mono text-[11px] text-slate-400">
           Riesgo ≈ {riskUsd.toFixed(2)} {trade.currency} si salta el SL · {noTp ? "sin TP: se cierra en el cruce contrario de las EMAs" : `R:R ${rr.toFixed(2)}`} · tamaño = riesgo ÷ distancia al SL, ajustado al lote mínimo del bróker al enviar.
         </p>

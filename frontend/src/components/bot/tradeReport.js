@@ -27,7 +27,7 @@ function signalLines(s) {
 
 export function buildTradeReport(d, botLabel) {
   const t = d.trade;
-  const cols = noTp() || t.exit_mode === "cross" ? COLUMNS.filter(([h]) => h !== "TP" && h !== "% camino al TP") : COLUMNS;
+  const cols = (noTp() && t.strategy !== "manual") || t.exit_mode === "cross" ? COLUMNS.filter(([h]) => h !== "TP" && h !== "% camino al TP") : COLUMNS;
   const c = d.exit_candle;
   return [
     `DETALLE DE OPERACIÓN · ${botLabel.toUpperCase()} · ${t.symbol} ${t.side === "long" ? "LONG" : "SHORT"}`,

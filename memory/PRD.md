@@ -846,3 +846,7 @@
 - ai_funnel.RULE_MIN_RR 1.5 → 1.3: los SL/TP ajustados por la IA se aceptan desde R:R 1.3 (Bybit y HotForex; la evaluación final de HotForex usa min(min_rr, 1.3)).
 - overextension.swing_block: LONG con resistencia swing / SHORT con soporte swing a < 0.65 ATR → descartada antes de la IA, decisión SWING_CERCANO («Bloqueadas swing contrario cercano» en Rendimiento). Nunca en Pepperstone (ema_only) ni Labs.
 - Tests: tests/test_tp_rr_swing_guards.py. Suite completa: 229 fallos / 33 errores, todos ya existentes antes (los únicos nuevos eran de test_iter92, que construye velas con un pivote junto a la entrada; ahí se desactiva el bloqueo).
+
+## 2026-12 — Cripto Bot 2: BUY / SELL manual
+- LabDashboard: PriceChart con `trade` para MANUAL_BOTS (= ["cripto2"]) → botones Buy/Sell y diálogo de orden manual (SL/TP por ATR, riesgo %, gestión por operación: breakeven, trailing, parcial; sin tarjeta de IA). Usa /api/cripto2/manual-order (shared_routes): paper o REAL con la subcuenta propia (en REAL fusiona con la posición abierta del par como Bybit principal).
+- Las operaciones manuales llevan TP y gestión estándar (no cruce EMA); el TP se muestra en detalle/descarga aunque el bot sea "sin TP".

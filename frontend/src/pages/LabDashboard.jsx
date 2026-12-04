@@ -20,6 +20,7 @@ import { Panel } from "@/components/bot/Panel";
 import LabLiveSettings from "@/components/bot/LabLiveSettings";
 import LabExchangePanel from "@/components/bot/LabExchangePanel";
 
+const MANUAL_BOTS = ["cripto2"];  // manual BUY / SELL from the chart, as in the main bots
 const TAB_CLS = "rounded-sm px-3 py-1.5 font-mono text-[11px] uppercase tracking-wider data-[state=active]:bg-fuchsia-500 data-[state=active]:text-[#07090E]";
 const titleOf = (suffix, name) => (name ? <>{name.split(" ")[0]} <span className="text-fuchsia-400">{name.split(" ").slice(1).join(" ")}</span></> : <>Bybit <span className="text-fuchsia-400">Lab{suffix}</span></>);
 const brandOf = (suffix, name) => ({
@@ -94,7 +95,8 @@ export default function LabDashboard({ onLogout, bot = "lab", suffix = "", name 
         <KpiStrip account={data.account} />
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
           <Watchlist items={data.watchlist} selected={symbol} onSelect={setSymbol} />
-          <PriceChart symbol={symbol} defaultTf={data.settings.timeframe} />
+          <PriceChart symbol={symbol} defaultTf={data.settings.timeframe}
+            trade={MANUAL_BOTS.includes(bot) ? { riskPct: data.settings.risk_per_trade, equity: data.account.equity, live: data.status.mode === "REAL", currency: "USDT", onDone: refresh, settings: data.settings, noAi: true } : undefined} />
           <AiSignals rulesOnly signals={data.signals} title="Cruces detectados" emptyText="Cuando el laboratorio detecte un cruce de EMAs válido aparecerá aquí." className="lg:col-span-3" />
         </div>
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-start">

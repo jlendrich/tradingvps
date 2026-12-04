@@ -51,13 +51,13 @@ function Card({ c, m, set }) {
   );
 }
 
-export function ManageSection({ manage, onChange }) {
+export function ManageSection({ manage, onChange, noAi = false }) {
   const set = (k, v) => onChange({ ...manage, [k]: v });
   return (
     <div data-testid="manual-order-manage" className="space-y-2">
       <p className={LABEL}>Gestión de esta operación · cada casilla empieza como en los ajustes actuales del bot</p>
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-        {("ema_be_on" in manage ? EMA_CARDS : CARDS).map((c) => <Card key={c.id} c={c} m={manage} set={set} />)}
+        {("ema_be_on" in manage ? EMA_CARDS : CARDS).filter((c) => !(noAi && c.key === "ai_review")).map((c) => <Card key={c.id} c={c} m={manage} set={set} />)}
       </div>
       {!manageValid(manage) && <p data-testid="manual-order-manage-error" className="text-[11px] text-rose-300">{"ema_be_on" in manage ? "Niveles en ATR entre 0,1 y 10; parte del cierre parcial entre 10 y 90%." : "Niveles en R y distancia ATR entre 0,5 y 3; parte del cierre parcial entre 25 y 75%."}</p>}
     </div>

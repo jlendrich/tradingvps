@@ -52,7 +52,7 @@ const Row = ({ label, value, className = "", testId }) => (
 );
 
 function TradeDetailBody({ trade: t, signal: s, currency, onSaved, autoAnalyze, tf, fx, onFs, exitCandle: ec }) {
-  const hideTp = noTp() || t.exit_mode === "cross";
+  const hideTp = (noTp() && t.strategy !== "manual") || t.exit_mode === "cross";
   const price = (v) => (v == null || v === 0 ? "—" : fmtPrice(v));
   const rr = t.initial_sl && t.tp ? (Math.abs(t.tp - t.entry_price) / Math.abs(t.entry_price - t.initial_sl)).toFixed(2) : null;
   return (
