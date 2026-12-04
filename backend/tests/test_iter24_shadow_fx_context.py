@@ -88,7 +88,7 @@ def _settings(**kw):
 
 TICK = {"EURUSD": {"price": 1.1000}, "USDJPY": {"price": 150.0}}
 SIG = {"side": "long", "strategy": "trend_ema", "price": 1.1000, "sl": 1.0950, "tp": 1.1100, "atr": 0.0030, "score": 4, "reasons": [], "indicators": {}, "key_ts": 1}
-ACC = {"equity": 1000.0, "available": 1000.0}
+ACC = {"equity": 1000.0, "balance": 1000.0, "available": 1000.0}
 
 
 class TestFxShadowUnit:
@@ -107,7 +107,7 @@ class TestFxShadowUnit:
     def test_undersized_uses_min_lot_and_flags_it(self):
         from fx.shadow import open_shadow
         eng = _Engine(TICK)
-        d = asyncio.run(open_shadow(eng, "sig2", "EURUSD", SIG, _settings(), "BLOQUEADA", {"equity": 5.0, "available": 5.0}, note="tope"))
+        d = asyncio.run(open_shadow(eng, "sig2", "EURUSD", SIG, _settings(), "BLOQUEADA", {"equity": 5.0, "balance": 5.0, "available": 5.0}, note="tope"))
         assert d["qty"] == 0.01 and d["undersized"] is True and d["risk_pct"] > 0
 
     def test_monitor_closes_on_sl_tp_timeout_and_weekend(self, monkeypatch):

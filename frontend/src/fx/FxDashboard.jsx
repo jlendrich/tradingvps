@@ -53,7 +53,7 @@ const RULES_ONLY_HIDE = ["ai_enabled", "ai_funnel_enabled", "ai_min_confidence",
 const LEARN_TOGGLE = { k: "rules_auto_learn", label: "Aprendizaje automático", hint: "La IA analiza cada operación cerrada: de las pérdidas evitables guarda una regla nueva y apaga las reglas que habrían bloqueado 3 operaciones ganadoras. Gasta saldo de IA por operación cerrada" };
 const EXTRA_NUMS = [
   { k: "min_lot_max_risk", label: "Riesgo máx. lote mínimo (%)", step: 0.5, min: 0, max: 10,
-    hint: "Si el tamaño ideal queda por debajo de 0.01 lotes (típico en oro/plata con poco capital), se abre el lote mínimo siempre que su riesgo no supere este % de la equidad. 0 = nunca." },
+    hint: "Si el tamaño ideal queda por debajo de 0.01 lotes (típico en oro/plata con poco capital), se abre el lote mínimo siempre que su riesgo no supere este % del capital de la cuenta. 0 = nunca." },
   { k: "currency_exposure_limit", label: "Tope exposición por divisa", step: 1, min: 1, max: 6, hint: "Máximo de posiciones en la misma dirección sobre una misma divisa (long EURUSD + long GBPUSD = 2 cortos de USD)" },
   { k: "max_long_positions", label: "Máx. posiciones largo plazo", step: 1, min: 1, max: 6, hint: "Tope propio de la reversión de fin de mes; no consume «Máx. posiciones»" },
   { k: "vol_min_pct", label: "Volatilidad: percentil mínimo", step: 5, min: 0, max: 50 },
@@ -173,7 +173,7 @@ export default function FxDashboard({ onLogout, bot = "fx" }) {
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
           <Watchlist items={data.watchlist} selected={symbol} onSelect={setSymbol} />
           <PriceChart symbol={symbol} defaultTf={data.settings.timeframe} kind={meta?.symbol_info?.[symbol]?.name || "Forex"} tfs={FX_TFS}
-            trade={{ riskPct: data.settings.risk_per_trade, equity: data.account.equity, live: data.status.mode === "REAL", currency: data.account.currency || "USD", onDone: refresh, noTp: emaOnly, settings: data.settings }} />
+            trade={{ riskPct: data.settings.risk_per_trade, equity: data.account.balance, live: data.status.mode === "REAL", currency: data.account.currency || "USD", onDone: refresh, noTp: emaOnly, settings: data.settings }} />
           {emaOnly
             ? <AiSignals rulesOnly signals={data.signals} title="Cruces detectados" emptyText="Cuando el bot detecte un cruce de EMAs válido aparecerá aquí." className="lg:col-span-3" />
             : <BotPanel settings={data.settings} meta={meta} account={data.account} equity={data.equity} profileActive={data.profile_active} fmtLeverage={fmtLev} rulesOnly={rulesOnly} />}

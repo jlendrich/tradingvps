@@ -97,7 +97,7 @@ export default function LabDashboard({ onLogout, bot = "lab", suffix = "", name 
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
           <Watchlist items={data.watchlist} selected={symbol} onSelect={setSymbol} />
           <PriceChart symbol={symbol} defaultTf={data.settings.timeframe}
-            trade={MANUAL_BOTS.includes(bot) ? { riskPct: data.settings.risk_per_trade, equity: data.account.equity, live: data.status.mode === "REAL", currency: "USDT", onDone: refresh, settings: data.settings, noAi: true } : undefined} />
+            trade={MANUAL_BOTS.includes(bot) ? { riskPct: data.settings.risk_per_trade, equity: data.account.balance, live: data.status.mode === "REAL", currency: "USDT", onDone: refresh, settings: data.settings, noAi: true } : undefined} />
           <AiSignals rulesOnly signals={data.signals} title="Cruces detectados" emptyText="Cuando el laboratorio detecte un cruce de EMAs válido aparecerá aquí." className="lg:col-span-3" />
         </div>
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-start">

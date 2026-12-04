@@ -80,7 +80,7 @@ def test_shadows_and_estimated_pnl_in_account_currency():
         e.market.tickers = dict(TICK)
         s = await e.get_settings()
         sig = {"side": "long", "strategy": "ema_test", "price": 1.1, "sl": 1.095, "tp": 1.11, "atr": 0.002}
-        acc = {"equity": 10000.0, "available": 10000.0}
+        acc = {"equity": 10000.0, "balance": 10000.0, "available": 10000.0}
         usd = await fx_shadow.open_shadow(e, "s1", "EURUSD", sig, s, "BLOQUEADA", acc)
         e.live = True
         gbp = await fx_shadow.open_shadow(e, "s2", "EURUSD", sig, s, "BLOQUEADA", acc)

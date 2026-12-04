@@ -379,7 +379,7 @@ class PositionsMixin:
 
     async def _log_sizing(self, symbol, sig, lots, equity, real_risk, entry, sl, tp):
         k, f = sig.get("atr_levels"), lambda v: fmt_price(symbol, v)  # noqa: E731
-        await self.log("RISK", f"{symbol}: tamaño {lots:.2f} lotes · equidad {equity:.2f} · riesgo real {real_risk:g}% · stop {pips(symbol, abs(entry - sl)):.1f} pips · "
+        await self.log("RISK", f"{symbol}: tamaño {lots:.2f} lotes · capital {equity:.2f} · riesgo real {real_risk:g}% · stop {pips(symbol, abs(entry - sl)):.1f} pips · "
                                f"ATR {f(sig['atr'])}" + (f" · SL {k[0]:g}×ATR · TP {k[1]:g}×ATR" if k else "") + f" · entrada {f(entry)} · SL {f(sl)} · TP {f(tp)}")
 
     async def open_position(self, symbol: str, sig: dict, settings: FxSettings, signal_id: str, risk_factor: float = 1.0,
@@ -418,16 +418,17 @@ class PositionsMixin:
                     lot = await self.broker.lot(symbol)
                     leverage = info["leverage"] or settings.leverage
                     fxr = risk.account_usd(info.get("currency") or self.ccy, tickers)  # USD per unit of the account currency (GBP account: ≈ 1.27): sizing maths are in USD
-                    lots, margin, real_risk = risk.position_size(info["equity"] * fxr, info["available"] * fxr, risk_pct, entry, sl, leverage, symbol, tickers,
+                    capital = float(info.get("balance") or info["equity"])  # risk = N % of the account capital (balance), not of the equity
+                    lots, margin, real_risk = risk.position_size(capital * fxr, info["available"] * fxr, risk_pct, entry, sl, leverage, symbol, tickers,
                                                                  settings.min_lot_max_risk, lot)
                     margin /= fxr
                     if lots <= 0 or margin < 1:
-                        need = risk.min_lot_risk_pct(info["equity"] * fxr, entry, sl, symbol, tickers, lot["min"])
+                        need = risk.min_lot_risk_pct(capital * fxr, entry, sl, symbol, tickers, lot["min"])
                         reason = (f"no se puede arriesgar exactamente el {risk_pct:g}%: el lote mínimo del bróker ({lot['min']:g}) arriesgaría el {need}% de la equidad real, "
                                   f"o falta margen para el tamaño necesario")
                         await self.log("RISK", f"{symbol}: {reason}")
                         return None, reason
-                    await self._log_sizing(symbol, sig, lots, info["equity"], real_risk, entry, sl, tp)
+                    await self._log_sizing(symbol, sig, lots, capital, real_risk, entry, sl, tp)
                     r = await self.broker.open(symbol, sig["side"], lots, sl, None if cross else tp)
                 except BridgeError as e:
                     if e.kind == "unknown":
@@ -474,15 +475,15 @@ class PositionsMixin:
             else:
                 leverage = settings.leverage
                 s = await self.account_summary()
-                lots, margin, real_risk = risk.position_size(s["equity"], s["available"], risk_pct, entry, sl, settings.leverage, symbol, tickers,
+                lots, margin, real_risk = risk.position_size(s["balance"], s["available"], risk_pct, entry, sl, settings.leverage, symbol, tickers,
                                                              settings.min_lot_max_risk)
                 if lots <= 0 or margin < 1:
-                    need = risk.min_lot_risk_pct(s["equity"], entry, sl, symbol, tickers)
+                    need = risk.min_lot_risk_pct(s["balance"], entry, sl, symbol, tickers)
                     reason = (f"no se puede arriesgar exactamente el {risk_pct:g}%: el lote mínimo (0.01) arriesgaría el {need}% de la equidad, "
                               f"o falta margen para el tamaño necesario · sube el capital o usa una temporalidad menor")
                     await self.log("RISK", f"{symbol}: {reason}")
                     return None, reason
-                await self._log_sizing(symbol, sig, lots, s["equity"], real_risk, entry, sl, tp)
+                await self._log_sizing(symbol, sig, lots, s["balance"], real_risk, entry, sl, tp)
                 fee = risk.spread_cost(symbol, lots, tickers)
                 pos = Position(symbol=symbol, side=sig["side"], strategy=sig["strategy"], entry_price=entry, qty=lots, initial_qty=lots, leverage=settings.leverage,
                                margin=margin, sl=sl, tp=tp, initial_sl=sl, atr=sig["atr"], fees=fee, mark_price=price, signal_id=signal_id, expires_at=expires_at, horizon=horizon,

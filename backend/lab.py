@@ -241,10 +241,11 @@ class LabEngine(TradingEngine):
 
     async def _c2_levels(self, sig: dict, settings: Settings) -> bool:
         """Cripto Bot 2: size = c2_size_usdt, SL where the loss = c2_sl_r × risk per trade. False (logged) when it cannot be placed."""
-        if self.live and self.broker:
-            equity = (await self.broker.wallet(max_age=0))["equity"]
+        if self.live and self.broker:  # risk = N % of the account capital (wallet balance), not of the equity
+            w = await self.broker.wallet(max_age=0)
+            equity = w["wallet_balance"] or w["equity"]
         else:
-            equity = (await self.account_summary())["equity"]
+            equity = (await self.account_summary())["balance"]
         price, long = sig["price"], sig["side"] == "long"
         loss = equity * settings.risk_per_trade / 100 * settings.c2_sl_r
         dist = loss / (settings.c2_size_usdt / price)

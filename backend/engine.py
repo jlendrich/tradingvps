@@ -557,16 +557,17 @@ class TradingEngine:
         w = await self.broker.wallet(max_age=0)
         lot = await self.broker.lot(symbol)
         inst = await self.broker.client.instrument(symbol)
-        qty, margin = position_size(w["equity"], w["available"], risk_pct, entry, sl, leverage, lot=lot, min_notional=float(inst.get("min_notional") or 5))
+        capital = w["wallet_balance"] or w["equity"]  # risk = N % of the account capital (wallet balance), not of the equity
+        qty, margin = position_size(capital, w["available"], risk_pct, entry, sl, leverage, lot=lot, min_notional=float(inst.get("min_notional") or 5))
         if qty <= 0 or margin < 1:
             await self.log("RISK", f"{symbol}: tamaño por debajo del lote mínimo de Bybit ({lot[0]}) o margen insuficiente")
             self._open_fail = f"tamaño por debajo del lote mínimo de Bybit ({lot[0]}) o margen insuficiente"
             return None
-        return {"qty": qty, "margin": margin, "equity": w["equity"]}
+        return {"qty": qty, "margin": margin, "equity": capital}
 
     async def _log_sizing(self, symbol, sig, qty, equity, risk_pct, entry, sl, tp):
         k = sig.get("atr_levels")
-        await self.log("RISK", f"{symbol}: tamaño {qty:.6g} = {equity:.2f} × {risk_pct:g}% / distancia SL {abs(entry - sl):.6g} (riesgo {abs(entry - sl) * qty:.2f} USDT) · "
+        await self.log("RISK", f"{symbol}: tamaño {qty:.6g} = capital {equity:.2f} × {risk_pct:g}% / distancia SL {abs(entry - sl):.6g} (riesgo {abs(entry - sl) * qty:.2f} USDT) · "
                                f"ATR {sig['atr']:.6g}" + (f" · SL {k[0]:g}×ATR · TP {k[1]:g}×ATR" if k else "") + f" · entrada {entry:.6g} · SL {sl:.6g} · TP {tp:.6g}")
 
     async def open_position(self, symbol: str, sig: dict, settings: Settings, signal_id: str, risk_factor: float = 1.0, risk_reason: str = "noticias",
@@ -629,12 +630,12 @@ class TradingEngine:
                     await self.log("RISK", f"{symbol}: orden enviada (id {r['order_id']}) pero sin confirmación de llenado · se sincronizará con Bybit")
             else:
                 s = await self.account_summary()
-                qty, margin = position_size(s["equity"], s["available"], risk_pct, entry, sl, settings.leverage, symbol)
+                qty, margin = position_size(s["balance"], s["available"], risk_pct, entry, sl, settings.leverage, symbol)  # risk on the capital (balance)
                 if qty <= 0 or margin < 1:
                     await self.log("RISK", f"{symbol}: tamaño por debajo del lote mínimo de Bybit o margen insuficiente · aumenta capital o riesgo")
                     self._open_fail = "tamaño por debajo del lote mínimo de Bybit o margen insuficiente"
                     return None
-                await self._log_sizing(symbol, sig, qty, s["equity"], risk_pct, entry, sl, tp)
+                await self._log_sizing(symbol, sig, qty, s["balance"], risk_pct, entry, sl, tp)
                 fee = entry * qty * fee_rate
                 pos = Position(symbol=symbol, side=sig["side"], strategy=sig["strategy"], entry_price=entry, qty=qty, initial_qty=qty,
                                leverage=settings.leverage, margin=margin, sl=sl, tp=tp, initial_sl=sl, atr=sig["atr"],
@@ -910,7 +911,7 @@ class TradingEngine:
             ox = "sobreextensión" in block
             signal.ai_decision, signal.note = ("SOBREEXTENSION", block) if ox else ("SWING_CERCANO", block) if swing else ("BLOQUEADA", f"Bloqueada por riesgo: {block}")
             res = await self.db.signals.insert_one(signal.to_mongo())
-            await shadow(self, str(res.inserted_id), symbol, sig, settings, signal.ai_decision, acc["equity"], horizon=horizon)
+            await shadow(self, str(res.inserted_id), symbol, sig, settings, signal.ai_decision, acc["balance"], horizon=horizon)
             return
 
         approve, rule = True, None
@@ -952,7 +953,7 @@ class TradingEngine:
         if late:  # the price ran while the rules were being checked: nothing is sent to the exchange
             await self.log("FILTER", f"{symbol}: señal {sig['strategy']} {sig['side'].upper()} generada y DESCARTADA · {late}")
             await self.db.signals.update_one({"_id": res.inserted_id}, {"$set": {"note": f"No ejecutada: {late}"}})
-            await shadow(self, sid, symbol, sig, settings, "NO_EJECUTADA", acc["equity"], horizon=horizon)
+            await shadow(self, sid, symbol, sig, settings, "NO_EJECUTADA", acc["balance"], horizon=horizon)
         elif approve:
             self._open_fail = None
             if settings.entry_order_type == "maker":
@@ -962,6 +963,6 @@ class TradingEngine:
             if not pos:
                 reason = self._open_fail or "apertura cancelada"
                 await self.db.signals.update_one({"_id": res.inserted_id}, {"$set": {"note": f"No ejecutada: {reason}"}})
-                await shadow(self, sid, symbol, sig, settings, "NO_EJECUTADA", acc["equity"], horizon=horizon)
+                await shadow(self, sid, symbol, sig, settings, "NO_EJECUTADA", acc["balance"], horizon=horizon)
         else:
-            await shadow(self, sid, symbol, sig, settings, "REGLA" if rule else "BLOQUEADA", acc["equity"], horizon=horizon, rule_id=rule["id"] if rule else None)
+            await shadow(self, sid, symbol, sig, settings, "REGLA" if rule else "BLOQUEADA", acc["balance"], horizon=horizon, rule_id=rule["id"] if rule else None)

@@ -862,3 +862,6 @@
 - Operaciones automáticas (estrategia ema_test) de cripto2: solo 3 salidas → SL N×R (protección), cruce EMA9/21 en contra con precio en vivo (motivo CRUCE) y pendiente de la EMA9 en contra (motivo PENDIENTE_EMA9): (EMA9 vela en curso − EMA9 vela anterior)/ATR < −c2_slope_min_atr en compra, > +c2_slope_min_atr en venta (por defecto 0.05; 0 = cualquier inclinación).
 - Eliminadas para cripto2: cierre de vela tras EMA27, toques EMA27 (cierre/seguridad/parcial), parcial/trailing/breakeven por ATR. Manuales sin cambios (SL/TP).
 - Escaneo cada 15 s siempre (también con entrada en vela cerrada). Backtest: simulate(c2_slope=…) a cierre de vela.
+
+## 2026-12 — Riesgo por operación sobre el capital (balance), no la equidad
+- Bybit (paper: account balance; REAL: wallet_balance de Bybit), Labs/Cripto Bot 2 (incl. SL N×R), HotForex/Pepperstone (paper: balance; REAL: balance del bróker), sombras y diálogo de orden manual: N% del capital sin contar el PnL abierto. Los backtests ya usaban el balance.

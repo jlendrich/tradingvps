@@ -33,7 +33,7 @@ export default function ManualOrderDialog({ side, symbol, price, atr, digits, tf
   const long = side === "long";
   const dist = Math.abs(price - Number(sl));
   const rr = dist > 0 ? Math.abs(Number(tp) - price) / dist : 0;
-  const riskUsd = (trade.equity || 0) * (Number(risk) || 0) / 100;
+  const riskUsd = (trade.equity || 0) * (Number(risk) || 0) / 100;  // trade.equity = account capital (balance)
   const noTp = !!trade.noTp;  // EMA-only bot: no take profit, the trade leaves on the opposite EMA cross
   const valid = atr > 0 && Number(sl) > 0 && (price - Number(sl)) * d > 0 && (noTp || (Number(tp) > 0 && (Number(tp) - price) * d > 0)) && Number(risk) >= 0.1 && Number(risk) <= 5 && manageValid(manage);
   const submit = async () => {
@@ -66,7 +66,7 @@ export default function ManualOrderDialog({ side, symbol, price, atr, digits, tf
           <label><span className={LABEL}>Precio SL</span><input data-testid="manual-order-sl-input" type="number" step="any" value={sl} onChange={(e) => setSl(e.target.value)} className={INPUT} /></label>
           {!noTp && <><label><span className={LABEL}>Take profit · distancia</span>{mult("manual-order-tp-mult", tpK, (k) => { setTpK(k); setTp(level(k, d)); })}</label>
           <label><span className={LABEL}>Precio TP</span><input data-testid="manual-order-tp-input" type="number" step="any" value={tp} onChange={(e) => setTp(e.target.value)} className={INPUT} /></label></>}
-          <label className="col-span-2"><span className={LABEL}>Riesgo de la operación (% de la equidad)</span>
+          <label className="col-span-2"><span className={LABEL}>Riesgo de la operación (% del capital de la cuenta)</span>
             <input data-testid="manual-order-risk-input" type="number" step={0.1} min={0.1} max={5} value={risk} onChange={(e) => setRisk(e.target.value)} className={INPUT} /></label>
         </div>
         <ManageSection manage={manage} onChange={setManage} noAi={!!trade.noAi} />

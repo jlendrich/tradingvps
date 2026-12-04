@@ -130,7 +130,7 @@ def _fx_engine(ema_only=False):
 
     async def log(*a, **k): e.logs.append(a)
     async def tg(*a, **k): pass
-    async def acc(): return {"equity": 10000, "available": 10000, "daily_pnl_pct": 0}
+    async def acc(): return {"equity": 10000, "balance": 10000, "available": 10000, "daily_pnl_pct": 0}
     async def blocks(*a, **k): return None, None, []
     async def gates(*a, **k): return None, None, 1.0, {}
     async def d1(*a, **k): return 0
@@ -215,7 +215,7 @@ def _bybit_engine(lab=False):
 
     async def log(*a, **k): e.logs.append(a)
     async def tg(*a, **k): pass
-    async def acc(): return {"equity": 1000, "available": 1000, "daily_pnl_pct": 0, "daily_paused": False}
+    async def acc(): return {"equity": 1000, "balance": 1000, "available": 1000, "daily_pnl_pct": 0, "daily_paused": False}
     async def open_docs(): return []
     async def d1(*a, **k): return 0
     async def open_position(*a, **k):

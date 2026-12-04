@@ -27,13 +27,13 @@ async def open_shadow(engine, signal_id: str, symbol: str, sig: dict, settings, 
     entry = tickers.get(symbol, {}).get("price") or sig["price"]
     sl, tp = entry - (sig["price"] - sig["sl"]), entry + (sig["tp"] - sig["price"])
     fxr = engine.fxr() if hasattr(engine, "fxr") else 1.0  # USD per unit of the account currency: the shadow is sized and valued like a real trade of this account
-    lots, margin, real_risk = risk.position_size(acc["equity"] * fxr, acc["available"] * fxr, settings.risk_per_trade, entry, sl,
+    lots, margin, real_risk = risk.position_size(acc["balance"] * fxr, acc["available"] * fxr, settings.risk_per_trade, entry, sl,
                                                  settings.leverage, symbol, tickers, settings.min_lot_max_risk)
     undersized = lots <= 0
     if undersized:  # keep the data point anyway: simulate the minimum lot and flag it
         lots = MIN_LOT
         margin = lots * SPECS[symbol]["contract"] * risk.base_usd(symbol, tickers, entry) / settings.leverage
-        real_risk = risk.min_lot_risk_pct(acc["equity"] * fxr, entry, sl, symbol, tickers)
+        real_risk = risk.min_lot_risk_pct(acc["balance"] * fxr, entry, sl, symbol, tickers)
     margin /= fxr
     doc = {"rule_id": rule_id, "signal_id": signal_id, "symbol": symbol, "side": sig["side"], "strategy": sig["strategy"], "timeframe": settings.timeframe, "horizon": "long" if sig["strategy"] == "fix_reversion" else "short",
            "kind": kind, "note": note[:200], "ai_confidence": ai_confidence, "ai_risk": ai_risk, "entry_price": entry, "qty": lots,

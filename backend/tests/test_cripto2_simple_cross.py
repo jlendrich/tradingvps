@@ -74,7 +74,7 @@ def _lab(equity=1000.0, positions=()):
     e.ema27 = {}
 
     async def acc():
-        return {"equity": equity}
+        return {"equity": equity + 500, "balance": equity}  # +500 open PnL must not change the risk
 
     async def log(*a):
         e.logs.append(a)
@@ -291,3 +291,17 @@ def test_backtest_c2_exits():
     reasons = {t["reason"] for t in res["trades"]}
     assert reasons <= {"SL", strategies.EXIT_REASON, strategies.SLOPE_REASON, "FIN"} and strategies.SLOPE_REASON in reasons
     assert not any(t["partial"] for t in res["trades"])
+
+
+
+def test_risk_uses_capital_not_equity_everywhere():
+    import inspect
+    import engine
+    import fx.engine_positions as fep
+    import fx.shadow as fsh
+    src = inspect.getsource(engine.TradingEngine.open_position) + inspect.getsource(engine.TradingEngine.live_size)
+    assert 'position_size(s["balance"]' in src and 'capital = w["wallet_balance"] or w["equity"]' in src and 'position_size(s["equity"]' not in src
+    fsrc = inspect.getsource(fep)
+    assert 'risk.position_size(s["balance"]' in fsrc and 'capital = float(info.get("balance") or info["equity"])' in fsrc
+    assert 'risk.position_size(info["equity"]' not in fsrc and 'risk.position_size(s["equity"]' not in fsrc
+    assert 'acc["balance"] * fxr' in inspect.getsource(fsh)
