@@ -44,7 +44,7 @@ TOOLS = [
     _t("get_evolution", "Línea de tiempo de cambios de ajustes (fuente, antes→después, rendimiento antes/después y veredicto MEJOR/PEOR/PENDIENTE, ids para deshacer).", {"bot": BOT_PARAM, "limit": {"type": "integer"}}, ["bot"]),
     _t("get_plan_checkin", "Chequeo del plan de crecimiento: fase actual, criterios cumplidos, avisos y si toca avanzar.", {"bot": BOT_PARAM}, ["bot"]),
     _t("get_walk_forward_status", "Resultado de la última revalidación walk-forward semanal de los pares con SL/TP aplicados.", {"bot": BOT_PARAM}, ["bot"]),
-    _t("run_backtest", "Ejecuta un backtest (≈1000 velas reales) de un par con los ajustes actuales del bot. Tarda unos segundos.",
+    _t("run_backtest", "Ejecuta un backtest de los últimos 4 años de velas reales de un par con los ajustes actuales del bot. Puede tardar varios minutos la primera vez (descarga del histórico).",
        {"bot": BOT_PARAM, "symbol": {"type": "string"}, "timeframe": {"type": "string", "description": "por defecto la del bot"}, "strategy": {"type": "string", "description": "'all' o una estrategia; por defecto la del bot"}}, ["bot", "symbol"]),
     _t("run_optimizer", "Optimizador SL/TP (grid de 54 combinaciones, SQN robusto) de un par. Tarda 10-40 s.", {"bot": BOT_PARAM, "symbol": {"type": "string"}}, ["bot", "symbol"]),
     _t("run_walk_forward", "Validación walk-forward (2000 velas, optimización in-sample y prueba a ciegas) de un par; devuelve veredicto ROBUSTO/DUDOSO/SOBREAJUSTADO/NO_RENTABLE. Tarda 20-60 s.", {"bot": BOT_PARAM, "symbol": {"type": "string"}}, ["bot", "symbol"]),
@@ -105,7 +105,8 @@ async def _backtest(bot: str, symbol: str, timeframe: str, strategy: str) -> dic
     eng = _eng(bot)
     s = await eng.get_settings()
     if bot in FXB:
-        from fx.routes_analysis import backtest
+        from fx.routes_analysis import BACKTESTS
+        backtest = BACKTESTS[id(eng)]
         req = FxBacktestRequest(symbol=symbol, timeframe=timeframe or s.timeframe, strategy=strategy or s.strategy, risk_per_trade=s.risk_per_trade, leverage=s.leverage)
     else:
         from routers.analysis_routes import backtest

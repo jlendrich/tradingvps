@@ -24,6 +24,9 @@ import wfcheck
 logger = logging.getLogger(__name__)
 
 
+BACKTESTS = {}  # id(engine) → its backtest route function (used by the chat AI tool)
+
+
 def register(router, engine, store, news):
     async def _initial_balance() -> float:
         acc = await engine.db.account.find_one({"_id": "main"}, {"initial_balance": 1})
@@ -63,6 +66,7 @@ def register(router, engine, store, news):
                                        "spread_pips": round(pips(req.symbol, engine.costs.spread(req.symbol)), 1), "commission_lot_usd": engine.costs.commission_lot_usd,
                                        "sessions_allowed": s.sessions_allowed, **result})
         return history.start_job(job)
+    BACKTESTS[id(engine)] = backtest
 
     @router.post("/optimize")
     async def optimize_symbol(req: OptimizeRequest):

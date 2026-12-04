@@ -14,6 +14,7 @@ TF_MS = {"1m": 60_000, "5m": 300_000, "15m": 900_000, "30m": 1_800_000, "1h": 3_
 DUKA_TF = {"1m": "1MIN", "5m": "5MIN", "15m": "15MIN", "30m": "30MIN", "1h": "1HOUR", "4h": "4HOUR", "1d": "1DAY"}
 DUKA_URL = "https://freeserv.dukascopy.com/2.0/"
 JOBS: dict = {}
+_TASKS: set = set()  # strong references: a running backtest task is never garbage-collected
 _locks: dict = {}
 
 
@@ -85,6 +86,8 @@ async def load(db, source: str, symbol: str, tf: str, market=None, progress=None
 
         async def flush():
             nonlocal pending
+            if not pending:
+                return
             months = {_month(r[0]) for r in pending}
             for r in pending:
                 cached[r[0]] = r
@@ -143,8 +146,10 @@ def start_job(fn) -> dict:
         except Exception as e:
             logger.exception("backtest job")
             job["status"], job["error"] = "error", str(e)[:300]
-    asyncio.create_task(run())
-    for k in [k for k, j in JOBS.items() if time.time() - j["ts"] > 3600]:
+    task = asyncio.create_task(run())
+    _TASKS.add(task)
+    task.add_done_callback(_TASKS.discard)
+    for k in [k for k, j in JOBS.items() if j["status"] != "running" and time.time() - j["ts"] > 3600]:
         JOBS.pop(k, None)
     return {"job_id": jid, "status": "running"}
 

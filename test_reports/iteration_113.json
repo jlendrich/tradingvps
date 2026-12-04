@@ -1,0 +1,39 @@
+{
+  "summary": "Tested the 4-year background backtests end to end. Backend: all 6 bots (/api, /fx, /pepper, /lab, /lab4h, /cripto2) return {job_id,status:'running'}. The job poll returns {id,status,progress,result,error}. An unknown id gives 404 with the Spanish message. When a job finishes, period_start is about 4 years back (minus the indicator warm-up) and equity_curve is at most 1501 points. Candle counts: BTC 1h 35,039, EURUSD 1h 24,938, EURUSD 15m 100k, BTC 5m 420,479, XAUUSD 1h 23,651, ETH/BTC 4h 8,759. The cache is reused: ETHUSDT 4h took 17.6 s on the first run (download) and 4.8 s on the second. Frontend: on /bybit, /hotforex and /lab4h, Ejecutar shows backtest-progress ('preparando datos' → 'descargando BTCUSDT 4h: …' → 'calculando N velas'), then the metrics, chart and trades. The intro mentions 'últimos 4 años' and the period dates show the year (dd/mm/yy). Chat AI run_backtest works for bot='crypto' (it waits for the job) but FAILS for bot='fx' and 'pepper' with an ImportError.",
+  "backend_issues": {
+    "critical": [
+      {"endpoint": "chat tool run_backtest (chat/tools.py _backtest) for bot fx/pepper", "issue": "`from fx.routes_analysis import backtest` raises ImportError: backtest is a closure inside register(router, engine, ...), not a module-level function. The AI chat cannot backtest HotForex/Pepperstone. Reproduced in-process: crypto OK (35,039 candles); fx and pepper raise ImportError.", "priority": "HIGH"}
+    ],
+    "minor": [
+      {"endpoint": "history.start_job", "issue": "asyncio.create_task(run()) keeps no reference to the task. Python only holds weak references to tasks, so a long job could in theory be garbage-collected mid-run. Keep the tasks in a set."},
+      {"endpoint": "history.start_job JOBS pruning", "issue": "Any job older than 1 h is removed even while still 'running'. A very long first download would lose its result, and the poll would get a 404."},
+      {"endpoint": "history.load final flush()", "issue": "With nothing pending, flush() still loops over every cached row (420k for 5m) calling _month() on the event loop. That plus build_df on the loop blocked other requests for about 1.2 s during a 5m backtest. Return early when pending is empty."},
+      {"endpoint": "chat/tools.py run_backtest description", "issue": "The description still says '≈1000 velas reales … Tarda unos segundos'. It should mention 4 years and that it can take minutes."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [
+      {"flow": "Backtest polling", "issue": "The polling loop in Backtest.jsx keeps running after the tab or bot is left (no cancel or unmount guard), so it calls setState on an unmounted component and makes extra requests. Minor.", "affected_selectors": ["[data-testid='backtest-run-button']"]}
+    ],
+    "design_issues": []
+  },
+  "test_report_links": ["/app/backend/tests/test_iter113_backtest_4y_api.py", "/app/backend/tests/test_history_4y.py", "/app/backend/tests/manual_chat_bt_tool.py", "/app/test_reports/pytest/iter113.xml"],
+  "action_items": [
+    "Fix the chat AI run_backtest for fx/pepper. Expose a module-level backtest function in fx/routes_analysis.py (for example build the job from the engine) or call the route through the registered router. Today it raises ImportError.",
+    "Keep strong references to the background tasks in history.start_job, and do not prune jobs that are still running.",
+    "Skip flush() when there is nothing pending, so large cached loads do not block the event loop.",
+    "Update the run_backtest tool description (4 years, may take minutes)."
+  ],
+  "critical_code_review_comments": [
+    "tests/conftest.py has an autouse session fixture that monkeypatches requests.Session.request so POST */backtest blocks until the job finishes. New async-API tests must add a query string (e.g. /backtest?raw=1) to get the raw {job_id}.",
+    "JOBS is one global dict, so any bot's prefix returns any bot's job. This is harmless, but /api/fx/backtest-jobs/<main job id> also works.",
+    "period_start is shifted by the 200-candle warm-up (4h: about 33 days; 1d long-horizon strategies would lose about 200 days of the 4-year window)."
+  ],
+  "updated_files": ["/app/backend/tests/test_iter113_backtest_4y_api.py", "/app/backend/tests/manual_chat_bt_tool.py"],
+  "success_rate": {"backend": "100% of API tests (18/18 incl. 4 unit tests); chat tool 1/3 bots", "frontend": "100% (3 bots tested in UI)"},
+  "seed_data_creation": "None. The hist_candles cache now also holds crypto:BTCUSDT:1h, crypto:BTCUSDT:4h, crypto:ETHUSDT:4h and duka:XAUUSD:1h (cache only). No bot settings were changed and no bots were started.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run: REACT_APP_BACKEND_URL=... python -m pytest tests/test_iter113_backtest_4y_api.py -p no:xdist -o addopts='' -s. Check the chat tool with python tests/manual_chat_bt_tool.py. Cached keys: BTCUSDT 1h/4h/5m, ETHUSDT 4h, EURUSD 1h/15m, XAUUSD 1h. Lab and cripto2 default to 5m (BTC 5m is cached, about 30 s). Not tested in the UI: /pepperstone, /lab, /cripto2 (verified via API only)."
+}
