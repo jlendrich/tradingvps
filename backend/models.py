@@ -81,6 +81,13 @@ class Settings(BaseModel):
     c2_entry_source: Literal["live", "closed"] = "live"  # Cripto Bot 2: EMA9/21 cross read on the live (forming) candle or on the last closed one
     c2_sl_r: float = 1.0             # Cripto Bot 2: SL where the loss = N × the risk per trade
     c2_size_usdt: float = 100.0      # Cripto Bot 2: fixed position size (notional, USDT)
+    c2_partial_on: bool = False      # Cripto Bot 2 optional exits, in R (R = the risk per trade, as a price distance)
+    c2_partial_r: float = 1.0
+    c2_partial_pct: float = 50.0
+    c2_trail_on: bool = False
+    c2_trail_r: float = 1.0
+    c2_be_on: bool = False
+    c2_be_r: float = 1.0
     c2_slope_min_atr: float = 0.05   # Cripto Bot 2 exit: EMA9 slope against the trade (live, × ATR per candle) beyond this closes it
     sessions_allowed: List[str] = ["sydney", "tokyo", "london", "newyork"]  # Bybit Labs: new entries only while one of these sessions is open
     ema27_touch_close_on: bool = False   # EMA-cross trades: close when the live price touches the EMA27 and goes N×ATR beyond it, with PnL > 0 (replaces the candle-close EMA27 rule)
@@ -264,6 +271,13 @@ class SettingsUpdate(BaseModel):
     c2_sl_r: Optional[float] = Field(default=None, ge=0.1, le=10)
     c2_size_usdt: Optional[float] = Field(default=None, ge=5, le=1_000_000)
     c2_slope_min_atr: Optional[float] = Field(default=None, ge=0, le=2)
+    c2_partial_on: Optional[bool] = None
+    c2_partial_r: Optional[float] = Field(default=None, ge=0.5, le=20)
+    c2_partial_pct: Optional[float] = Field(default=None, gt=0, lt=100)
+    c2_trail_on: Optional[bool] = None
+    c2_trail_r: Optional[float] = Field(default=None, ge=0.5, le=20)
+    c2_be_on: Optional[bool] = None
+    c2_be_r: Optional[float] = Field(default=None, ge=0.5, le=20)
     sessions_allowed: Optional[List[str]] = None
     ema27_touch_close_on: Optional[bool] = None
     ema27_touch_close_atr: Optional[float] = Field(default=None, ge=0, le=10)
@@ -349,6 +363,7 @@ class Position(BaseDocument):
     partial_gross: float = 0.0
     partial_fees: float = 0.0
     ai_review: Optional[Dict[str, Any]] = None
+    r_dist: Optional[float] = None  # Cripto Bot 2: 1R as a price distance (partial / trailing / breakeven in R)
     manage: Optional[Dict[str, Any]] = None  # per-operation overrides of the exit rules (manual orders)
     opened_at: str = Field(default_factory=now_iso)
 

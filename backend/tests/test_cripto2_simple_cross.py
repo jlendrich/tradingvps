@@ -305,3 +305,88 @@ def test_risk_uses_capital_not_equity_everywhere():
     assert 'risk.position_size(s["balance"]' in fsrc and 'capital = float(info.get("balance") or info["equity"])' in fsrc
     assert 'risk.position_size(info["equity"]' not in fsrc and 'risk.position_size(s["equity"]' not in fsrc
     assert 'acc["balance"] * fxr' in inspect.getsource(fsh)
+
+
+class _PosCol:
+    def __init__(self):
+        self.sets = []
+
+    async def update_one(self, q, u):
+        self.sets.append(u["$set"])
+
+
+def _c2_paper(monkeypatch):
+    import maintenance
+    e = _lab()
+    e.db = SimpleNamespace(positions=_PosCol(), account=SimpleNamespace(update_one=lambda *a, **k: _noop()))
+    e.tg = lambda *a, **k: _noop()
+
+    async def claim(db, oid):
+        return True
+    monkeypatch.setattr(maintenance, "claim_partial", claim)
+    return e
+
+
+def _c2_pos(**kw):
+    from models import Position
+    base = dict(id="6b13097c2fd53845941fdef8", symbol="SOLUSDT", side="long", strategy=strategies.EMA_TEST, entry_price=100, qty=10, leverage=3, margin=333,
+                sl=96, tp=108, initial_sl=96, atr=0.5, exit_mode="cross", fees=0.0, mark_price=100.0, r_dist=2.0)  # SL at 2R → 1R = 2.0
+    return Position(**{**base, **kw})
+
+
+def test_c2_partial_at_n_r(monkeypatch):
+    from risk import trade_rules
+    e = _c2_paper(monkeypatch)
+    rules = trade_rules(Settings(c2_partial_on=True, c2_partial_r=1.5, c2_partial_pct=50))
+    asyncio.run(e._manage_paper_position(_c2_pos(), 102.9, rules))   # +1.45R: not yet
+    assert not any("partial_done" in s for s in e.db.positions.sets)
+    asyncio.run(e._manage_paper_position(_c2_pos(), 103.0, rules))   # +1.5R
+    s = e.db.positions.sets[-1]
+    assert s["partial_done"] and s["qty"] == pytest.approx(5) and any("1.5R" in a[1] for a in e.logs)
+
+
+def test_c2_breakeven_and_trailing_in_r(monkeypatch):
+    from risk import trade_rules
+    e = _c2_paper(monkeypatch)
+    asyncio.run(e._manage_paper_position(_c2_pos(), 102.0, trade_rules(Settings(c2_be_on=True, c2_be_r=1.0))))  # +1R → stop to entry (+fees)
+    assert e.db.positions.sets[-1]["sl"] == pytest.approx(e._ema_be(_c2_pos())) and e.db.positions.sets[-1]["breakeven"]
+    e = _c2_paper(monkeypatch)
+    asyncio.run(e._manage_paper_position(_c2_pos(), 105.0, trade_rules(Settings(c2_trail_on=True, c2_trail_r=1.5))))  # stop = 105 − 1.5×2
+    assert e.db.positions.sets[-1]["sl"] == pytest.approx(102.0)
+    e = _c2_paper(monkeypatch)
+    asyncio.run(e._manage_paper_position(_c2_pos(), 105.0, trade_rules(Settings(ema_trail_on=True, ema_partial_on=True, ema_be_on=True))))  # Lab ATR exits ignored
+    assert "sl" not in e.db.positions.sets[-1] and "partial_done" not in e.db.positions.sets[-1]
+
+
+def test_c2_r_dist_fallback():
+    e = _lab()
+    from risk import trade_rules
+    rules, unit, u = e._exit_unit(_c2_pos(r_dist=None), trade_rules(Settings(c2_sl_r=2.0)))
+    assert unit == pytest.approx(2.0) and u == "R"
+    e.simple_cross = False
+    assert e._exit_unit(_c2_pos(), {})[1:] == (0.5, "×ATR")
+
+
+def test_open_position_stores_r_dist(monkeypatch):
+    from models import Position
+    sets = []
+
+    async def sup(self, symbol, sig, settings, signal_id, **kw):
+        return _c2_pos(r_dist=None)
+    monkeypatch.setattr(lab.TradingEngine, "open_position", sup)
+    e = _lab()
+
+    async def upd(q, u):
+        sets.append(u["$set"])
+    e.db = SimpleNamespace(positions=SimpleNamespace(update_one=upd))
+    pos = asyncio.run(e.open_position("SOLUSDT", {"risk_r": 2.0, "price": 100.0, "sl": 96.0}, Settings(), None, exit_mode="cross"))
+    assert isinstance(pos, Position) and pos.r_dist == pytest.approx(2.0) and sets == [{"r_dist": 2.0}]
+
+
+def test_backtest_c2_partial_in_r():
+    import backtest
+    from risk import trade_rules
+    df = _bt_frame()
+    res = backtest.simulate(df, backtest.simple_cross_signals(df), 1.0, 3, trade_rules(Settings(c2_partial_on=True, c2_partial_r=0.5, c2_trail_on=True, c2_trail_r=1.0)),
+                            1000.0, None, fixed=(200.0, 1.0), c2_slope=2.0)
+    assert any(t["partial"] for t in res["trades"])

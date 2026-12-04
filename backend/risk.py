@@ -77,7 +77,14 @@ def update_trailing(side: str, entry: float, sl: float, initial_sl: float, atr: 
 DEFAULT_RULES = {"trailing_enabled": True, "breakeven_enabled": True, "be_start_r": 1.0, "trail_start_r": 1.5, "trail_atr_mult": 1.0,
                  "partial_tp_enabled": False, "partial_tp_r": 1.5, "partial_tp_pct": 50,
                  "ema_test_partial_enabled": False, "ema_test_partial_atr": 1.5,
-                 "ema_partial_on": False, "ema_partial_pct": 50.0, "ema_partial_at_atr": 1.5, "ema_trail_on": False, "ema_trail_atr": 2.0, "ema_be_on": False, "ema_be_atr": 1.0, **ema27_touch.DEFAULTS}
+                 "ema_partial_on": False, "ema_partial_pct": 50.0, "ema_partial_at_atr": 1.5, "ema_trail_on": False, "ema_trail_atr": 2.0, "ema_be_on": False, "ema_be_atr": 1.0, **ema27_touch.DEFAULTS,
+                 "c2_sl_r": 1.0, "c2_partial_on": False, "c2_partial_r": 1.0, "c2_partial_pct": 50.0, "c2_trail_on": False, "c2_trail_r": 1.0, "c2_be_on": False, "c2_be_r": 1.0}
+
+
+def c2_exit_rules(rules: dict) -> dict:
+    """Cripto Bot 2: its partial / trailing / breakeven (in R) mapped onto the EMA-cross exit keys, to be used with 1R as the distance unit."""
+    return {**rules, "ema_partial_on": rules["c2_partial_on"], "ema_partial_at_atr": rules["c2_partial_r"], "ema_partial_pct": rules["c2_partial_pct"],
+            "ema_trail_on": rules["c2_trail_on"], "ema_trail_atr": rules["c2_trail_r"], "ema_be_on": rules["c2_be_on"], "ema_be_atr": rules["c2_be_r"]}
 
 
 EMA_PARTIAL_PCT = 50

@@ -20,6 +20,7 @@ import maintenance
 import cashflow
 import logging
 import ema27_touch
+from risk import c2_exit_rules
 from fx.market import SESSIONS
 from lab_live import LabBybitStore, LabBybitConfig, add_live_routes
 from performance import performance
@@ -35,6 +36,13 @@ SIMPLE_CROSS_LABS = ("cripto2",)  # entry on any new EMA9/21 cross (live or clos
 class LabEngine(TradingEngine):
     overext_filter = False  # the over-extension filter is for Bybit and HotForex only
 
+    def _exit_unit(self, p: Position, rules: dict):
+        """(rules, distance unit, label) of the partial / trailing / breakeven: ATR in the Labs, 1R in Cripto Bot 2."""
+        if not self.simple_cross:
+            return rules, p.atr, "×ATR"
+        r = p.r_dist or abs(p.entry_price - p.initial_sl) / (rules.get("c2_sl_r") or 1)
+        return c2_exit_rules(rules), r, "R"
+
     async def _manage_paper_position(self, p: Position, price: float, rules: dict):
         """EMA-cross trades: three independent exits, as in Pepperstone · partial N % at +N×ATR, trailing N×ATR from the entry, breakeven at +N×ATR."""
         if p.exit_mode != "cross":
@@ -47,18 +55,16 @@ class LabEngine(TradingEngine):
             await self.close_position(p.id, p.sl, reason)
             return
         updates.update(mark_price=price, unrealized_pnl=round(pnl(p.side, p.entry_price, price, p.qty), 4))
-        if self.simple_cross:  # Cripto Bot 2: only the N×R stop here; the live cross / EMA9 slope exits run in the scan
-            await self.db.positions.update_one({"_id": ObjectId(p.id)}, {"$set": updates})
+        if not self.simple_cross and await ema27_touch.apply(self, p, price, rules, updates, updates["unrealized_pnl"] - p.fees):
             return
-        if await ema27_touch.apply(self, p, price, rules, updates, updates["unrealized_pnl"] - p.fees):
-            return
-        ex = fx_risk.ema_exits(rules, p.side, p.entry_price, p.atr, price, p.sl, self._ema_be(p), p.partial_done)
+        rules, unit, u = self._exit_unit(p, rules)
+        ex = fx_risk.ema_exits(rules, p.side, p.entry_price, unit, price, p.sl, self._ema_be(p), p.partial_done)
         if ex["partial"]:
             pct, k = rules["ema_partial_pct"], rules["ema_partial_at_atr"]
             part = partial_qty(p.symbol, p.qty, pct)
             updates["partial_done"] = True
             if part <= 0 or part >= p.qty:
-                await self.log("RISK", f"{p.symbol}: +{k:g}×ATR alcanzado · cierre parcial del {pct:g}% omitido (el lote mínimo no permite dividir la posición)")
+                await self.log("RISK", f"{p.symbol}: +{k:g}{u} alcanzado · cierre parcial del {pct:g}% omitido (el lote mínimo no permite dividir la posición)")
             elif await maintenance.claim_partial(self.db, ObjectId(p.id)):
                 exit_price = price * (1 - SLIPPAGE) if p.side == "long" else price * (1 + SLIPPAGE)
                 fee = exit_price * part * FEE_RATE
@@ -68,7 +74,7 @@ class LabEngine(TradingEngine):
                 updates.update(qty=rest, margin=round(p.margin * rest / p.qty, 6), fees=round(p.fees + fee, 6), partial_gross=round(p.partial_gross + gross, 6),
                                partial_fees=round(p.partial_fees + fee, 6), initial_qty=p.initial_qty or p.qty, unrealized_pnl=round(pnl(p.side, p.entry_price, price, rest), 4))
                 p.qty = rest
-                msg = f"cerrado {pct:g}% ({part:.6g}) @ {exit_price:.6g} a +{k:g}×ATR · PnL {gross - fee:+.2f} USDT · resto {rest:.6g}"
+                msg = f"cerrado {pct:g}% ({part:.6g}) @ {exit_price:.6g} a +{k:g}{u} · PnL {gross - fee:+.2f} USDT · resto {rest:.6g}"
                 await self.log("ORDER", f"PARCIAL {p.side.upper()} {p.symbol} · {msg}")
                 await self.tg(f"🎯 <b>PARCIAL {p.side.upper()} {p.symbol}</b>\n{msg[0].upper() + msg[1:]}", "orders")
             else:
@@ -76,17 +82,16 @@ class LabEngine(TradingEngine):
         if ex["sl"] is not None and ex["sl"] != p.sl:
             updates.update(sl=ex["sl"], breakeven=True)
             if ex["why"] == "breakeven":
-                await self.log("RISK", f"{p.symbol}: +{rules['ema_be_atr']:g}×ATR alcanzado · stop movido a breakeven ({ex['sl']:.6g})")
+                await self.log("RISK", f"{p.symbol}: +{rules['ema_be_atr']:g}{u} alcanzado · stop movido a breakeven ({ex['sl']:.6g})")
         await self.db.positions.update_one({"_id": ObjectId(p.id)}, {"$set": updates})
 
     async def _ema_partial_live(self, p: Position, price: float, rules: dict, updates: dict):
         """REAL: the same three exits on Bybit · partial = reduce-only market close, breakeven / trailing = move the position stop."""
         p.qty = updates.get("qty", p.qty)  # size just read from the exchange
-        if self.simple_cross:
-            return  # Cripto Bot 2: no partial / trailing / breakeven / EMA27 exits (the N×R stop stays on Bybit)
-        if await ema27_touch.apply(self, p, price, rules, updates, pnl(p.side, p.entry_price, price, p.qty) - p.fees):
+        if not self.simple_cross and await ema27_touch.apply(self, p, price, rules, updates, pnl(p.side, p.entry_price, price, p.qty) - p.fees):
             return
-        ex = fx_risk.ema_exits(rules, p.side, p.entry_price, p.atr, price, p.sl, self._ema_be(p), p.partial_done)
+        rules, unit, u = self._exit_unit(p, rules)
+        ex = fx_risk.ema_exits(rules, p.side, p.entry_price, unit, price, p.sl, self._ema_be(p), p.partial_done)
         if ex["partial"] and time.time() - self._partial_fail.get(p.id, 0) < 60:
             ex["partial"] = False  # a failed REAL partial is retried at most once a minute
         if ex["sl"] is not None and ex["why"] == "trailing" and abs(ex["sl"] - p.sl) / p.sl <= 0.0005:
@@ -96,7 +101,7 @@ class LabEngine(TradingEngine):
             part = partial_qty(p.symbol, p.qty, pct, await self.broker.lot(p.symbol))
             updates["partial_done"] = True
             if part <= 0 or part >= p.qty:
-                await self.log("RISK", f"{p.symbol}: +{k:g}×ATR alcanzado · cierre parcial del {pct:g}% omitido (el lote mínimo no permite dividir la posición)")
+                await self.log("RISK", f"{p.symbol}: +{k:g}{u} alcanzado · cierre parcial del {pct:g}% omitido (el lote mínimo no permite dividir la posición)")
             else:
                 try:
                     r = await self.broker.close(p.symbol, p.side, part)
@@ -106,7 +111,7 @@ class LabEngine(TradingEngine):
                     updates.update(qty=rest, margin=round(p.margin * rest / p.qty, 6), fees=round(p.fees + r["fee"], 6), partial_gross=round(p.partial_gross + gross, 6),
                                    partial_fees=round(p.partial_fees + r["fee"], 6), initial_qty=p.initial_qty or p.qty)
                     p.qty = rest
-                    msg = f"cerrado {pct:g}% ({part:.6g}) @ {exit_price:.6g} a +{k:g}×ATR · PnL {gross - r['fee']:+.2f} USDT · resto {rest:.6g}"
+                    msg = f"cerrado {pct:g}% ({part:.6g}) @ {exit_price:.6g} a +{k:g}{u} · PnL {gross - r['fee']:+.2f} USDT · resto {rest:.6g}"
                     await self.log("ORDER", f"PARCIAL REAL {p.side.upper()} {p.symbol} · {msg}")
                     await self.tg(f"🎯 <b>PARCIAL REAL {p.side.upper()} {p.symbol}</b>\n{msg[0].upper() + msg[1:]}", "orders")
                 except Exception as e:
@@ -118,7 +123,7 @@ class LabEngine(TradingEngine):
                 await self.broker.set_stop(p.symbol, ex["sl"])
                 updates.update(sl=ex["sl"], breakeven=True)
                 if ex["why"] == "breakeven":
-                    await self.log("RISK", f"{p.symbol}: +{rules['ema_be_atr']:g}×ATR alcanzado · stop REAL movido a breakeven ({ex['sl']:.6g})")
+                    await self.log("RISK", f"{p.symbol}: +{rules['ema_be_atr']:g}{u} alcanzado · stop REAL movido a breakeven ({ex['sl']:.6g})")
             except Exception as e:
                 await self.log("ERROR", f"{p.symbol}: no se pudo mover el stop ({ex['why']}) en Bybit · {str(e)[:120]}")
 
@@ -257,9 +262,14 @@ class LabEngine(TradingEngine):
         return True
 
     async def open_position(self, symbol: str, sig: dict, settings: Settings, signal_id: str, **kw):
-        if sig.get("risk_r"):  # Cripto Bot 2: the size is sig-driven (risk × N over the N×R distance = the fixed USDT size)
-            settings = settings.model_copy(update={"risk_per_trade": settings.risk_per_trade * sig["risk_r"]})
-        return await super().open_position(symbol, sig, settings, signal_id, **kw)
+        if not sig.get("risk_r"):
+            return await super().open_position(symbol, sig, settings, signal_id, **kw)
+        # Cripto Bot 2: the size is sig-driven (risk × N over the N×R distance = the fixed USDT size); 1R is stored for the exits in R
+        pos = await super().open_position(symbol, sig, settings.model_copy(update={"risk_per_trade": settings.risk_per_trade * sig["risk_r"]}), signal_id, **kw)
+        if pos and getattr(pos, "id", None):
+            pos.r_dist = abs(sig["price"] - sig["sl"]) / sig["risk_r"]
+            await self.db.positions.update_one({"_id": ObjectId(pos.id)}, {"$set": {"r_dist": pos.r_dist}})
+        return pos
 
     async def _c2_scan_symbol(self, symbol: str, df, settings: Settings, normal: bool, test_syms: set):
         """Cripto Bot 2 exits (live forming candle, every scan; manual trades keep their SL/TP): the EMA9 crosses the EMA21 against the trade,

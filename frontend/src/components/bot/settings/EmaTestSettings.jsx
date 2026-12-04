@@ -30,6 +30,41 @@ const TOUCH = [
 
 const SELECT = "h-8 rounded-sm border border-[#1E293B] bg-[#07090E] px-2 text-xs text-slate-200";
 
+const C2_R_EXITS = [
+  ["partial", "Cierre parcial: N % a + N × R", "Cuando la operación va a favor N veces tu riesgo por operación (R), cierra ese porcentaje y deja correr el resto. Una vez por operación; si el lote mínimo no permite dividir, se omite.",
+    [["c2_partial_r", "A favor (× R)"], ["c2_partial_pct", "Porcentaje a cerrar (%)", 5, 5, 95, 50]]],
+  ["trail", "Trailing: N × R", "El stop sigue al precio a N × R de distancia y solo se mueve a favor, nunca hacia atrás.", [["c2_trail_r", "Distancia (× R)"]]],
+  ["be", "Breakeven: N × R", "Cuando la operación va a favor N × R, mueve el stop a la entrada (más comisiones) para que no acabe en pérdida.", [["c2_be_r", "Activar a (× R)"]]],
+];
+
+function C2RExits({ form, set }) {
+  return C2_R_EXITS.map(([key, title, hint, fields]) => {
+    const on = !!form[`c2_${key}_on`];
+    return (
+      <div key={key} data-testid={`c2-exit-${key}`} className="mt-2 rounded-sm border border-[#1E293B] p-2.5">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <p className="text-sm text-slate-200">{title}</p>
+            <p className="text-[11px] text-slate-500">{hint}</p>
+          </div>
+          <Switch data-testid={`settings-c2-${key}-switch`} checked={on} onCheckedChange={(v) => set(`c2_${key}_on`, v)} className="data-[state=checked]:bg-fuchsia-500" />
+        </div>
+        {on && (
+          <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
+            {fields.map(([k, label, step = 0.5, min = 0.5, max = 20, def = 1]) => (
+              <label key={k} className="block">
+                <span className="mb-1 block font-mono text-[10px] uppercase tracking-wider text-slate-500">{label}</span>
+                <Input data-testid={`settings-${k.replaceAll("_", "-")}-input`} type="number" step={step} min={min} max={max} value={form[k] ?? def}
+                  onChange={(e) => set(k, e.target.value)} className="num h-8 w-full border-[#1E293B] bg-[#07090E] text-xs" />
+              </label>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  });
+}
+
 function C2Entry({ form, set }) {
   const field = (k, label, hint, step, min, def) => (
     <label className="block">
@@ -59,11 +94,12 @@ function C2Entry({ form, set }) {
         <ul className="mt-1 list-disc space-y-0.5 pl-4 text-[11px] text-slate-400">
           <li>La EMA9 cruza la EMA21 en contra de la operación: cierra al momento, sin esperar al cierre de la vela.</li>
           <li>La EMA9 apunta en contra: una compra se cierra si la EMA9 baja y una venta si sube más que el ángulo mínimo. Plana no cierra.</li>
-          <li>El stop loss de N × R sigue como protección. No hay parcial, trailing, breakeven ni reglas de la EMA27. Las operaciones manuales mantienen su SL y TP.</li>
+          <li>El stop loss de N × R sigue como protección. Opcionales (abajo): cierre parcial, trailing y breakeven en R. Sin reglas de la EMA27. Las operaciones manuales mantienen su SL y TP.</li>
         </ul>
         <div className="mt-2 max-w-xs">
           {field("c2_slope_min_atr", "Ángulo mínimo en contra (× ATR por vela)", "Cuánto tiene que moverse la EMA9 en contra en la vela en curso respecto a la anterior, en múltiplos del ATR. 0 = cualquier inclinación. Por defecto 0,05.", 0.01, 0, 0.05)}
         </div>
+        <C2RExits form={form} set={set} />
       </div>
     </div>
   );

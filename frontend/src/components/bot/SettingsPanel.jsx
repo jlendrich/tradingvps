@@ -90,7 +90,8 @@ export default function SettingsPanel({ settings, meta, profileActive, onSave, o
       if (body[k] !== v) clamped.push(`${label} → ${body[k]}`);
     });
     [["ema_sl_atr", 0.5, 10, 3, "Stop loss (×ATR)"], ["atr_sl_mult", 0.5, 10, 2, "Multiplicador SL (×ATR)"], ["atr_tp_mult", 0.5, 20, 4, "Multiplicador TP (×ATR)"],
-      ["c2_sl_r", 0.1, 10, 1, "Stop loss (N × R)"], ["c2_size_usdt", 5, 1000000, 100, "Tamaño por operación (USDT)"]].forEach(([k, min, max, def, label]) => {
+      ["c2_sl_r", 0.1, 10, 1, "Stop loss (N × R)"], ["c2_partial_r", 0.5, 20, 1, "Cierre parcial (× R)"], ["c2_trail_r", 0.5, 20, 1, "Trailing (× R)"],
+      ["c2_be_r", 0.5, 20, 1, "Breakeven (× R)"], ["c2_partial_pct", 5, 95, 50, "Cierre parcial (%)"], ["c2_size_usdt", 5, 1000000, 100, "Tamaño por operación (USDT)"]].forEach(([k, min, max, def, label]) => {
       if (!(k in body)) return;
       const v = Number(body[k]);
       body[k] = Math.min(max, Math.max(min, v || def));

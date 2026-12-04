@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 import numpy as np
 from strategies import evaluate, simple_cross, exit_signal, ema9_slope_atr, slope_against, SLOPE_REASON, closed_beyond_exit_ema, EXIT_REASON, CLOSE_EMA_REASON, CROSS_ONLY
-from risk import FEE_RATE, MIN_NOTIONAL, lot_qty, position_size, pnl, check_exit, update_trailing, trade_rules, partial_qty, tp_in_r, EMA_PARTIAL_PCT
+from risk import FEE_RATE, MIN_NOTIONAL, c2_exit_rules, lot_qty, position_size, pnl, check_exit, update_trailing, trade_rules, partial_qty, tp_in_r, EMA_PARTIAL_PCT
 from fx import risk as fx_risk
 from ema27_touch import SAFETY_CLOSE_REASON, TOUCH_CLOSE_REASON
 
@@ -101,6 +101,19 @@ def simulate(df, signals: dict, risk_pct: float, leverage: int, trailing, initia
                     close(closes[i], EXIT_REASON, i)
                 elif i > 0 and slope_against(pos["side"], ema9_slope_atr(e9[i], e9[i - 1], atrs[i - 1]), c2_slope):
                     close(closes[i], SLOPE_REASON, i)
+                else:  # optional partial / trailing / breakeven in R (1R = SL distance ÷ N)
+                    c2r = c2_exit_rules(rules)
+                    ex = fx_risk.ema_exits(c2r, pos["side"], pos["entry"], r_dist / (fixed[1] if fixed else 1), closes[i], pos["sl"], pos["entry"] * (1 + 2 * FEE_RATE * d), pos["partial"])
+                    if ex["partial"]:
+                        part = partial_qty(symbol, pos["qty"], c2r["ema_partial_pct"]) if symbol else round(pos["qty"] * c2r["ema_partial_pct"] / 100, 8)
+                        if 0 < part < pos["qty"]:
+                            fee = closes[i] * part * FEE_RATE
+                            gross = pnl(pos["side"], pos["entry"], closes[i], part)
+                            balance += gross - fee
+                            pos.update(qty=round(pos["qty"] - part, 8), fee=pos["fee"] + fee, partial_gross=pos["partial_gross"] + gross)
+                        pos["partial"] = True
+                    if ex["sl"] is not None:
+                        pos.update(sl=ex["sl"], be=True)
             else:
                 touch = cross_only and i > 0 and price is None and (lows[i] <= e27[i - 1] if d == 1 else highs[i] >= e27[i - 1])  # the EMA27 of the last closed candle, as live
                 if touch and rules["ema27_touch_partial_on"] and not pos.get("touch_partial") and pnl(pos["side"], pos["entry"], e27[i - 1], pos["qty"]) - pos["fee"] > 0:

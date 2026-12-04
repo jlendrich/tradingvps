@@ -865,3 +865,7 @@
 
 ## 2026-12 — Riesgo por operación sobre el capital (balance), no la equidad
 - Bybit (paper: account balance; REAL: wallet_balance de Bybit), Labs/Cripto Bot 2 (incl. SL N×R), HotForex/Pepperstone (paper: balance; REAL: balance del bróker), sombras y diálogo de orden manual: N% del capital sin contar el PnL abierto. Los backtests ya usaban el balance.
+
+## 2026-12 — Cripto Bot 2: parcial, trailing y breakeven en R
+- Opcionales independientes (desactivados por defecto): `c2_partial_on/_r/_pct`, `c2_trail_on/_r`, `c2_be_on/_r` (N×R, paso 0.5, mín. 0.5). 1R = distancia del SL ÷ c2_sl_r, guardada en la posición (`Position.r_dist`) al abrir.
+- Lab._exit_unit → risk.c2_exit_rules sobre fx_risk.ema_exits (paper y REAL); backtest c2 los simula. Las salidas ATR del Lab no aplican en cripto2.
