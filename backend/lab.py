@@ -20,6 +20,7 @@ import maintenance
 import cashflow
 import logging
 import ema27_touch
+import history
 from risk import c2_exit_rules
 from fx.market import SESSIONS
 from lab_live import LabBybitStore, LabBybitConfig, add_live_routes
@@ -440,15 +441,20 @@ def build_router(lab: LabEngine, require_auth) -> APIRouter:
         acc = await db.account.find_one({"_id": "main"}, {"initial_balance": 1})
         s = await lab.get_settings()
         params = ema_test_params(s)
-        df = build_df(await lab.market.fetch_klines(req.symbol, req.timeframe, 1000, cache_sec=60))
-        if lab.simple_cross:  # Cripto Bot 2: any new cross, fixed USDT size, SL at N×R (live entries approximated at the close of the cross candle)
-            result = simulate(df, simple_cross_signals(df), req.risk_per_trade, req.leverage, trade_rules(s), acc["initial_balance"], req.symbol,
-                              fixed=(s.c2_size_usdt, s.c2_sl_r), c2_slope=s.c2_slope_min_atr)
+
+        async def job(progress):  # always the last 4 years of candles (history.py), in the background
+            df = build_df(await history.load(None, "crypto", req.symbol, req.timeframe, lab.market, progress))
+            progress(f"calculando {len(df):,} velas")
+            if lab.simple_cross:  # Cripto Bot 2: any new cross, fixed USDT size, SL at N×R (live entries approximated at the close of the cross candle)
+                result = await asyncio.to_thread(lambda: simulate(df, simple_cross_signals(df), req.risk_per_trade, req.leverage, trade_rules(s), acc["initial_balance"],
+                                                                  req.symbol, fixed=(s.c2_size_usdt, s.c2_sl_r), c2_slope=s.c2_slope_min_atr))
+                result.pop("r_multiples", None)
+                rules = {"entry": "cruce nuevo EMA9/21", "entry_source": s.c2_entry_source, "size_usdt": s.c2_size_usdt, "sl_r": s.c2_sl_r, "slope_min_atr": s.c2_slope_min_atr}
+                return history.thin_curve({"symbol": req.symbol, "strategy": EMA_TEST, "timeframe": req.timeframe, "params": rules, **result})
+            result = await asyncio.to_thread(lambda: run_backtest(df, EMA_TEST, req.risk_per_trade, req.leverage, trade_rules(s), initial=acc["initial_balance"], symbol=req.symbol,
+                                                                  params=params or None, close_exit_ema=True, ema_exits=True))
             result.pop("r_multiples", None)
-            rules = {"entry": "cruce nuevo EMA9/21", "entry_source": s.c2_entry_source, "size_usdt": s.c2_size_usdt, "sl_r": s.c2_sl_r, "slope_min_atr": s.c2_slope_min_atr}
-            return {"symbol": req.symbol, "strategy": EMA_TEST, "timeframe": req.timeframe, "params": rules, **result}
-        result = run_backtest(df, EMA_TEST, req.risk_per_trade, req.leverage, trade_rules(s), initial=acc["initial_balance"], symbol=req.symbol, params=params or None, close_exit_ema=True, ema_exits=True)
-        result.pop("r_multiples", None)
-        return {"symbol": req.symbol, "strategy": EMA_TEST, "timeframe": req.timeframe, "params": params or None, **result}
+            return history.thin_curve({"symbol": req.symbol, "strategy": EMA_TEST, "timeframe": req.timeframe, "params": params or None, **result})
+        return history.start_job(job)
 
     return r

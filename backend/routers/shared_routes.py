@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field
 from bson import ObjectId
 
 import notify
+import history
 import cashflow
 import chart
 import price_action
@@ -92,6 +93,13 @@ def add_shared_routes(router, engine, label: str, currency="USDT", before_unit: 
     @router.get("/ai-rules")
     async def ai_rules_list():
         return {"rules": await ai_rules.list_rules(engine.db), "max": None, "events": await ai_rules.events(engine.db)}
+
+    @router.get("/backtest-jobs/{jid}")
+    async def backtest_job(jid: str):
+        job = history.JOBS.get(jid)
+        if not job:
+            raise HTTPException(404, "Backtest no encontrado (el servidor se reinició o caducó): vuelve a ejecutarlo")
+        return {k: job[k] for k in ("id", "status", "progress", "result", "error")}
 
     @router.post("/manual-order")
     async def manual_order(body: ManualOrder):

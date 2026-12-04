@@ -51,7 +51,7 @@ export function buildHowTo(bot) {
     {
       id: "backtest", icon: "FlaskConical", title: "5 · Backtest",
       steps: [
-        "Elige par, temporalidad y capital; el backtest usa 1.000 velas reales, tus estrategias y criterios actuales, los parámetros SL/TP aplicados y los mismos costes que el paper.",
+        "Elige par, temporalidad y capital; el backtest usa los últimos 4 años de velas reales, tus estrategias y criterios actuales, los parámetros SL/TP aplicados y los mismos costes que el paper.",
         "Lee: retorno, drawdown máximo, acierto, profit factor, expectativa en R, operaciones por estrategia" + (fx ? ", pips netos, cierres de fin de semana, señales descartadas por sesión y por lote mínimo." : " y señales rechazadas por lote mínimo."),
         "Un backtest positivo no garantiza nada: compáralo con el walk-forward del Optimizador antes de aplicar parámetros.",
       ],

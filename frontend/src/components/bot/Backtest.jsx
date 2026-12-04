@@ -5,7 +5,7 @@ import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "rec
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { SideBadge } from "./Panel";
-import { http, errMsg, fmtUsd, fmtSignedUsd, fmtPrice, fmtDateTime, pnlClass, STRATEGY_LABELS, REASON_LABELS, SESSION_NAMES, tzOpts } from "@/lib/api";
+import { http, errMsg, fmtUsd, fmtSignedUsd, fmtPrice, pnlClass, STRATEGY_LABELS, REASON_LABELS, SESSION_NAMES, tzOpts } from "@/lib/api";
 
 const Field = ({ label, value, onChange, options, testId, render = (o) => o }) => (
   <div className="min-w-[140px] flex-1">
@@ -26,8 +26,8 @@ const Metric = ({ label, value, tone, testId }) => (
   </div>
 );
 
-const DEFAULT_INTRO = (settings) => `Evalúa la estrategia sobre las últimas 1.000 velas reales (sin filtro IA ni TF superior) con el capital inicial de tu cuenta, lotes mínimos de Bybit y el mismo plan de riesgo: ${settings.risk_per_trade}% por operación, ${settings.leverage}x, comisiones 0.055% y trailing stop.`;
-const LP_INTRO = (settings, tf, fx) => `Estrategia de largo plazo: se evalúa en su propia temporalidad (${tf}) con todo el histórico disponible${fx ? " (≈1 año de velas horarias de Yahoo: unos 12 fines de mes)" : tf === "1d" ? " (hasta 1.500 velas diarias, ≈4 años)" : " (1.000 velas de 4h, ≈6 meses)"}, sin filtro IA, con el capital inicial de tu cuenta, ${fx ? "lotes de 0.01 y el spread (y comisión) de tu bróker" : "lotes mínimos de Bybit y comisiones 0.055%"} y tu plan de riesgo: ${settings.risk_per_trade}% por operación, ${fx ? `1:${settings.leverage}` : `${settings.leverage}x`}, trailing stop${fx ? " y cierre por tiempo al mediodía siguiente de Londres" : ""}.`;
+const DEFAULT_INTRO = (settings) => `Evalúa la estrategia sobre los últimos 4 años de velas reales (sin filtro IA ni TF superior) con el capital inicial de tu cuenta, lotes mínimos de Bybit y el mismo plan de riesgo: ${settings.risk_per_trade}% por operación, ${settings.leverage}x, comisiones 0.055% y trailing stop.`;
+const LP_INTRO = (settings, tf, fx) => `Estrategia de largo plazo: se evalúa en su propia temporalidad (${tf}) con los últimos 4 años de velas${fx ? " (unos 48 fines de mes)" : ""}, sin filtro IA, con el capital inicial de tu cuenta, ${fx ? "lotes de 0.01 y el spread (y comisión) de tu bróker" : "lotes mínimos de Bybit y comisiones 0.055%"} y tu plan de riesgo: ${settings.risk_per_trade}% por operación, ${fx ? `1:${settings.leverage}` : `${settings.leverage}x`}, trailing stop${fx ? " y cierre por tiempo al mediodía siguiente de Londres" : ""}.`;
 const fmtDateYear = (iso) => (iso ? new Date(iso).toLocaleString("es-ES", { ...tzOpts(), day: "2-digit", month: "2-digit", year: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false }) : "—");
 
 const SessionStats = ({ stats }) => (
@@ -48,21 +48,31 @@ export default function Backtest({ meta, settings, intro = DEFAULT_INTRO }) {
   const [form, setForm] = useState({ symbol: settings.symbols[0], strategy: settings.strategy, timeframe: settings.timeframe });
   const [res, setRes] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [progress, setProgress] = useState("");
   const set = (k) => (v) => setForm((f) => ({ ...f, [k]: v }));
   const lpInfo = (meta?.long_horizon_keys || []).includes(form.strategy) ? meta?.strategy_info?.[form.strategy] : null;
   const lpTf = lpInfo ? lpInfo.bt_tf || lpInfo.tf : null;
   const isFx = Boolean(meta?.currencies);
-  const fmtD = lpTf || res?.timeframe === "1d" || res?.timeframe === "4h" ? fmtDateYear : fmtDateTime;
+  const fmtD = fmtDateYear;  // 4-year backtests: always show the year
 
   const run = async () => {
     setLoading(true);
     try {
-      const { data } = await http.post("/backtest", { ...form, risk_per_trade: settings.risk_per_trade, leverage: settings.leverage });
+      let { data } = await http.post("/backtest", { ...form, risk_per_trade: settings.risk_per_trade, leverage: settings.leverage });
+      while (data?.job_id || data?.status === "running") {  // 4 years of candles: runs in the background, polled every 2 s
+        const id = data.job_id || data.id;
+        setProgress(data.progress || "preparando datos");
+        await new Promise((r) => setTimeout(r, 2000));
+        ({ data } = await http.get(`/backtest-jobs/${id}`));
+        if (data.status === "error") throw new Error(data.error);
+        if (data.status === "done") data = data.result;
+      }
       setRes(data);
     } catch (e) {
       toast.error(`Backtest falló: ${errMsg(e)}`);
     } finally {
       setLoading(false);
+      setProgress("");
     }
   };
 
@@ -83,6 +93,7 @@ export default function Backtest({ meta, settings, intro = DEFAULT_INTRO }) {
         <Button data-testid="backtest-run-button" onClick={run} disabled={loading} className="h-9 bg-amber-500 font-mono text-[11px] font-bold uppercase tracking-wider text-[#07090E] hover:bg-amber-400">
           {loading ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <FlaskConical className="mr-1.5 h-3.5 w-3.5" />} Ejecutar
         </Button>
+        {loading && progress && <p data-testid="backtest-progress" className="basis-full font-mono text-[11px] text-amber-300">{progress} · la primera vez de cada par y temporalidad puede tardar varios minutos; luego se reutiliza.</p>}
       </div>
 
       {res && (

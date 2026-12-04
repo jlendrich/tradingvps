@@ -869,3 +869,9 @@
 ## 2026-12 — Cripto Bot 2: parcial, trailing y breakeven en R
 - Opcionales independientes (desactivados por defecto): `c2_partial_on/_r/_pct`, `c2_trail_on/_r`, `c2_be_on/_r` (N×R, paso 0.5, mín. 0.5). 1R = distancia del SL ÷ c2_sl_r, guardada en la posición (`Position.r_dist`) al abrir.
 - Lab._exit_unit → risk.c2_exit_rules sobre fx_risk.ema_exits (paper y REAL); backtest c2 los simula. Las salidas ATR del Lab no aplican en cripto2.
+
+## 2026-12 — Backtest de 4 años en todos los bots
+- history.py: velas de los últimos 4 años (cripto: Bybit / espejo Bitget; forex y metales: Dukascopy freeserv JSON), caché compartida en Mongo `hist_candles` por mes (clave fuente:símbolo:tf), guardado cada 50 páginas, reanuda descargas interrumpidas y solo baja lo nuevo; reintentos con backoff (Bitget 429).
+- POST /backtest (Bybit, HotForex, Pepperstone, Labs, Cripto Bot 2) → {job_id}; GET /api/<bot>/backtest-jobs/{id} → status/progress/result (en memoria: se pierde si el backend se reinicia). Curva de equidad reducida a ~1500 puntos. Frontend Backtest.jsx sondea cada 2 s y muestra el progreso. Chat IA espera el resultado.
+- Medido en preview: BTC 5m (420k velas, todas las estrategias) ≈ 4 min la primera vez (descarga Bitget ~15 min), SOL 1h ≈ 1 min, EURUSD 15m Dukascopy ≈ 1 min.
+- tests/conftest.py convierte los POST /backtest de tests antiguos en síncronos (sondeo). Tests: tests/test_history_4y.py.

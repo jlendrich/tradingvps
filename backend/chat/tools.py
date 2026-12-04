@@ -110,7 +110,19 @@ async def _backtest(bot: str, symbol: str, timeframe: str, strategy: str) -> dic
     else:
         from routers.analysis_routes import backtest
         req = BacktestRequest(symbol=symbol, timeframe=timeframe or s.timeframe, strategy=strategy or s.strategy, risk_per_trade=s.risk_per_trade, leverage=s.leverage)
-    return await backtest(req)
+    res = await backtest(req)
+    if isinstance(res, dict) and res.get("job_id"):  # 4-year backtests run in the background: wait for the result (max ~10 min)
+        import asyncio
+        import history
+        for _ in range(600):
+            job = history.JOBS.get(res["job_id"]) or {}
+            if job.get("status") == "done":
+                return {k: v for k, v in job["result"].items() if k != "equity_curve"}
+            if job.get("status") == "error":
+                return {"error": job["error"]}
+            await asyncio.sleep(1)
+        return {"error": "el backtest de 4 años sigue calculándose; consúltalo en la pestaña Backtest"}
+    return res
 
 
 async def _optimize(bot: str, symbol: str) -> dict:

@@ -2,6 +2,7 @@
 import asyncio
 import logging
 from datetime import datetime, timezone, timedelta
+import history
 from fastapi import HTTPException
 
 from models import OptimizeRequest, PlanRequest, AdviseRequest
@@ -46,20 +47,22 @@ def register(router, engine, store, news):
             if SPECS[req.symbol]["group"] == "Metales":
                 raise HTTPException(400, "La reversión del fix de fin de mes no opera metales")
             tf = "1h"
-            klines = await engine.market.fetch_klines(req.symbol, "1h", 1000, cache_sec=600)
-            while klines and len(klines) < 6000:  # ≈ 1 year of hourly candles → ~12 month-ends
-                older = await engine.market.fetch_before(req.symbol, "1h", klines[0][0] // 1000, 1000)
-                if not older:
-                    break
-                klines = older + klines
-        else:
-            klines = await engine.market.fetch_klines(req.symbol, req.timeframe, 1000, cache_sec=60)
-        result = await asyncio.to_thread(run_backtest, klines, req.strategy, req.risk_per_trade, req.leverage, trade_rules(s), await _initial_balance(),
-                                         req.symbol, s.signal_mode, s.disabled_strategies, dict(engine.market.tickers), s.min_lot_max_risk, s.close_before_weekend and not crypto,
-                                         () if crypto else tuple(s.sessions_allowed), engine.costs, params or None, not engine.profile.ema_only, engine.profile.ema_only, engine.fxr())
-        result.pop("r_multiples", None)
-        return {"symbol": req.symbol, "strategy": req.strategy, "timeframe": tf, "params": params or None, "spread_pips": round(pips(req.symbol, engine.costs.spread(req.symbol)), 1), "commission_lot_usd": engine.costs.commission_lot_usd,
-                "sessions_allowed": s.sessions_allowed, **result}
+        initial = await _initial_balance()
+
+        async def job(progress):  # always the last 4 years of candles: crypto CFDs from Bybit/Bitget, forex and metals from Dukascopy (history.py)
+            if crypto:
+                klines = await history.load(None, "crypto", SPECS[req.symbol]["crypto"], tf, engine.market.crypto, progress)
+            else:
+                klines = await history.load(None, "duka", req.symbol, tf, None, progress)
+            progress(f"calculando {len(klines):,} velas")
+            result = await asyncio.to_thread(run_backtest, klines, req.strategy, req.risk_per_trade, req.leverage, trade_rules(s), initial,
+                                             req.symbol, s.signal_mode, s.disabled_strategies, dict(engine.market.tickers), s.min_lot_max_risk, s.close_before_weekend and not crypto,
+                                             () if crypto else tuple(s.sessions_allowed), engine.costs, params or None, not engine.profile.ema_only, engine.profile.ema_only, engine.fxr())
+            result.pop("r_multiples", None)
+            return history.thin_curve({"symbol": req.symbol, "strategy": req.strategy, "timeframe": tf, "params": params or None,
+                                       "spread_pips": round(pips(req.symbol, engine.costs.spread(req.symbol)), 1), "commission_lot_usd": engine.costs.commission_lot_usd,
+                                       "sessions_allowed": s.sessions_allowed, **result})
+        return history.start_job(job)
 
     @router.post("/optimize")
     async def optimize_symbol(req: OptimizeRequest):

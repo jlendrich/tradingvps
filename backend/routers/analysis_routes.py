@@ -1,4 +1,7 @@
 """Analysis routes for the crypto bot: growth plan + check-in, per-pair optimizer and backtest."""
+import asyncio
+
+import history
 from fastapi import HTTPException
 
 from models import BacktestRequest, PlanRequest, OptimizeRequest, AVAILABLE_SYMBOLS, TIMEFRAMES, CRYPTO_STRATEGY_KEYS
@@ -75,18 +78,22 @@ async def backtest(req: BacktestRequest):
         raise HTTPException(400, "Parámetros inválidos")
     acc = await db.account.find_one({"_id": "main"}, {"initial_balance": 1})
     s = await engine.get_settings()
-    if req.strategy in SLOW_INFO:
-        # long-horizon strategies run on their own timeframe (1d / 4h) with as much history as the exchange serves
-        tf = SLOW_INFO[req.strategy]["tf"]
-        df = build_df(await engine.market.fetch_history(req.symbol, tf, 1500 if tf == "1d" else 1000, cache_sec=300))
-        result = simulate(df, scan_slow(df, req.strategy, s.symbol_params.get(req.symbol)), req.risk_per_trade, req.leverage, trade_rules(s),
-                          acc["initial_balance"], req.symbol)
+
+    async def job(progress):  # always the last 4 years of candles (history.py), in the background
+        if req.strategy in SLOW_INFO:  # long-horizon strategies run on their own timeframe (1d / 4h)
+            tf = SLOW_INFO[req.strategy]["tf"]
+            df = build_df(await history.load(None, "crypto", req.symbol, tf, engine.market, progress))
+            progress(f"calculando {len(df):,} velas")
+            result = await asyncio.to_thread(simulate, df, scan_slow(df, req.strategy, s.symbol_params.get(req.symbol)), req.risk_per_trade, req.leverage,
+                                             trade_rules(s), acc["initial_balance"], req.symbol)
+            result.pop("r_multiples", None)
+            return history.thin_curve({"symbol": req.symbol, "strategy": req.strategy, "timeframe": tf, **result})
+        params = s.symbol_params.get(req.symbol) or {}
+        params = {**params, **(ema_test_params(s) if req.strategy == EMA_TEST else atr_params(s))}
+        df = build_df(await history.load(None, "crypto", req.symbol, req.timeframe, engine.market, progress), int(params.get("atr_period", 14)))
+        progress(f"calculando {len(df):,} velas")
+        result = await asyncio.to_thread(run_backtest, df, req.strategy, req.risk_per_trade, req.leverage, trade_rules(s), acc["initial_balance"], req.symbol,
+                                         params or None, s.signal_mode, s.disabled_strategies)
         result.pop("r_multiples", None)
-        return {"symbol": req.symbol, "strategy": req.strategy, "timeframe": tf, **result}
-    params = s.symbol_params.get(req.symbol) or {}
-    params = {**params, **(ema_test_params(s) if req.strategy == EMA_TEST else atr_params(s))}
-    df = build_df(await engine.market.fetch_klines(req.symbol, req.timeframe, 1000, cache_sec=60), int(params.get("atr_period", 14)))
-    result = run_backtest(df, req.strategy, req.risk_per_trade, req.leverage, trade_rules(s), initial=acc["initial_balance"], symbol=req.symbol,
-                          params=params or None, mode=s.signal_mode, disabled=s.disabled_strategies)
-    result.pop("r_multiples", None)
-    return {"symbol": req.symbol, "strategy": req.strategy, "timeframe": req.timeframe, "params": params or None, **result}
+        return history.thin_curve({"symbol": req.symbol, "strategy": req.strategy, "timeframe": req.timeframe, "params": params or None, **result})
+    return history.start_job(job)
