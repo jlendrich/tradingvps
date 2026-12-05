@@ -1,0 +1,34 @@
+{
+  "summary": "Independent sandbox verification of deploy/update.sh force-push handling using local bare git repos in /tmp (docker lines stubbed with echo). bash -n OK. 12 scenarios, 45/45 assertions passed + 4 informational edge cases. Fix works for: force-push + local edit (patch saved to $HOME/cambios_locales_<fecha>.patch, re-applicable with git apply, reset to origin, compose reached), force-push without local changes (no patch created), clean fast-forward (ff path, no forced message), non-main branch (develop), ff with conflicting local edit (falls to reset path, patch saved), ff with non-conflicting local edit (edit kept), zip install (exit 1 + message, compose not run), origin unreachable (exit 128 before compose), upstream rewrite that changes update.sh itself while it runs (safe, git replaces the file inode). backend.env, deploy/backups/ and untracked files preserved in every scenario. KEY CUSTOMER FINDING: the customer's VPS still has the OLD update.sh on disk (git pull --ff-only); re-running ./update.sh fails again with the same 'fatal: Not possible to fast-forward' (reproduced, exit 128). The fix only takes effect after a one-time manual recovery: cd ~/cryptobot && git fetch origin main && git reset --hard origin/main && cd deploy && ./update.sh (verified working in sandbox).",
+  "backend_issues": {
+    "critical": [
+      {"endpoint": "deploy/update.sh (customer bootstrap)", "issue": "The fix cannot reach the customer's VPS by itself: the script on disk is the old `git pull --ff-only` version, so `./update.sh` will keep aborting. User needs explicit one-time command (git fetch origin main && git reset --hard origin/main, optionally `git diff > ~/cambios_locales.patch` first). Not documented in INSTALACION.md/README.md.", "priority": "HIGH"}
+    ],
+    "minor": [
+      {"endpoint": "deploy/update.sh", "issue": "Local COMMITS on the VPS (diverged history, not just uncommitted edits) are discarded by reset --hard without being saved to the patch (git diff HEAD covers only uncommitted changes). Recoverable only via reflog. Consider also saving `git format-patch origin/$branch..HEAD` or `git diff origin/$branch HEAD`, or echoing the old HEAD sha."},
+      {"endpoint": "deploy/update.sh", "issue": "Untracked file on VPS whose path is newly tracked upstream is silently overwritten by reset --hard (not in patch). Low risk since .env/backups are gitignored."},
+      {"endpoint": "deploy/update.sh", "issue": "`git merge --ff-only ... 2>/dev/null` hides the real reason of failure; any merge failure (e.g. local edit conflicting with a normal ff update) is reported as 'historial cambió (actualización forzada)', which is misleading. Could check `git merge-base --is-ancestor HEAD origin/$branch` to distinguish."},
+      {"endpoint": "deploy/update.sh", "issue": "Detached HEAD: branch=HEAD → `git fetch origin HEAD` / reset to origin/HEAD; unlikely on VPS, not tested."}
+    ]
+  },
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": ["/tmp/upd_test/run.sh", "/tmp/upd_test/run_s11.sh", "/tmp/upd_test/run_s12.sh"],
+  "action_items": [
+    "Tell the user the one-time recovery command, since their current update.sh is the old one: cd ~/cryptobot && git diff > ~/cambios_locales.patch; git fetch origin main && git reset --hard origin/main && cd deploy && ./update.sh",
+    "Document that recovery step in deploy/INSTALACION.md / README.md (troubleshooting 'Not possible to fast-forward')",
+    "Optional: also save local commits (git diff origin/$branch HEAD or print old HEAD sha) before reset --hard",
+    "Optional: distinguish real force-push (merge-base --is-ancestor) from ff blocked by local edits in the message"
+  ],
+  "critical_code_review_comments": [
+    "Logic is correct and safe under set -euo pipefail; `if ! git diff --quiet HEAD` correctly includes staged changes.",
+    "reset --hard while update.sh is running is safe (verified: git unlinks/recreates the file, bash keeps old fd).",
+    "Local commits and colliding untracked files are not backed up before reset."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "100% (45/45 sandbox assertions)", "frontend": "N/A (skipped as requested)"},
+  "seed_data_creation": "None. Only /tmp/upd_test sandbox; /app and /app/.git untouched.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Harness: bash /tmp/upd_test/run.sh (S1-S10), run_s11.sh (self-modifying script), run_s12.sh (customer bootstrap with old script). They copy /app/deploy/update.sh and stub docker lines via sed.",
+  "rca of the issue": "Upstream GitHub repo was force-pushed (history rewritten, e5b6bd1...72c1ade forced update). Old update.sh did `git pull --ff-only`, which aborts when local HEAD is not an ancestor of origin/main. New script falls back to reset --hard origin/<branch> after saving local edits. Because the broken script itself must be replaced, the customer needs one manual fetch+reset first."
+}

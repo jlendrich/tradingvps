@@ -156,3 +156,17 @@ Para cambiar de IP a dominio después: edita `SITE_ADDRESS=` en `deploy/.env` y 
 ---
 
 **Aviso**: el trading con apalancamiento implica alto riesgo. Prueba siempre en paper antes de pasar a REAL y nunca operes con dinero que no puedas perder.
+
+
+## Error «fatal: Not possible to fast-forward» al actualizar
+
+Pasa cuando el repositorio de GitHub recibió una actualización forzada (historial reescrito). Las versiones nuevas de `update.sh` lo resuelven solas; si tu servidor tiene todavía la versión antigua, ejecuta **una sola vez**:
+
+```bash
+cd ~/cryptobot
+git diff > ~/cambios_locales.patch        # guarda cambios locales en archivos del repositorio (si los hubiera)
+git fetch origin main && git reset --hard origin/main
+cd deploy && ./update.sh
+```
+
+`deploy/backend.env`, la base de datos y las copias de seguridad no se tocan (no forman parte del repositorio).

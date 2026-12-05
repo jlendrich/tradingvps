@@ -15,7 +15,7 @@ if [ -d ../.git ]; then
       git diff HEAD > "$patch"
       echo "Había cambios locales en archivos del repositorio: guardados en $patch"
     fi
-    echo "El historial del repositorio cambió (actualización forzada): se alinea con origin/$branch"
+    echo "El historial del repositorio cambió (actualización forzada): se alinea con origin/$branch (versión anterior: $(git rev-parse --short HEAD))"
     git reset --hard "origin/$branch"
   fi
 else
