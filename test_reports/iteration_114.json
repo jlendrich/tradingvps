@@ -1,0 +1,17 @@
+{
+  "summary": "Export-all feature (Descargar datos) verified on all 6 bots. Backend: pytest tests/test_export_all.py 7/7 pass; via public URL each /api{,/fx,/pepper,/lab,/lab4h,/cripto2}/export-all returns 401 without token and 200 with token (0.2-0.3s, 11KB-326KB). Frontend (Playwright, download event): desktop 1920 and mobile 390 on /bybit, /hotforex, /pepperstone, /lab, /lab4h, /cripto2 -> button export-bot-data-button visible right after Escanear, text 'Descargar datos', click downloads datos_<bybit|hotforex|pepperstone|lab|lab4h|cripto2>_YYYY-MM-DD_HH-mm.json, content pretty-printed (2-space indent) JSON with 15 sections, meta_export.bot_key = bybit/hfm/pepperstone/lab/lab4h/cripto2, no hist_candles / password_hash, toast 'Datos del bot descargados' shown, button disabled + spinner during download (observed on bybit/hfm/pepper; lab bots respond too fast to capture), re-enabled after. Mobile: no horizontal overflow (scrollWidth 390), button fully in view.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": ["/app/backend/tests/test_export_all.py"],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "bot_export.export_all calls engine.get_settings()/account sections without per-section _safe for settings; a failure there would 500 the whole export (low risk).",
+    "Export JSON is fully built in memory (trades 5000 + shadows 2000 + logs); fine at current sizes (<0.5MB) but consider streaming if data grows."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "100%", "frontend": "100%"},
+  "seed_data_creation": "None. No bots started, no settings changed.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Routes: /bybit, /hotforex, /pepperstone, /lab, /lab4h, /cripto2 (selector at /). Login single password from /app/memory/test_credentials.md. Use page.expect_download around click on [data-testid=export-bot-data-button]."
+}

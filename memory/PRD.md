@@ -878,3 +878,7 @@
 
 ## 2026-12 — Cripto Bot 2: espera antes del cierre por cruce
 - `c2_cross_delay_min` (0 por defecto, 0–1440): minutos desde la apertura (opened_at) en los que el cruce EMA9/21 en contra no cierra la operación (se registra una vez). No afecta al SL ni a la regla de la EMA9 en contra. Backtest: simulate(c2_delay_ms=…).
+
+## 2026-12 — Exportación completa de datos por bot
+- GET /export-all en add_shared_routes (6 bots): bot_export.export_all → meta_export, settings, config_public (.public() de store / engine.store / live_store), account, positions (+pending), trades ≤5000, performance + pair_ranking 30d, signals ≤1000, shadows, learned_rules, evolution, cash_flows, equity_curve ≤2000, logs ≤1000, extras. clean(): ObjectId/datetime seguros, _id→id, quita password_hash/token_version y enmascara cualquier clave tipo secret/api_key/token/password. Nunca hist_candles. Secciones que fallan → meta_export.sections_not_available.
+- Header: ExportBotDataButton (data-testid export-bot-data-button) → datos_<bybit|hotforex|pepperstone|lab|lab4h|cripto2>_YYYY-MM-DD_HH-mm.json. Tests: tests/test_export_all.py; iteration_114 100%.
