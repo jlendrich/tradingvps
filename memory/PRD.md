@@ -882,3 +882,13 @@
 ## 2026-12 — Exportación completa de datos por bot
 - GET /export-all en add_shared_routes (6 bots): bot_export.export_all → meta_export, settings, config_public (.public() de store / engine.store / live_store), account, positions (+pending), trades ≤5000, performance + pair_ranking 30d, signals ≤1000, shadows, learned_rules, evolution, cash_flows, equity_curve ≤2000, logs ≤1000, extras. clean(): ObjectId/datetime seguros, _id→id, quita password_hash/token_version y enmascara cualquier clave tipo secret/api_key/token/password. Nunca hist_candles. Secciones que fallan → meta_export.sections_not_available.
 - Header: ExportBotDataButton (data-testid export-bot-data-button) → datos_<bybit|hotforex|pepperstone|lab|lab4h|cripto2>_YYYY-MM-DD_HH-mm.json. Tests: tests/test_export_all.py; iteration_114 100%.
+
+## 2026-12-05 — Bybit Lab / Lab 4H: presets Walk-Forward 4Y y parámetros por par
+- models.py: `weekdays_only`, `ema27_close_candle_on` (True por defecto), `ema_symbol_params` (validado: solo AVAILABLE_SYMBOLS y EMA_SYMBOL_KEYS) y `ema_settings_for(settings, symbol)`. risk.DEFAULT_RULES incluye `ema27_close_candle_on`; ema27_touch.candle_close_rule_on lo respeta.
+- fx/market.in_sessions_clock(allowed, now, weekdays_only); engine._handle_test_signal bloquea con «fin de semana (solo lunes a viernes)».
+- lab.py: LIVE_LABS incluye lab4h (subcuenta Bybit propia, Paper ⇄ REAL). scan_once y _monitor_once usan los ajustes/reglas del par (solo si not simple_cross). /backtest usa los ajustes del par + sesiones + weekdays_only (simulate: sessions_allowed, weekdays_only, tf_sec) y devuelve `params` efectivos. POST /api/{lab|lab4h}/preset/apply.
+- lab_presets.py: LAB_1H_PRESET (10 pares, L-V, Londres+NY) y LAB_4H_PRESET (11 pares, 7 días); semilla en LabEngine.init (capital 1000); Cripto Bot 2 no hereda ema_symbol_params ni weekdays_only. Migración `2026-12-05-lab-wf-presets` (conserva bot_running; cuenta paper de lab 500 → 1000 si no tiene operaciones ni está en REAL).
+- history._crypto_page envía `start` además de `end` a Bybit.
+- Frontend: interruptor weekdays_only, botón «Aplicar preset Walk-Forward 4Y» (dos clics), Switch ema27_close_candle_on, tabla EmaSymbolParamsSummary + punto verde en chips; SettingsPanel no envía ema_symbol_params al guardar.
+- Tests: tests/test_lab_wf_presets.py, tests/test_lab_wf_backtest_params.py; iteration_116 100%. La suite antigua tiene ~220 fallos previos en ficheros iter* obsoletos (no relacionados).
+- Pendiente/backlog: editor en la UI de parámetros por par (hoy solo lectura + preset); limpiar tests iter* obsoletos.

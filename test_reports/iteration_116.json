@@ -1,0 +1,20 @@
+{
+  "summary": "Verified Bybit Lab (1H) & Lab 4H Walk-Forward 4Y feature end-to-end. Ran existing /app/backend/tests/test_lab_wf_presets.py → 16/16 PASS. Added /app/backend/tests/test_lab_wf_backtest_params.py covering backtest result.params for lab/ETHUSDT (1h) and lab4h/BNBUSDT (4h) after POST /preset/apply → 2/2 PASS (candle history cached, jobs finished in 4s and 16s). Manual API checks: POST /api/cripto2/preset/apply → 404, GET /api/cripto2/dashboard → 200, GET /api/lab4h/dashboard status.live_capable=true, paper_only=false. Frontend (Playwright): bot-selector shows 'Paper o REAL' + 'Subcuenta Bybit propia'; /lab and /lab4h expose data-testid lab-wf-preset-bar + lab-apply-wf-preset-button + settings-weekdays-only-switch + settings-ema27-close-candle-switch + ema-symbol-params-summary with 10 and 11 rows respectively plus 10 green custom-dot chips; /lab4h shows subtitle 'paper · puede pasar a REAL' and 'cuenta real' text. Two-click apply flow works: first click relabels to 'PULSA OTRA VEZ PARA CONFIRMAR', second click triggers POST /preset/apply and toast 'Preset Walk-Forward 4Y aplicado' appears; bot log shows 'Preset Walk-Forward 4Y aplicado · 10 pares · 1h'. /cripto2 has NO preset bar and NO ema-symbol-params table; dashboard loads cleanly. Only noisy warnings in console (PostHog bot-filter, Canvas2D willReadFrequently) — no errors. Presets re-applied at end so lab/lab4h settings match the Walk-Forward 4Y state, as instructed.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": [
+    "/app/backend/tests/test_lab_wf_presets.py",
+    "/app/backend/tests/test_lab_wf_backtest_params.py"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "backend/lab.py backtest endpoint: `effective` dict is built with {**params, **{k: getattr(sym_s, k) for k in EMA_SYMBOL_KEYS}, ...}; harmless but the ema_test_confirm_* keys from ema_test_params() overlap with top-level fields by different names — currently consistent, but worth a comment."
+  ],
+  "updated_files": ["/app/backend/tests/test_lab_wf_backtest_params.py"],
+  "success_rate": {"backend": "100% (16/16 existing + 2/2 new = 18/18)", "frontend": "100%"},
+  "test_credentials": "App login password: BlackCat2233@ (from /app/memory/test_credentials.md)",
+  "seed_data_creation": "None. Preset re-applied to /lab and /lab4h at end of testing to restore the expected Walk-Forward 4Y state (per agent-to-agent note).",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Walk-Forward 4Y preset feature is fully working on backend and UI. Backtest params verification runs fast because 4y history is already cached for ETHUSDT 1h and BNBUSDT 4h. New test file: test_lab_wf_backtest_params.py."
+}
