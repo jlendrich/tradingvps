@@ -5,7 +5,19 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 if [ -d ../.git ]; then
-  git pull --ff-only
+  branch=$(git rev-parse --abbrev-ref HEAD)
+  git fetch origin "$branch"
+  if ! git merge --ff-only "origin/$branch" 2>/dev/null; then
+    # The repository history was rewritten (forced push from the platform): this server only deploys, so it follows origin exactly.
+    # Local edits to tracked files are saved first; .env files, data and backups are untracked and are never touched.
+    if ! git diff --quiet HEAD; then
+      patch="$HOME/cambios_locales_$(date +%Y%m%d_%H%M%S).patch"
+      git diff HEAD > "$patch"
+      echo "Había cambios locales en archivos del repositorio: guardados en $patch"
+    fi
+    echo "El historial del repositorio cambió (actualización forzada): se alinea con origin/$branch"
+    git reset --hard "origin/$branch"
+  fi
 else
   echo "Esta instalación se hizo desde un zip. Descarga el paquete nuevo en el panel (Instalar en tu VPS → Descargar) y ejecuta:"
   echo "    bash update-zip.sh /ruta/al/ai-trader-XXXX.zip"
