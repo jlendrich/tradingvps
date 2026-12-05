@@ -892,3 +892,11 @@
 - Frontend: interruptor weekdays_only, botón «Aplicar preset Walk-Forward 4Y» (dos clics), Switch ema27_close_candle_on, tabla EmaSymbolParamsSummary + punto verde en chips; SettingsPanel no envía ema_symbol_params al guardar.
 - Tests: tests/test_lab_wf_presets.py, tests/test_lab_wf_backtest_params.py; iteration_116 100%. La suite antigua tiene ~220 fallos previos en ficheros iter* obsoletos (no relacionados).
 - Pendiente/backlog: editor en la UI de parámetros por par (hoy solo lectura + preset); limpiar tests iter* obsoletos.
+
+## 2026-12-06 — Labs: precedencia por par, respaldo global neutro y limpieza de UI
+- Auditoría (lab.py, engine.py, strategies.py, ema27_touch.py, backtest.py): ninguna lectura de `settings.ema_*` / `ema27_*` global para un par con perfil propio; todo pasa por `ema_settings_for` → `ema_test_params` / `trade_rules` / `candle_close_rule_on`.
+- lab_presets.GLOBAL_FALLBACK (todo apagado, ema_sl_atr 2.0) incluido en los presets; migración `2026-12-06-lab-global-fallback` solo para lab_ y lab4h_ (no toca ema_symbol_params, cuentas ni historial).
+- UI: tabla «Parámetros activos por par (Combo Walk-Forward)» (pares activos, Personalizado / Respaldo global) y acordeón cerrado «Ajustes globales de respaldo» (EmaSymbolParamsSummary.jsx: GlobalFallback) cuando hay ema_symbol_params.
+- Cabecera: `status.entry_pause` en /dashboard de los labs → badge «Pausa fin de semana · reabre …» (fx.market.next_sessions_open).
+- Tests: tests/test_lab_wf_presets.py (27), iteration_117 100%.
+- EN CURSO (pausado): limpieza de tests antiguos. Ejecución en serie de los 62 ficheros con fallos: /root/pytest_serial.log (228 fallos, 42 errores). Causas vistas: MetaApi eliminado, tests que necesitan puente MT / claves, valores por defecto cambiados, tests que dependen de REACT_APP_BACKEND_URL en el entorno, y tests antiguos que modifican el estado compartido del backend (ajustes fx/pepper, contraseña) y provocan fallos en cascada. Plan: lista de retirados con motivo en conftest + skip condicional para los dependientes de entorno.
