@@ -154,7 +154,7 @@ def h():
 
 def test_lab_settings_sl_sessions_touch(h):
     s = requests.get(f"{API}/api/lab/settings", headers=h).json()
-    assert s["sessions_allowed"] == ["sydney", "tokyo", "london", "newyork"] and s["ema_sl_atr"] == 3.0
+    assert s["sessions_allowed"] == ["london", "newyork"] and s["ema_sl_atr"] == 3.0  # Walk-Forward 4Y preset
     keys = ("ema_sl_atr", "sessions_allowed", "ema27_touch_close_on", "ema27_touch_close_atr", "ema27_touch_partial_on", "ema27_touch_partial_pct")
     r = requests.put(f"{API}/api/lab/settings", json={"ema_sl_atr": 2.5, "sessions_allowed": ["london", "newyork", "bogus"], "ema27_touch_close_on": True,
                                                       "ema27_touch_close_atr": 0.8, "ema27_touch_partial_on": True, "ema27_touch_partial_pct": 40}, headers=h)
@@ -176,7 +176,7 @@ def test_fx_touch_settings(h, prefix):
 def test_lab_exchange_panel_paper(h):
     d = requests.get(f"{API}/api/lab/exchange", headers=h).json()
     assert d["mode"] == "paper" and d["connected"] is False and "configured" in d
-    assert requests.get(f"{API}/api/lab4h/exchange", headers=h).status_code == 404
+    assert requests.get(f"{API}/api/lab4h/exchange", headers=h).status_code == 200  # Lab 4H is live-capable too
 
 
 def test_lab_sessions_block(monkeypatch):
@@ -184,7 +184,7 @@ def test_lab_sessions_block(monkeypatch):
     import lab
     e = lab.LabEngine.__new__(lab.LabEngine)
     assert e.sessions_filter is True and eng.TradingEngine.sessions_filter is False
-    monkeypatch.setattr(eng, "in_sessions_clock", lambda allowed, now=None: False)
+    monkeypatch.setattr(eng, "in_sessions_clock", lambda allowed, now=None, **kw: False)
     inserted, logs = [], []
 
     class Sig:

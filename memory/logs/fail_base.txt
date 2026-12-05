@@ -71,7 +71,7 @@ FAILED tests/test_iter19_fx_plan_review_weekly.py::test_cron_ai_review_reports_b
 FAILED tests/test_iter20_ai_source_routers.py::TestAiSource::test_config_exposes_choices
 FAILED tests/test_iter20_ai_source_routers.py::TestAiSource::test_emergent_model_choice
 FAILED tests/test_iter20_ai_source_routers.py::TestAiSource::test_switch_to_gemini_and_status
-FAILED tests/test_iter25_evolution_backup.py::TestEvolutionApi::test_manual_change_is_recorded_with_window[https://nuevos-cambios--3iqk9tyy.preview.emergentagent.com/api-scan_interval_sec-61]
+FAILED tests/test_iter25_evolution_backup.py::TestEvolutionApi::test_manual_change_is_recorded_with_window[https://trading-bots-hub-1--4x7vhv9z.preview.emergentagent.com/api-scan_interval_sec-61]
 FAILED tests/test_iter27_backup_weekly_evolution.py::TestBackupApi::test_restore_roundtrip_via_upload
 FAILED tests/test_iter28_cashflows.py::TestUnit::test_bybit_cash_flows_parsing
 FAILED tests/test_iter33_account_switch.py::TestAccountSwitch::test_01_rebase_rejected_in_paper

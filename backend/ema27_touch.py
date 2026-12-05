@@ -33,7 +33,7 @@ def decide(rules: dict, side: str, price: float, ema27, atr: float, net_pnl: flo
 
 def candle_close_rule_on(settings) -> bool:
     """The hard «candle closed beyond the EMA27» exit is off while the touch-close setting is on."""
-    return not getattr(settings, "ema27_touch_close_on", False)
+    return bool(getattr(settings, "ema27_close_candle_on", True)) and not getattr(settings, "ema27_touch_close_on", False)
 
 
 async def apply(engine, p, price: float, rules: dict, updates: dict, net_pnl: float, fmt=lambda v: f"{v:.6g}") -> bool:

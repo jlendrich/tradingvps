@@ -795,9 +795,12 @@ class TradingEngine:
                         ai_reasoning="Test cruce EMA 9/21: entrada directa por cruce, inmune a la aprobación de la IA", context={"exit_mode": "cross"})
         acc = await self.account_summary()
         open_syms = [p["symbol"] for p in await self._open_and_pending()]
+        wk = bool(getattr(settings, "weekdays_only", False))
+        out_of_session = self.sessions_filter and not in_sessions_clock(settings.sessions_allowed, weekdays_only=wk)
         block = ("límite de pérdida diaria alcanzado" if acc["daily_paused"] else "ya existe una posición abierta en el par" if symbol in open_syms
                  else "Bybit sin respuesta · sin conexión con el exchange" if self.live and self.bybit["down_since"]
-                 else f"fuera de las sesiones permitidas ({session_names(settings.sessions_allowed) or 'ninguna'})" if self.sessions_filter and not in_sessions_clock(settings.sessions_allowed)
+                 else "fin de semana (solo lunes a viernes)" if out_of_session and wk and datetime.now(timezone.utc).weekday() >= 5
+                 else f"fuera de las sesiones permitidas ({session_names(settings.sessions_allowed) or 'ninguna'})" if out_of_session
                  else await ai_advisor.balance_block() if self.ai_gate else None)
         if block:
             signal.ai_decision, signal.note = "BLOQUEADA", f"Bloqueada por riesgo: {block}"

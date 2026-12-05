@@ -36,9 +36,9 @@ const BOTS = [
   {
     key: "lab4h", path: "/lab4h", icon: FlaskConical, accent: "fuchsia",
     title: <>Bybit <span className="text-fuchsia-400">Lab 4H</span></>,
-    subtitle: "Investigación de estrategias · solo paper · velas de 4 horas",
-    desc: "Segundo laboratorio independiente: mismo Test cruce EMA 9/21 que Bybit Lab pero en 4H por defecto, con su propia cuenta paper, historial y ajustes.",
-    tags: ["Test cruce EMA 9/21", "4H por defecto", "Solo paper"],
+    subtitle: "Investigación de estrategias · paper o REAL · velas de 4 horas",
+    desc: "Segundo laboratorio independiente: mismo Test cruce EMA 9/21 que Bybit Lab pero en 4H por defecto, con su propia cuenta paper, historial y ajustes, y selector para operar en REAL con su propia subcuenta de Bybit.",
+    tags: ["Test cruce EMA 9/21 · 4H", "Paper o REAL", "Subcuenta Bybit propia"],
   },
   {
     key: "cripto2", path: "/cripto2", icon: FlaskConical, accent: "fuchsia",

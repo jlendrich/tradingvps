@@ -10,7 +10,8 @@ import chart
 import notify
 from engine import TradingEngine
 from fx.engine_core import PrefixedDB
-from models import Settings, SettingsUpdate, Position, Trade, Signal, LogEntry, ResetRequest, BacktestRequest, AVAILABLE_SYMBOLS, TIMEFRAMES, now_iso
+import lab_presets
+from models import ema_settings_for, Settings, SettingsUpdate, Position, Trade, Signal, LogEntry, ResetRequest, BacktestRequest, EMA_SYMBOL_KEYS, AVAILABLE_SYMBOLS, TIMEFRAMES, now_iso
 from market import TF_SECONDS
 from indicators import build_df, trend_label
 from strategies import ema_test, ema_test_params, simple_cross, exit_signal, ema9_slope_atr, slope_against, EMA_TEST, EXIT_REASON, SLOPE_REASON, STRATEGY_INFO
@@ -31,7 +32,7 @@ NAME = "Bybit Lab"
 DEFAULT_PAIRS = ["BTCUSDT", "ETHUSDT", "SOLUSDT", "XRPUSDT"]
 
 logger = logging.getLogger(__name__)
-LIVE_LABS = ("lab", "cripto2")
+LIVE_LABS = ("lab", "lab4h", "cripto2")
 SIMPLE_CROSS_LABS = ("cripto2",)  # entry on any new EMA9/21 cross (live or closed candle), fixed USDT size, SL at N×R
 
 
@@ -135,7 +136,7 @@ class LabEngine(TradingEngine):
         self.bot_key, self.name, self.tg_prefix = key, name, f"🧪 <b>{name}</b>\n"
         self.source, self.seed_timeframe, self.seed_capital = source, timeframe, capital
         self.market = main.market  # shared tickers and candle cache: no extra requests for prices
-        self.live_capable = key in LIVE_LABS  # Bybit Lab (1h) and Cripto Bot 2 trade REAL with their own sub-account; Lab 4H stays paper
+        self.live_capable = key in LIVE_LABS  # every lab can trade REAL with its own Bybit sub-account
         self.live_store = LabBybitStore(self.db) if self.live_capable else None
         self.cfg = LabBybitConfig()
         self._partial_fail = {}
@@ -151,12 +152,19 @@ class LabEngine(TradingEngine):
         if self.live_capable:
             await self.live_store.load()
             await self.apply_live()
+        preset = lab_presets.PRESETS.get(self.bot_key)  # Bybit Lab / Lab 4H start from their Walk-Forward 4Y preset
         if not await self.db.settings.find_one({"_id": "main"}):
-            seed = (await self.source.get_settings()).model_dump() if self.source else Settings(ema_test_enabled=True, ema_test_symbols=DEFAULT_PAIRS, symbols=DEFAULT_PAIRS).model_dump()
-            seed.update(bot_running=False, **({"timeframe": self.seed_timeframe} if self.seed_timeframe else {}))
+            if preset:
+                seed = Settings(**preset).model_dump()
+            elif self.source:  # clone of another lab, without its per-pair preset
+                seed = {**(await self.source.get_settings()).model_dump(), "weekdays_only": False, "ema_symbol_params": {}}
+            else:
+                seed = Settings(ema_test_enabled=True, ema_test_symbols=DEFAULT_PAIRS, symbols=DEFAULT_PAIRS).model_dump()
+            seed.update(bot_running=False, **({"timeframe": self.seed_timeframe} if self.seed_timeframe and not preset else {}))
             await self.db.settings.insert_one({"_id": "main", **seed})
         if not await self.db.account.find_one({"_id": "main"}):
-            await self._new_account(*([self.seed_capital] if self.seed_capital else []))
+            capital = lab_presets.PRESET_CAPITAL if preset else self.seed_capital
+            await self._new_account(*([capital] if capital else []))
         self.running = (await self.get_settings()).bot_running
         async for s in self.db.signals.find({}, {"key": 1}).sort("_id", -1).limit(500):
             if s.get("key"):
@@ -208,13 +216,15 @@ class LabEngine(TradingEngine):
                 logger.warning(f"EMA27 warm-up {sym}: {e}")
         async for doc in self.db.positions.find():
             p = Position.from_mongo(doc)
+            p_settings = settings if self.simple_cross else ema_settings_for(settings, p.symbol)  # per-pair exits (partial, breakeven, trailing, EMA27 touches)
+            p_rules = rules if p_settings is settings else trade_rules(p_settings)
             if p.live:
                 if ex is not None:
-                    await self._sync_live_position(p, ex.get(p.symbol), tickers.get(p.symbol), settings, rules)
+                    await self._sync_live_position(p, ex.get(p.symbol), tickers.get(p.symbol), p_settings, p_rules)
                 continue
             t = tickers.get(p.symbol)
             if t:
-                await self._manage_paper_position(p, t["price"], rules)
+                await self._manage_paper_position(p, t["price"], p_rules)
         await self._update_account_metrics(settings)
 
     async def _update_account_metrics(self, settings: Settings):
@@ -319,9 +329,10 @@ class LabEngine(TradingEngine):
                         continue
                     i = len(df) - 2
                     row = df.iloc[i]
+                    sym_settings = ema_settings_for(settings, symbol)  # per-pair entry / SL / EMA27 rules
                     if self.running:
-                        await self._exit_on_cross(symbol, df, i, settings.timeframe, settings)
-                    tsig = ema_test(df, i, params=ema_test_params(settings)) if symbol in test_syms else None
+                        await self._exit_on_cross(symbol, df, i, settings.timeframe, sym_settings)
+                    tsig = ema_test(df, i, params=ema_test_params(sym_settings)) if symbol in test_syms else None
                     self.analysis[symbol] = {"trend": trend_label(row), "rsi": round(float(row["rsi"]), 1), "macd_hist": float(row["macd_hist"]),
                                              "adx": round(float(row["adx"]), 1), "htf": None, "signal": tsig["side"] if tsig else None,
                                              "signal_strategy": EMA_TEST if tsig else None, "updated_at": now_iso()}
@@ -410,6 +421,14 @@ def build_router(lab: LabEngine, require_auth) -> APIRouter:
         except ValueError as e:
             raise HTTPException(422, str(e))
 
+    if lab.bot_key in lab_presets.PRESETS:
+        @r.post("/preset/apply")
+        async def apply_preset():
+            """Restores the winning Walk-Forward 4Y preset (general settings + per-pair params); bot_running is untouched."""
+            s = await lab.update_settings(dict(lab_presets.PRESETS[lab.bot_key]))
+            await lab.log("INFO", f"Preset Walk-Forward 4Y aplicado · {len(s.ema_test_symbols)} pares · {s.timeframe}")
+            return s.model_dump()
+
     @r.post("/positions/{pos_id}/close")
     async def close_pos(pos_id: str):
         trade = await lab.close_position(pos_id, reason="MANUAL") if ObjectId.is_valid(pos_id) else None
@@ -447,7 +466,8 @@ def build_router(lab: LabEngine, require_auth) -> APIRouter:
             raise HTTPException(400, "Parámetros inválidos")
         acc = await db.account.find_one({"_id": "main"}, {"initial_balance": 1})
         s = await lab.get_settings()
-        params = ema_test_params(s)
+        sym_s = s if lab.simple_cross else ema_settings_for(s, req.symbol)  # the pair's own entry and exit rules, as live
+        params, sym_rules = ema_test_params(sym_s), trade_rules(sym_s)
 
         async def job(progress):  # always the last 4 years of candles (history.py), in the background
             df = build_df(await history.load(None, "crypto", req.symbol, req.timeframe, lab.market, progress))
@@ -459,10 +479,13 @@ def build_router(lab: LabEngine, require_auth) -> APIRouter:
                 result.pop("r_multiples", None)
                 rules = {"entry": "cruce nuevo EMA9/21", "entry_source": s.c2_entry_source, "size_usdt": s.c2_size_usdt, "sl_r": s.c2_sl_r, "slope_min_atr": s.c2_slope_min_atr, "cross_delay_min": s.c2_cross_delay_min}
                 return history.thin_curve({"symbol": req.symbol, "strategy": EMA_TEST, "timeframe": req.timeframe, "params": rules, **result})
-            result = await asyncio.to_thread(lambda: run_backtest(df, EMA_TEST, req.risk_per_trade, req.leverage, trade_rules(s), initial=acc["initial_balance"], symbol=req.symbol,
-                                                                  params=params or None, close_exit_ema=True, ema_exits=True))
+            result = await asyncio.to_thread(lambda: run_backtest(df, EMA_TEST, req.risk_per_trade, req.leverage, sym_rules, initial=acc["initial_balance"], symbol=req.symbol,
+                                                                  params=params or None, close_exit_ema=sym_s.ema27_close_candle_on, ema_exits=True,
+                                                                  sessions_allowed=s.sessions_allowed, weekdays_only=s.weekdays_only, tf_sec=TF_SECONDS[req.timeframe]))
             result.pop("r_multiples", None)
-            return history.thin_curve({"symbol": req.symbol, "strategy": EMA_TEST, "timeframe": req.timeframe, "params": params or None, **result})
+            effective = {**params, **{k: getattr(sym_s, k) for k in EMA_SYMBOL_KEYS}, "sessions_allowed": s.sessions_allowed, "weekdays_only": s.weekdays_only,
+                         "per_symbol": req.symbol in s.ema_symbol_params}
+            return history.thin_curve({"symbol": req.symbol, "strategy": EMA_TEST, "timeframe": req.timeframe, "params": effective, **result})
         return history.start_job(job)
 
     return r

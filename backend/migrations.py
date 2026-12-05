@@ -67,7 +67,19 @@ async def _pepper_crypto_usdt(engine, db):
             await db[f"pep_{col}"].update_many({"symbol": old}, {"$set": {"symbol": new}})
 
 
-MIGRATIONS = {"2026-10-20-activo": _activo, "2026-10-22-hfm-alert-180": _hfm_alert_180, "2026-10-27-ema-cross-off": _ema_cross_off, "2026-11-21-pepper-ema-only": _pepper_ema_only, "2026-11-22-pepper-exits": _pepper_exits, "2026-11-22-pepper-crypto-usdt": _pepper_crypto_usdt, "2026-11-29-lab-exits": _lab_exits}
+async def _lab_wf_presets(engine, db):
+    """Bybit Lab (1h) and Lab 4H: winning presets of the 4-year Walk-Forward research (bot_running untouched). An untouched $500 paper lab account goes to $1,000."""
+    from lab_presets import PRESETS, PRESET_CAPITAL
+    for key, preset in PRESETS.items():
+        await db[f"{key}_settings"].update_one({"_id": "main"}, {"$set": preset})
+    acc = await db.lab_account.find_one({"_id": "main"}) or {}
+    live = (await db.lab_config.find_one({"_id": "bybit"}) or {}).get("trading_mode") == "live"
+    if acc.get("initial_balance") == 500 and not live and not await db.lab_trades.count_documents({}):
+        d = PRESET_CAPITAL - 500
+        await db.lab_account.update_one({"_id": "main"}, {"$set": {"initial_balance": PRESET_CAPITAL}, "$inc": {"balance": d, "peak_equity": d, "day_start_equity": d}})
+
+
+MIGRATIONS = {"2026-10-20-activo": _activo, "2026-10-22-hfm-alert-180": _hfm_alert_180, "2026-10-27-ema-cross-off": _ema_cross_off, "2026-11-21-pepper-ema-only": _pepper_ema_only, "2026-11-22-pepper-exits": _pepper_exits, "2026-11-22-pepper-crypto-usdt": _pepper_crypto_usdt, "2026-11-29-lab-exits": _lab_exits, "2026-12-05-lab-wf-presets": _lab_wf_presets}
 
 
 async def run(engine, db):

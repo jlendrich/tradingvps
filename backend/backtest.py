@@ -4,6 +4,9 @@ from strategies import evaluate, simple_cross, exit_signal, ema9_slope_atr, slop
 from risk import FEE_RATE, MIN_NOTIONAL, c2_exit_rules, lot_qty, position_size, pnl, check_exit, update_trailing, trade_rules, partial_qty, tp_in_r, EMA_PARTIAL_PCT
 from fx import risk as fx_risk
 from ema27_touch import SAFETY_CLOSE_REASON, TOUCH_CLOSE_REASON
+from fx.market import in_sessions_clock, SESSIONS
+
+ALL_SESSIONS = [s[0] for s in SESSIONS]
 
 
 def _iso(ts_ms) -> str:
@@ -57,7 +60,7 @@ def _levels(sig, sl_atr, tp_atr):
 
 def simulate(df, signals: dict, risk_pct: float, leverage: int, trailing, initial: float,
              symbol: str = None, sl_atr: float = None, tp_atr: float = None, start: int = 210, end: int = None, close_exit_ema: bool = False, ema_exits: bool = False, fixed: tuple = None, c2_slope: float = None,
-             c2_delay_ms: int = 0) -> dict:
+             c2_delay_ms: int = 0, sessions_allowed=None, weekdays_only: bool = False, tf_sec: int = 0) -> dict:
     """`c2_slope` (Cripto Bot 2): EMA-cross trades only leave on the stop, the EMA9/21 cross against them or the EMA9 slope against them (× ATR), at the candle close.
     `fixed` = (size_usdt, sl_r) · Cripto Bot 2: fixed notional per trade and SL where the loss = sl_r × risk_pct of the balance.
     `trailing` is either a bool (classic rules) or a rules dict from risk.trade_rules (trailing + partial take-profit).
@@ -70,6 +73,7 @@ def simulate(df, signals: dict, risk_pct: float, leverage: int, trailing, initia
     trades, curve, pos, rejected = [], [], None, 0
     n = len(df)
     end = end or n
+    session_gate = sessions_allowed is not None or weekdays_only  # Bybit Labs: entries only inside the sessions / Monday to Friday (exits run on every candle)
 
     def close(price, reason, i):
         nonlocal balance, pos
@@ -135,7 +139,7 @@ def simulate(df, signals: dict, risk_pct: float, leverage: int, trailing, initia
                     close(slv, SAFETY_CLOSE_REASON, i)
                 elif exit_signal(pos["strategy"], pos["side"], {"ema9": e9[i], "ema21": e21[i], "ema10": e10[i], "ema20": e20[i]}):
                     close(closes[i], EXIT_REASON, i)
-                elif cross_only and close_exit_ema and not rules["ema27_touch_close_on"] and closed_beyond_exit_ema(pos["side"], {"close": closes[i], "ema27": e27[i]}):
+                elif cross_only and close_exit_ema and rules.get("ema27_close_candle_on", True) and not rules["ema27_touch_close_on"] and closed_beyond_exit_ema(pos["side"], {"close": closes[i], "ema27": e27[i]}):
                     close(closes[i], CLOSE_EMA_REASON, i)
                 elif cross_only and ema_exits:
                     d = 1 if pos["side"] == "long" else -1
@@ -174,7 +178,8 @@ def simulate(df, signals: dict, risk_pct: float, leverage: int, trailing, initia
                         pos["sl"], pos["be"] = update_trailing(pos["side"], pos["entry"], pos["sl"], pos["init_sl"], pos["atr"], closes[i],
                                                                rules["be_start_r"], rules["trail_start_r"], rules["trail_atr_mult"],
                                                                be_enabled=rules["breakeven_enabled"], trail_enabled=use_trailing)
-        if not pos and i in signals:
+        if not pos and i in signals and (not session_gate or in_sessions_clock(ALL_SESSIONS if sessions_allowed is None else sessions_allowed,
+                                                                               datetime.fromtimestamp(ts[i] / 1000 + tf_sec + 7, tz=timezone.utc), weekdays_only=weekdays_only)):
             sig = signals[i]
             sl, tp = _fixed_levels(sig, balance, risk_pct, leverage, symbol, *fixed) if fixed else _levels(sig, sl_atr, tp_atr)
             if sl is not None:
@@ -241,5 +246,7 @@ def simulate(df, signals: dict, risk_pct: float, leverage: int, trailing, initia
 
 
 def run_backtest(df, strategy: str, risk_pct: float, leverage: int, trailing=True,
-                 initial: float = 10000.0, symbol: str = None, params: dict = None, mode: str = "strict", disabled=(), close_exit_ema: bool = False, ema_exits: bool = False) -> dict:
-    return simulate(df, scan_signals(df, strategy, params, mode, disabled), risk_pct, leverage, trailing, initial, symbol, close_exit_ema=close_exit_ema, ema_exits=ema_exits)
+                 initial: float = 10000.0, symbol: str = None, params: dict = None, mode: str = "strict", disabled=(), close_exit_ema: bool = False, ema_exits: bool = False,
+                 sessions_allowed=None, weekdays_only: bool = False, tf_sec: int = 0) -> dict:
+    return simulate(df, scan_signals(df, strategy, params, mode, disabled), risk_pct, leverage, trailing, initial, symbol, close_exit_ema=close_exit_ema, ema_exits=ema_exits,
+                    sessions_allowed=sessions_allowed, weekdays_only=weekdays_only, tf_sec=tf_sec)

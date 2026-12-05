@@ -26,11 +26,11 @@ def test_lab_has_own_config_and_starts_paper(h):
     assert st["mode"] == "PAPER" and st["live_capable"] is True and st["paper_only"] is False
 
 
-def test_lab4h_stays_paper(h):
-    assert requests.get(f"{API}/api/lab4h/config", headers=h).status_code == 404
-    assert requests.get(f"{API}/api/lab4h/mode", headers=h).status_code == 404
+def test_lab4h_live_capable(h):
+    assert requests.get(f"{API}/api/lab4h/config", headers=h).status_code == 200
+    assert requests.get(f"{API}/api/lab4h/mode", headers=h).status_code == 200
     st = requests.get(f"{API}/api/lab4h/dashboard", headers=h).json()["status"]
-    assert st["mode"] == "PAPER" and st["live_capable"] is False
+    assert st["live_capable"] is True
 
 
 def test_keys_saved_masked_and_separate_from_main(h):

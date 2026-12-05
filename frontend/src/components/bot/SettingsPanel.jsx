@@ -118,6 +118,7 @@ export default function SettingsPanel({ settings, meta, profileActive, onSave, o
     }
     delete body.bot_running;
     delete body.symbol_params;
+    delete body.ema_symbol_params;
     const ok = await onSave(body);
     setSaving(false);
     if (ok) {

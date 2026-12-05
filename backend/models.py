@@ -48,6 +48,17 @@ class BaseDocument(BaseModel):
         return data
 
 
+EMA_SYMBOL_KEYS = ("ema_test_adx_filter", "ema_test_adx_min", "ema_test_confirm_enabled", "ema_test_confirm_adx", "ema_test_confirm_dist_atr", "ema_test_confirm_bars", "ema_sl_atr",
+                   "ema27_close_candle_on", "ema27_touch_close_on", "ema27_touch_close_atr", "ema27_touch_partial_on", "ema27_touch_partial_pct", "ema27_safety_close_on", "ema27_safety_close_atr",
+                   "ema_partial_on", "ema_partial_at_atr", "ema_partial_pct", "ema_be_on", "ema_be_atr", "ema_trail_on", "ema_trail_atr")
+
+
+def ema_settings_for(settings: "Settings", symbol: str) -> "Settings":
+    """Settings with the per-pair EMA-cross overrides of `symbol` applied (Bybit Labs)."""
+    p = settings.ema_symbol_params.get(symbol)
+    return settings.model_copy(update=p) if p else settings
+
+
 class Settings(BaseModel):
     model_config = ConfigDict(extra="ignore")
     strategy: str = "all"
@@ -91,6 +102,9 @@ class Settings(BaseModel):
     c2_cross_delay_min: float = 0.0  # Cripto Bot 2: minutes after the entry before the opposite EMA cross may close the trade (0 = right away)
     c2_slope_min_atr: float = 0.05   # Cripto Bot 2 exit: EMA9 slope against the trade (live, × ATR per candle) beyond this closes it
     sessions_allowed: List[str] = ["sydney", "tokyo", "london", "newyork"]  # Bybit Labs: new entries only while one of these sessions is open
+    weekdays_only: bool = False      # Bybit Labs: new entries only Monday to Friday (UTC); open positions are still managed 24/7
+    ema27_close_candle_on: bool = True  # EMA-cross trades: close when a candle closes on the wrong side of the EMA27
+    ema_symbol_params: Dict[str, Dict[str, Any]] = {}  # Bybit Labs: per-pair overrides of the EMA-cross params (EMA_SYMBOL_KEYS)
     ema27_touch_close_on: bool = False   # EMA-cross trades: close when the live price touches the EMA27 and goes N×ATR beyond it, with PnL > 0 (replaces the candle-close EMA27 rule)
     ema27_touch_close_atr: float = 0.5
     ema27_touch_partial_on: bool = False  # EMA-cross trades: take N % profit when the live price touches the EMA27, with PnL > 0 (once)
@@ -195,6 +209,12 @@ class Settings(BaseModel):
             raise ValueError("Debe quedar al menos una estrategia activa")
         return v
 
+    @field_validator("ema_symbol_params")
+    @classmethod
+    def _ema_symbol_params(cls, v):
+        return {sym: clean for sym, p in (v or {}).items()
+                if sym in AVAILABLE_SYMBOLS and isinstance(p, dict) and (clean := {k: p[k] for k in EMA_SYMBOL_KEYS if p.get(k) is not None})}
+
     @field_validator("symbol_params")
     @classmethod
     def _params(cls, v):
@@ -281,6 +301,9 @@ class SettingsUpdate(BaseModel):
     c2_be_on: Optional[bool] = None
     c2_be_r: Optional[float] = Field(default=None, ge=0.5, le=20)
     sessions_allowed: Optional[List[str]] = None
+    weekdays_only: Optional[bool] = None
+    ema27_close_candle_on: Optional[bool] = None
+    ema_symbol_params: Optional[Dict[str, Dict[str, Any]]] = None
     ema27_touch_close_on: Optional[bool] = None
     ema27_touch_close_atr: Optional[float] = Field(default=None, ge=0, le=10)
     ema27_touch_partial_on: Optional[bool] = None

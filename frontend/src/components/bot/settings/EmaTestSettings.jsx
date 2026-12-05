@@ -1,6 +1,7 @@
 import { AlertTriangle, FlaskConical } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { Input } from "@/components/ui/input";
+import { EmaSymbolParamsSummary } from "./EmaSymbolParamsSummary";
 
 const CHIP = "relative rounded-sm border px-2 py-1 font-mono text-[11px] transition-colors";
 
@@ -145,11 +146,13 @@ export default function EmaTestSettings({ form, set, meta, main = false, lab = f
             <button key={s} data-testid={`settings-ema-test-symbol-${s}`} onClick={() => toggleSym(s)} title={meta?.symbol_info?.[s]?.name}
               className={`${CHIP} ${syms.includes(s) ? "border-fuchsia-400/70 bg-fuchsia-500/20 text-fuchsia-100" : "border-[#1E293B] text-slate-500 hover:border-[#334155]"}`}>
               {s.replace("USDT", "")}
+              {lab && !simple && form.ema_symbol_params?.[s] && <span data-testid={`ema-symbol-custom-dot-${s}`} title="Usa parámetros personalizados por par" className="absolute -right-1 -top-1 h-2 w-2 rounded-full bg-emerald-400 ring-2 ring-[#07090E]" />}
             </button>
           ))}
         </div>
-        <p className="text-[11px] text-slate-500">Pulsa un par para encenderlo o apagarlo en el test. Operan aunque no estén en «Pares a operar». Las operaciones del test llevan la etiqueta «Cruce EMAs Especial» en posiciones e historial.</p>
+        <p className="text-[11px] text-slate-500">Pulsa un par para encenderlo o apagarlo en el test. Operan aunque no estén en «Pares a operar». Las operaciones del test llevan la etiqueta «Cruce EMAs Especial» en posiciones e historial.{lab && !simple && Object.keys(form.ema_symbol_params || {}).length > 0 && " El punto verde indica que el par usa parámetros personalizados."}</p>
       </div>
+      {lab && !simple && <EmaSymbolParamsSummary form={form} />}
       </>}
       {simple && <C2Entry form={form} set={set} />}
       {(main || lab) && !simple && (
@@ -172,7 +175,18 @@ export default function EmaTestSettings({ form, set, meta, main = false, lab = f
           </div>
         </div>
       )}
-      {!main && !simple && (
+      {lab && !simple && (
+        <div data-testid="ema27-close-candle-card" className="mt-3 rounded-sm border border-[#1E293B] bg-[#07090E]/60 p-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="min-w-[180px] flex-1">
+              <p className="text-sm text-slate-200">Cierre de vela al otro lado de la EMA 27 {form.ema27_touch_close_on && <span data-testid="ema27-candle-rule-badge" className="ml-1 rounded-sm bg-slate-700 px-1 text-[9px] text-slate-300">ANULADA POR «CIERRE AL TOCAR LA EMA27»</span>}</p>
+              <p data-testid="ema-close-beyond-hint" className="text-[11px] text-slate-500">Con la operación abierta, si una vela cierra por debajo de la EMA 27 (en un largo) o por encima (en un corto), la posición se cierra sin esperar al cruce contrario. Una mecha que cruza la EMA 27 y vuelve no cierra la operación: solo cuenta el precio de cierre. Si «Cierre al tocar la EMA27» está activo, esta regla queda anulada aunque el interruptor esté encendido.</p>
+            </div>
+            <Switch data-testid="settings-ema27-close-candle-switch" checked={form.ema27_close_candle_on ?? true} onCheckedChange={(v) => set("ema27_close_candle_on", v)} className="data-[state=checked]:bg-fuchsia-500" />
+          </div>
+        </div>
+      )}
+      {!main && !lab && !simple && (
         <div className="mt-3 rounded-sm border border-[#1E293B] bg-[#07090E]/60 p-2.5">
           <p className="text-sm text-slate-200">Cierre de vela al otro lado de la EMA 27 <span data-testid="ema27-candle-rule-badge" className={`ml-1 rounded-sm px-1 text-[9px] ${form.ema27_touch_close_on ? "bg-slate-700 text-slate-300" : "bg-fuchsia-500/30 text-fuchsia-100"}`}>{form.ema27_touch_close_on ? "DESACTIVADO POR «CIERRE AL TOCAR LA EMA27»" : "SIEMPRE ACTIVO"}</span></p>
           <p data-testid="ema-close-beyond-hint" className="text-[11px] text-slate-500">Con la operación abierta, si una vela cierra por debajo de la EMA 27 (en un largo) o por encima (en un corto), la posición se cierra sin esperar al cruce contrario. Una mecha que cruza la EMA 27 y vuelve no cierra la operación: solo cuenta el precio de cierre.</p>

@@ -42,7 +42,8 @@ async def _crypto_page(market, symbol: str, tf: str, end_ms: int) -> list:
     rows = None
     if market.provider == "bybit":
         try:
-            rows = (await market._bybit("/v5/market/kline", {"category": "linear", "symbol": symbol, "interval": bybit_tf, "limit": 1000, "end": end_ms - 1}))["list"]
+            rows = (await market._bybit("/v5/market/kline", {"category": "linear", "symbol": symbol, "interval": bybit_tf, "limit": 1000,
+                                                                "start": max(0, end_ms - 1000 * TF_MS.get(tf, 900_000)), "end": end_ms - 1}))["list"]
         except RuntimeError:
             rows = None
     if rows is None:

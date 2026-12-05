@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { FlaskConical, Layers, Loader2 } from "lucide-react";
+import { FlaskConical, Layers, Loader2, Sparkles } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { http, errMsg, setApiBase } from "@/lib/api";
 import { usePolling } from "@/hooks/usePolling";
@@ -21,6 +21,7 @@ import LabLiveSettings from "@/components/bot/LabLiveSettings";
 import LabExchangePanel from "@/components/bot/LabExchangePanel";
 
 const MANUAL_BOTS = ["cripto2"];  // manual BUY / SELL from the chart, as in the main bots
+const PRESET_BOTS = ["lab", "lab4h"];  // labs with a Walk-Forward 4Y preset
 const TAB_CLS = "rounded-sm px-3 py-1.5 font-mono text-[11px] uppercase tracking-wider data-[state=active]:bg-fuchsia-500 data-[state=active]:text-[#07090E]";
 const titleOf = (suffix, name) => (name ? <>{name.split(" ")[0]} <span className="text-fuchsia-400">{name.split(" ").slice(1).join(" ")}</span></> : <>Bybit <span className="text-fuchsia-400">Lab{suffix}</span></>);
 const brandOf = (suffix, name) => ({
@@ -41,6 +42,9 @@ export default function LabDashboard({ onLogout, bot = "lab", suffix = "", name 
   const [meta, setMeta] = useState(null);
   const [symbol, setSymbol] = useState("BTCUSDT");
   const [busy, setBusy] = useState(false);
+  const [presetArmed, setPresetArmed] = useState(false);
+  const [presetBusy, setPresetBusy] = useState(false);
+  const [settingsKey, setSettingsKey] = useState(0);  // remounts the settings form after a preset (drops unsaved edits)
   const { data, refresh } = usePolling(() => http.get("/dashboard").then((r) => r.data), 3000);
 
   useEffect(() => {
@@ -78,6 +82,17 @@ export default function LabDashboard({ onLogout, bot = "lab", suffix = "", name 
     const running = data.status.running;
     await act(() => http.post(running ? "/bot/stop" : "/bot/start"), running ? "Laboratorio detenido" : `Laboratorio iniciado · ${data.status.mode === "REAL" ? "REAL en Bybit" : "paper"} 24/7`);
     setBusy(false);
+  };
+  const applyPreset = async () => {
+    if (!presetArmed) {  // two clicks: it overwrites the saved settings
+      setPresetArmed(true);
+      setTimeout(() => setPresetArmed(false), 5000);
+      return;
+    }
+    setPresetArmed(false);
+    setPresetBusy(true);
+    if (await act(() => http.post("/preset/apply"), "Preset Walk-Forward 4Y aplicado")) setSettingsKey((k) => k + 1);
+    setPresetBusy(false);
   };
   const btSettings = { ...data.settings, symbols: pairs?.length ? pairs : ["BTCUSDT"], strategy: "ema_test" };
 
@@ -124,8 +139,21 @@ export default function LabDashboard({ onLogout, bot = "lab", suffix = "", name 
             </Tabs>
           </Panel>
         </div>
+        {PRESET_BOTS.includes(bot) && (
+          <div data-testid="lab-wf-preset-bar" className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-emerald-500/30 bg-emerald-500/[0.06] px-4 py-2.5">
+            <p className="min-w-[220px] flex-1 text-[12px] text-emerald-100">
+              <b>Preset Walk-Forward 4Y</b> · {bot === "lab" ? "1H · lunes a viernes · Londres + Nueva York · 10 pares" : "4H · 7 días · Londres + Nueva York · 11 pares"} · 1% de riesgo · 5x, con parámetros propios por par.
+              Al aplicarlo se sobrescriben los pares, las sesiones, el riesgo y los parámetros por par; el bot no se enciende ni se apaga y las posiciones abiertas no se tocan.
+            </p>
+            <button data-testid="lab-apply-wf-preset-button" disabled={presetBusy} onClick={applyPreset}
+              className={`inline-flex items-center gap-2 rounded-sm border px-3 py-1.5 font-mono text-[11px] uppercase tracking-wider transition-colors disabled:opacity-50 ${presetArmed ? "border-amber-400 bg-amber-500/20 text-amber-100" : "border-emerald-400/60 bg-emerald-500/10 text-emerald-100 hover:bg-emerald-500/20"}`}>
+              {presetBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
+              {presetArmed ? "Pulsa otra vez para confirmar" : "Aplicar preset Walk-Forward 4Y"}
+            </button>
+          </div>
+        )}
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-start">
-          <SettingsPanel testOnly settings={data.settings} meta={meta} extraChips={[{ k: "sessions_allowed", label: "Sesiones para abrir posiciones", emptyLabel: "ninguna", options: meta?.session_list || [], hint: "El laboratorio solo abre nuevas operaciones del cruce EMA mientras alguna de las sesiones marcadas está abierta (Sídney, Tokio, Londres, Nueva York; horario de cada ciudad). Todas activadas = opera las 24 h. Sin ninguna marcada no abre operaciones. Las posiciones abiertas se gestionan igual en cualquier momento." }]} hide={["scan_interval_sec", "followup_scans", "followup_every_min", "max_positions", "ai_min_confidence", "min_rr", "ai_enabled", "ai_funnel_enabled", "breakeven_enabled", "trailing_enabled", "htf_filter"]}
+          <SettingsPanel key={settingsKey} testOnly settings={data.settings} meta={meta} extraToggles={[{ k: "weekdays_only", label: "Operar solo de Lunes a Viernes", hint: "No abre entradas nuevas en sábado ni domingo (UTC), además del filtro de sesiones. Las posiciones abiertas se siguen gestionando y cerrando 24/7." }]} extraChips={[{ k: "sessions_allowed", label: "Sesiones para abrir posiciones", emptyLabel: "ninguna", options: meta?.session_list || [], hint: "El laboratorio solo abre nuevas operaciones del cruce EMA mientras alguna de las sesiones marcadas está abierta (Sídney, Tokio, Londres, Nueva York; horario de cada ciudad). Todas activadas = opera las 24 h. Sin ninguna marcada no abre operaciones. Las posiciones abiertas se gestionan igual en cualquier momento." }]} hide={["scan_interval_sec", "followup_scans", "followup_every_min", "max_positions", "ai_min_confidence", "min_rr", "ai_enabled", "ai_funnel_enabled", "breakeven_enabled", "trailing_enabled", "htf_filter"]}
             onSave={(body) => act(() => http.put("/settings", body), "Ajustes del laboratorio guardados")} />
           <Terminal logs={data.logs} onClear={() => act(() => http.delete("/logs"))} />
         </div>

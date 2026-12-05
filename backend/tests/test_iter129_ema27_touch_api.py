@@ -105,8 +105,8 @@ def test_exchange_paper(s):
     assert "health" in d and "env" in d
 
 
-def test_exchange_lab4h_404(s):
-    assert s.get(f"{BASE}/api/lab4h/exchange").status_code == 404
+def test_exchange_lab4h_live_capable(s):
+    assert s.get(f"{BASE}/api/lab4h/exchange").status_code == 200
 
 
 def test_exchange_requires_auth():

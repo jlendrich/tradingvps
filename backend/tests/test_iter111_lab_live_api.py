@@ -47,14 +47,12 @@ def test_dashboard_status(s):
     st = s.get(f"{BASE}/api/lab/dashboard").json()["status"]
     assert st["mode"] == "PAPER" and st["live_capable"] is True and st["paper_only"] is False and st["broker_health"] is None
     st4 = s.get(f"{BASE}/api/lab4h/dashboard").json()["status"]
-    assert st4["mode"] == "PAPER" and st4["live_capable"] is False and st4["paper_only"] is True
+    assert st4["live_capable"] is True and st4["paper_only"] is False  # Lab 4H has its own sub-account too
 
 
-def test_lab4h_no_live_routes(s):
+def test_lab4h_live_routes(s):
     for p in ("/api/lab4h/config", "/api/lab4h/mode"):
-        assert s.get(f"{BASE}{p}").status_code == 404
-    assert s.post(f"{BASE}/api/lab4h/mode", json={"mode": "live", "confirm": "REAL"}).status_code in (404, 405)
-    assert s.post(f"{BASE}/api/lab4h/bybit/test", json={}).status_code in (404, 405)
+        assert s.get(f"{BASE}{p}").status_code == 200
 
 
 # save keys → masked, unverified, main untouched; invalid env 422; masked re-send ignored
