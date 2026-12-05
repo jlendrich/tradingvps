@@ -96,6 +96,16 @@ def in_sessions_clock(allowed, now: datetime = None, weekdays_only: bool = False
     return any(sid in (allowed or []) and o <= now.astimezone(tz).hour < c for sid, _n, tz, o, c in SESSIONS)
 
 
+def next_sessions_open(allowed, now: datetime = None, weekdays_only: bool = False):
+    """First full hour after `now` at which in_sessions_clock is True (None when it never is in the next 8 days)."""
+    t = (now or datetime.now(timezone.utc)).replace(minute=0, second=0, microsecond=0)
+    for _ in range(24 * 8):
+        t += timedelta(hours=1)
+        if in_sessions_clock(allowed, t, weekdays_only):
+            return t
+    return None
+
+
 def session_names(ids) -> str:
     return ", ".join(SESSION_NAMES[s] for s in ids if s in SESSION_NAMES)
 

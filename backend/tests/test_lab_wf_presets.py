@@ -46,7 +46,7 @@ def test_ema_settings_for_overrides():
     eth, sol = ema_settings_for(s, "ETHUSDT"), ema_settings_for(s, "SOLUSDT")
     assert sol is s  # no override → the same object
     assert eth.ema_sl_atr == 2.0 and eth.ema_trail_on and eth.ema_trail_atr == 1.5 and eth.ema27_touch_close_on and not eth.ema27_close_candle_on
-    assert s.ema_sl_atr == 3.0 and not s.ema_trail_on  # the general settings are untouched
+    assert s.ema_sl_atr == 2.0 and not s.ema_trail_on and not s.ema27_touch_close_on  # the general settings are untouched
     assert ema_test_params(eth) == {"ema_test_confirm": {"adx": 30.0, "dist_atr": 0.75, "bars": 10, "sl_atr": 2.0}}
     r = trade_rules(eth)
     assert r["ema_partial_on"] and r["ema_partial_at_atr"] == 1.5 and r["ema_be_on"] and r["ema_be_atr"] == 1.0 and r["ema27_touch_close_atr"] == 0.5
@@ -199,9 +199,9 @@ def test_preset_apply_api(h, bot, tf, wk, n):
     assert s["timeframe"] == tf and s["weekdays_only"] is wk and s["sessions_allowed"] == ["london", "newyork"] and len(s["ema_test_symbols"]) == n
     assert s["ema_symbol_params"] == lab_presets.PRESETS[bot]["ema_symbol_params"] and s["bot_running"] == before["bot_running"]
     # a general save without ema_symbol_params keeps the per-pair params; the new toggles round-trip
-    r = requests.put(f"{API}/api/{bot}/settings", headers=h, json={"ema27_close_candle_on": False, "weekdays_only": not wk})
-    assert r.status_code == 200 and r.json()["ema27_close_candle_on"] is False and r.json()["weekdays_only"] is (not wk) and len(r.json()["ema_symbol_params"]) == n
-    requests.put(f"{API}/api/{bot}/settings", headers=h, json={"ema27_close_candle_on": True, "weekdays_only": wk})
+    r = requests.put(f"{API}/api/{bot}/settings", headers=h, json={"ema27_close_candle_on": True, "weekdays_only": not wk})
+    assert r.status_code == 200 and r.json()["ema27_close_candle_on"] is True and r.json()["weekdays_only"] is (not wk) and len(r.json()["ema_symbol_params"]) == n
+    requests.post(f"{API}/api/{bot}/preset/apply", headers=h)
 
 
 def test_preset_not_on_cripto2_and_lab4h_live(h):
@@ -212,3 +212,100 @@ def test_preset_not_on_cripto2_and_lab4h_live(h):
     assert st["live_capable"] is True and st["paper_only"] is False
     for p in ("config", "mode", "exchange"):
         assert requests.get(f"{API}/api/lab4h/{p}", headers=h).status_code == 200
+
+
+def test_next_sessions_open_after_weekend():
+    from fx.market import next_sessions_open
+    t = next_sessions_open(["london", "newyork"], SAT, weekdays_only=True)
+    assert t == datetime(2026, 12, 7, 8, 0, tzinfo=timezone.utc)  # Monday 08:00 London (GMT in December)
+    assert next_sessions_open(["sydney", "tokyo", "london", "newyork"], SAT, weekdays_only=True) == datetime(2026, 12, 7, 0, 0, tzinfo=timezone.utc)
+    assert next_sessions_open([], SAT, weekdays_only=True) is None
+
+
+def test_dashboard_weekend_pause(h):
+    weekend = datetime.now(timezone.utc).weekday() >= 5
+    p = requests.get(f"{API}/api/lab/dashboard", headers=h).json()["status"]["entry_pause"]  # lab 1h preset: weekdays_only
+    assert (p is not None and p["reason"] == "weekend" and datetime.fromisoformat(p["reopens_at"]).weekday() == 0) if weekend else p is None
+    assert requests.get(f"{API}/api/lab4h/dashboard", headers=h).json()["status"]["entry_pause"] is None  # 7 days
+    assert requests.get(f"{API}/api/cripto2/dashboard", headers=h).json()["status"]["entry_pause"] is None
+
+
+# Precedence: the pair's own profile always wins over the global values
+STALE_GLOBALS = dict(ema_sl_atr=4.0, ema_partial_on=True, ema_partial_pct=80.0, ema_trail_on=True, ema_trail_atr=5.0, ema27_touch_close_on=True, ema27_safety_close_on=True,
+                     ema27_close_candle_on=False, ema_test_adx_filter=True, ema_test_adx_min=35.0)
+
+
+def test_pair_candle_rule_not_cancelled_by_global_touch_close():
+    s = Settings(**{**lab_presets.LAB_4H_PRESET, **STALE_GLOBALS})
+    assert s.ema27_touch_close_on is True and not ema27_touch.candle_close_rule_on(s)  # the global alone would cancel it
+    for sym in ("ADAUSDT", "NEARUSDT", "HYPEUSDT", "ONDOUSDT"):
+        cfg = ema_settings_for(s, sym)
+        assert cfg.ema27_close_candle_on is True and cfg.ema27_touch_close_on is False and ema27_touch.candle_close_rule_on(cfg), sym
+        r = trade_rules(cfg)
+        assert r["ema27_close_candle_on"] is True and r["ema27_touch_close_on"] is False, sym
+    sol = trade_rules(ema_settings_for(s, "SOLUSDT"))
+    assert not sol["ema_partial_on"] and not sol["ema_trail_on"] and not sol["ema27_touch_close_on"] and not sol["ema27_safety_close_on"] and sol["ema_be_on"]
+    assert ema_test_params(ema_settings_for(s, "SOLUSDT")) == {"ema_test_confirm": {"adx": 25.0, "dist_atr": 0.75, "bars": 10, "sl_atr": 2.0}}
+    assert ema_test_params(ema_settings_for(s, "DOGEUSDT")) == {"ema_test_sl_atr": 2.0}  # no ADX filter although the global one is on
+
+
+def test_engine_candle_exit_uses_pair_touch_flag():
+    """LabEngine._exit_on_cross (real code): a long whose candle closed under the EMA27 is closed for a pair with its own candle rule, even with the global touch-close on."""
+    import lab
+    from strategies import CLOSE_EMA_REASON
+    s = Settings(**{**lab_presets.LAB_4H_PRESET, **STALE_GLOBALS})
+    df = pd.DataFrame([{"ts": 1_700_000_000_000, "close": 99.0, "ema27": 100.0, "ema9": 102.0, "ema21": 101.0, "ema10": 102.0, "ema20": 101.0}])
+
+    def run(symbol, settings):
+        e = lab.LabEngine.__new__(lab.LabEngine)
+        e.ema27, closed = {}, []
+
+        class _Cur:
+            def __aiter__(self):
+                async def gen():
+                    yield {"_id": "1", "side": "long", "strategy": "ema_test", "opened_at": "2020-01-01T00:00:00+00:00"}
+                return gen()
+        e.db = SimpleNamespace(positions=SimpleNamespace(find=lambda *a, **k: _Cur()))
+
+        async def log(*a): pass
+        async def close(pid, price, reason): closed.append(reason)
+        e.log, e.close_position = log, close
+        asyncio.run(e._exit_on_cross(symbol, df, 0, "4h", settings))
+        return closed
+
+    assert run("ADAUSDT", ema_settings_for(s, "ADAUSDT")) == [CLOSE_EMA_REASON]
+    assert run("ADAUSDT", s) == []  # what the stale globals alone would have done
+    assert run("SOLUSDT", ema_settings_for(s, "SOLUSDT")) == []  # pair profile: candle rule off
+
+
+def test_backtest_pair_rules_ignore_stale_globals():
+    s = Settings(**{**lab_presets.LAB_4H_PRESET, **STALE_GLOBALS})
+    df = _df()
+    sigs = backtest.simple_cross_signals(df)
+    ada = backtest.simulate(df, sigs, 1.0, 5, trade_rules(ema_settings_for(s, "ADAUSDT")), 1000.0, close_exit_ema=True, ema_exits=True)
+    glob = backtest.simulate(df, sigs, 1.0, 5, trade_rules(s), 1000.0, close_exit_ema=True, ema_exits=True)
+    assert any(t["reason"] == backtest.CLOSE_EMA_REASON for t in ada["trades"])
+    assert all(t["reason"] != backtest.CLOSE_EMA_REASON for t in glob["trades"])
+
+
+def test_global_fallback_neutral_and_migration():
+    g = lab_presets.GLOBAL_FALLBACK
+    assert g == {"ema_test_adx_filter": False, "ema_test_confirm_enabled": False, "ema_sl_atr": 2.0, "ema27_close_candle_on": False, "ema27_touch_close_on": False,
+                 "ema27_touch_partial_on": False, "ema27_safety_close_on": False, "ema_partial_on": False, "ema_be_on": False, "ema_trail_on": False, "ema_test_partial_enabled": False}
+    for p in lab_presets.PRESETS.values():
+        assert all(p[k] == v for k, v in g.items())
+    db = _DB()
+    asyncio.run(migrations._lab_global_fallback(None, db))
+    assert set(db) == {"lab_settings", "lab4h_settings"} and "2026-12-06-lab-global-fallback" in migrations.MIGRATIONS
+    for c in db.values():
+        assert c.updates == [{"$set": g}]  # no ema_symbol_params, pairs, account or history in the patch
+
+
+@pytest.mark.parametrize("bot,n", [("lab", 10), ("lab4h", 11)])
+def test_api_globals_neutral_and_params_kept(h, bot, n):
+    s = requests.get(f"{API}/api/{bot}/settings", headers=h).json()
+    assert all(s[k] == v for k, v in lab_presets.GLOBAL_FALLBACK.items()), {k: s[k] for k in lab_presets.GLOBAL_FALLBACK}
+    assert len(s["ema_symbol_params"]) == n and s["risk_per_trade"] == 1.0 and s["leverage"] == 5 and s["daily_loss_limit"] == 5.0
+    # a general save that carries an (empty) ema_symbol_params key removed by the panel never wipes the per-pair profiles
+    r = requests.put(f"{API}/api/{bot}/settings", headers=h, json={"risk_per_trade": 1.0, "ema_sl_atr": 2.0})
+    assert r.status_code == 200 and r.json()["ema_symbol_params"] == lab_presets.PRESETS[bot]["ema_symbol_params"]

@@ -154,7 +154,7 @@ def h():
 
 def test_lab_settings_sl_sessions_touch(h):
     s = requests.get(f"{API}/api/lab/settings", headers=h).json()
-    assert s["sessions_allowed"] == ["london", "newyork"] and s["ema_sl_atr"] == 3.0  # Walk-Forward 4Y preset
+    assert s["sessions_allowed"] == ["london", "newyork"] and s["ema_sl_atr"] == 2.0  # Walk-Forward 4Y preset, neutral global fallback
     keys = ("ema_sl_atr", "sessions_allowed", "ema27_touch_close_on", "ema27_touch_close_atr", "ema27_touch_partial_on", "ema27_touch_partial_pct")
     r = requests.put(f"{API}/api/lab/settings", json={"ema_sl_atr": 2.5, "sessions_allowed": ["london", "newyork", "bogus"], "ema27_touch_close_on": True,
                                                       "ema27_touch_close_atr": 0.8, "ema27_touch_partial_on": True, "ema27_touch_partial_pct": 40}, headers=h)

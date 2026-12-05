@@ -24,7 +24,7 @@ import logging
 import ema27_touch
 import history
 from risk import c2_exit_rules
-from fx.market import SESSIONS
+from fx.market import SESSIONS, next_sessions_open
 from lab_live import LabBybitStore, LabBybitConfig, add_live_routes
 from performance import performance
 
@@ -374,6 +374,14 @@ def build_router(lab: LabEngine, require_auth) -> APIRouter:
         acc = await lab.account_summary()
         return {"running": lab.running, "mode": lab.mode_label, "equity": acc["equity"], "balance": acc["balance"], "available": acc["available"], "wallet_live": acc["wallet_live"], "total_return_pct": acc["total_return_pct"], "open_positions": acc["open_positions"]}
 
+    def weekend_pause(settings: Settings):
+        """Bybit Labs with «solo lunes a viernes»: on Saturday / Sunday (UTC) no new entries; when the first allowed session reopens."""
+        now = datetime.now(timezone.utc)
+        if lab.simple_cross or not settings.weekdays_only or now.weekday() < 5:
+            return None
+        t = next_sessions_open(settings.sessions_allowed, now, True)
+        return {"reason": "weekend", "reopens_at": t.isoformat() if t else None}
+
     @r.get("/dashboard")
     async def dashboard():
         settings = await lab.get_settings()
@@ -381,7 +389,7 @@ def build_router(lab: LabEngine, require_auth) -> APIRouter:
                  for s in settings.ema_test_symbols]
         rows = await db.equity.find({}, {"_id": 0}).sort("ts", -1).limit(1440).to_list(1440)
         rows.reverse()
-        return {"status": status(), "settings": settings.model_dump(), "account": await lab.account_summary(), "positions": await docs("positions", Position, 100),
+        return {"status": {**status(), "entry_pause": weekend_pause(settings)}, "settings": settings.model_dump(), "account": await lab.account_summary(), "positions": await docs("positions", Position, 100),
                 "trades": await docs("trades", Trade, 50), "signals": await docs("signals", Signal, 30), "logs": await docs("logs", LogEntry, 100),
                 "watchlist": watch, "equity": rows[::max(1, len(rows) // 300)]}
 

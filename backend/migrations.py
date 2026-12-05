@@ -79,7 +79,14 @@ async def _lab_wf_presets(engine, db):
         await db.lab_account.update_one({"_id": "main"}, {"$set": {"initial_balance": PRESET_CAPITAL}, "$inc": {"balance": d, "peak_equity": d, "day_start_equity": d}})
 
 
-MIGRATIONS = {"2026-10-20-activo": _activo, "2026-10-22-hfm-alert-180": _hfm_alert_180, "2026-10-27-ema-cross-off": _ema_cross_off, "2026-11-21-pepper-ema-only": _pepper_ema_only, "2026-11-22-pepper-exits": _pepper_exits, "2026-11-22-pepper-crypto-usdt": _pepper_crypto_usdt, "2026-11-29-lab-exits": _lab_exits, "2026-12-05-lab-wf-presets": _lab_wf_presets}
+async def _lab_global_fallback(engine, db):
+    """Bybit Lab / Lab 4H only: the global EMA values (fallback for pairs without their own profile) go to neutral. ema_symbol_params, pairs, accounts and history untouched."""
+    from lab_presets import PRESETS, GLOBAL_FALLBACK
+    for key in PRESETS:
+        await db[f"{key}_settings"].update_one({"_id": "main"}, {"$set": dict(GLOBAL_FALLBACK)})
+
+
+MIGRATIONS = {"2026-10-20-activo": _activo, "2026-10-22-hfm-alert-180": _hfm_alert_180, "2026-10-27-ema-cross-off": _ema_cross_off, "2026-11-21-pepper-ema-only": _pepper_ema_only, "2026-11-22-pepper-exits": _pepper_exits, "2026-11-22-pepper-crypto-usdt": _pepper_crypto_usdt, "2026-11-29-lab-exits": _lab_exits, "2026-12-05-lab-wf-presets": _lab_wf_presets, "2026-12-06-lab-global-fallback": _lab_global_fallback}
 
 
 async def run(engine, db):

@@ -32,7 +32,12 @@ LAB_4H_SYMBOL_PARAMS = {
     "UNIUSDT": {"ema_test_adx_filter": True, "ema_test_adx_min": 26.0, "ema_test_confirm_enabled": False, "ema_sl_atr": 4.0, "ema27_close_candle_on": False, "ema27_touch_close_on": False, "ema27_touch_partial_on": False, "ema27_safety_close_on": False, "ema_partial_on": False, "ema_be_on": False, "ema_trail_on": False},
 }
 
-_COMMON = {"risk_per_trade": 1.0, "leverage": 5, "daily_loss_limit": 5.0, "ema_test_enabled": True, "sessions_allowed": ["london", "newyork"]}
+# Global fallback values (only used by pairs without their own profile): every optional rule off, so no leftovers of older tests stay switched on
+GLOBAL_FALLBACK = {"ema_test_adx_filter": False, "ema_test_confirm_enabled": False, "ema_sl_atr": 2.0, "ema27_close_candle_on": False,
+                   "ema27_touch_close_on": False, "ema27_touch_partial_on": False, "ema27_safety_close_on": False,
+                   "ema_partial_on": False, "ema_be_on": False, "ema_trail_on": False, "ema_test_partial_enabled": False}
+
+_COMMON = {**GLOBAL_FALLBACK, "risk_per_trade": 1.0, "leverage": 5, "daily_loss_limit": 5.0, "ema_test_enabled": True, "sessions_allowed": ["london", "newyork"]}
 
 LAB_1H_PRESET = {**_COMMON, "timeframe": "1h", "weekdays_only": True, "symbols": LAB_1H_SYMBOLS, "ema_test_symbols": LAB_1H_SYMBOLS, "ema_symbol_params": LAB_1H_SYMBOL_PARAMS}
 LAB_4H_PRESET = {**_COMMON, "timeframe": "4h", "weekdays_only": False, "symbols": LAB_4H_SYMBOLS, "ema_test_symbols": LAB_4H_SYMBOLS, "ema_symbol_params": LAB_4H_SYMBOL_PARAMS}

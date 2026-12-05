@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Zap, Play, Square, RefreshCw, RotateCcw, Database, Timer, Settings2, LogOut, LayoutGrid, BookOpen, Server } from "lucide-react";
+import { Zap, Play, Square, RefreshCw, RotateCcw, Database, Timer, Settings2, LogOut, LayoutGrid, BookOpen, Server, CalendarOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ChatLauncher } from "@/components/chat/ChatLauncher";
 import { ExportBotDataButton } from "@/components/bot/ExportBotDataButton";
@@ -86,6 +86,15 @@ export default function Header({ status, onToggle, onScan, onReset, busy, onSett
             <TooltipContent className="max-w-xs text-xs">{brand.dataTooltip(status)}</TooltipContent>
           </Tooltip>
         </TooltipProvider>
+        {status.entry_pause?.reason === "weekend" && (
+          <span data-testid="weekend-pause-badge" title="«Operar solo de Lunes a Viernes» está activo: en sábado y domingo (UTC) no se abren entradas nuevas. Las posiciones abiertas se siguen gestionando y cerrando. La hora de reapertura se muestra en tu hora local."
+            className="inline-flex cursor-help items-center gap-1.5 rounded-sm border border-indigo-400/40 bg-indigo-500/10 px-2.5 py-1 font-mono text-[11px] font-semibold uppercase tracking-wider text-indigo-200">
+            <CalendarOff className="h-3 w-3" /> Pausa fin de semana
+            <span data-testid="weekend-pause-reopens" className="font-normal normal-case tracking-normal text-indigo-100/80">
+              · {status.entry_pause.reopens_at ? `reabre ${new Date(status.entry_pause.reopens_at).toLocaleString("es", { weekday: "short", hour: "2-digit", minute: "2-digit" })}` : "sin sesiones para reabrir"}
+            </span>
+          </span>
+        )}
         <span data-testid="next-scan-timer" className="inline-flex items-center gap-1.5 font-mono text-[11px] text-slate-400" title={status.running ? undefined : "El bot está detenido: el escaneo solo actualiza el mercado en vivo, no abre operaciones"}>
           <Timer className="h-3.5 w-3.5" /> {status.running ? "Próximo escaneo" : "Análisis en"} {count != null ? `${count}s` : "—"}
         </span>
