@@ -8,6 +8,7 @@ from bson import ObjectId
 
 import notify
 import history
+import bot_export
 import cashflow
 import chart
 import price_action
@@ -68,6 +69,11 @@ class PartialIn(BaseModel):
 
 def add_shared_routes(router, engine, label: str, currency="USDT", before_unit: str = "ms"):
     cur = currency if callable(currency) else (lambda: currency)  # FX bots: the real account currency depends on the linked account
+    @router.get("/export-all")
+    async def export_all():
+        """Every piece of data of this bot as one readable JSON (no credentials: stores' .public() + secret scrub; never the shared hist_candles)."""
+        return await bot_export.export_all(engine, label, cur)
+
     @router.get("/logs/export")
     async def export_logs(hours: int = 24):
         """Every bot log line and every detected signal (funnel stage 0 / 1 / 2) of the last 24, 48 or 72 hours, oldest first."""
