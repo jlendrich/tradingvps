@@ -914,3 +914,9 @@ Build spec (next): new bot "Order Flow AI" (own collections of_*, /api/of, route
 - fx.filters.exposure_counts ignores breakeven positions; FxEngine._blocks projects breakeven.
 - _deep late check: follow-up scans (m.live) measure from m.price with LIVE_LATE_ATR 0.35; candle-close scans keep m.close + funnel_late_atr 0.60.
 - Tests: older suites using MIXTA frames opt out via conftest fixture no_trend_entry_lock (pytestmark); iter107 counter-trend supply test now expects the veto; iter133 _sig flattens its symbol in the scratch DB (order-dependent flake). New tests/test_iter138_profit_leaks.py (45). Full suite 1130 passed, 17 skipped.
+
+### Crypto / FX split + 5 crypto improvements (2026-12-06, iteration 126)
+- BLOCK A: funnel.py, ai_funnel.py, position_review.py, trade_learning.py are crypto-only (FX_MIN_VOLUME and MARKET["fx"] removed). FX engines use isolated clones fx/funnel.py, fx/ai_funnel.py, fx/position_review.py, fx/trade_learning.py (behaviour unchanged); config configures both ai_funnel modules; shared_routes picks the module set by engine.guard_kind.
+- BLOCK B (crypto only): Settings.max_same_side_positions=2 (1–5, UI «Máx. posiciones mismo lado») via TradingEngine.side_exposure_block in funnel_open + funnel; funnel.btc_context (BTC 1h + 1D/4H every cycle), macro_block (pair or BTC RSI 1D/4H ≤ 24 no short, ≥ 76 no long), btc_impulse_block (altcoins never fight an active BTC 1h impulse); no same-candle re-roll after BAJA_CONFIANZA (signal_keys); global_sl_pause (1 candle per side after any SL); be_start_r default 0.85 + TradingEngine._time_be (≥ 10 candles at ≥ +0.40 R → breakeven, paper and REAL).
+- Tests: iter101/102/114/109/119/136 adjusted; new tests/test_iter139_crypto_fx_split.py (49). Full suite 1166 passed (skips: no ETHUSDT live price, Caddy).
+- Note: be_start_r default only applies to configs that never saved the field.

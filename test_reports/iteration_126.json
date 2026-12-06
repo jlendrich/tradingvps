@@ -1,0 +1,30 @@
+{
+  "summary": "Iter139 backend-only. Wrote tests/test_iter139_crypto_fx_split.py (49 tests, all pass) covering: BLOCK A module independence (fx.funnel/ai_funnel/position_review/trade_learning are distinct module objects; fx engine_signals/engine_feed/engine_core/routes/v2.engine bind fx.funnel; fx.engine_positions->fx.trade_learning; fx.engine->fx.position_review; fx.trade_learning->fx.ai_funnel; crypto engine->crypto modules; monkeypatch isolation both ways; crypto funnel has no FX_MIN_VOLUME and MARKET=={'crypto'}; fx clone has no crypto gates; ConfigStore._apply configures both ai_funnel modules; add_shared_routes closures pick fx modules for guard_kind fx/hfm and crypto modules for crypto). BLOCK B: macro_block (pair+BTC, 1d/4h, 24/76 boundaries), btc_impulse_block (all 3 conditions, BTCUSDT exempt, missing fast_cross/h1 -> None), btc_context (15m fetches BTC 1h; failure -> None; 1h gives 1d/4h), global_sl_pause (1-candle window, other side, no db/no trades), no re-roll in funnel.run (pair with signal_key skipped, stage1-named ineligible pair removed, other candle key not skipped), side_exposure_block on real TradingEngine methods w/ fake db (manual/cross ignored, pending maker counted), funnel_open (False,msg) when capped and opens otherwise, funnel drops capped candidate + BTC macro/impulse candidates before stage 2, _time_be (age, R, manual/breakeven/cross exempt, never loosens stop, BE = entry*(1±2*FEE_RATE)), Settings defaults + SettingsUpdate bounds 1-5. Full suite: 1166 passed, 30 skipped, 0 failed (1117 + 49 new). HTTP sanity on localhost:8001: GET /api/settings returns max_same_side_positions=2; PUT with 9 -> 422 (no valid PUT done, to avoid changing user settings).",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "funnel.btc_context / macro_block (crypto 15m/5m/30m timeframes)", "issue": "Spec says BTC 1D/4H RSI every cycle, but btc_context calls _mtf() which uses engine.funnel_tfs = mtf_of(tf); for any tf other than 1h/4h that is ('4h','1h'), so BTC ctx mtf keys are ['1h','4h'] (verified in test output) and the pair's mtf has no '1d' either -> on 15m the macro gate only checks 4H RSI, never 1D. On the default 1h timeframe it is correct (1d/4h). Fix: fetch BTC (and optionally the pair) 1d+4h explicitly in btc_context regardless of entry tf (e.g. a dedicated _htf on funnel_frame(LEADER,'1d')/('4h'))."},
+      {"endpoint": "Settings.be_start_r default 0.85", "issue": "Existing stored settings keep be_start_r=1.0 (GET /api/settings shows 1.0); new default only applies to fresh installs. If the user expects 0.85 now, a one-off migration/UI change is needed (not done by tester)."},
+      {"endpoint": "engine._time_be", "issue": "Exactly +0.40 R can evaluate as 0.3999.. R in float (entry 100, SL 98, price 100.8) and not trigger; consider a small epsilon. Also time-BE runs even if rules['breakeven_enabled'] is False and uses datetime.fromisoformat(p.opened_at) which raises TypeError for any naive timestamp (would abort the monitor tick) - confirm intended."},
+      {"endpoint": "funnel.global_sl_pause", "issue": "Query {reason:'SL', side} has no strategy filter, so a manual trade closed by SL also pauses the side for all automatic pairs; message hard-codes '1 vela' instead of GLOBAL_SL_BARS. Confirm intended."},
+      {"endpoint": "chat/tools.py", "issue": "FX branch still reads crypto funnel.CONFIDENCE_LEVELS (harmless shared constant, but breaks the 'fully separated' contract if crypto levels ever change)."}
+    ]
+  },
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": ["/app/backend/tests/test_iter139_crypto_fx_split.py", "/app/test_reports/pytest/pytest_iter139.xml"],
+  "action_items": [
+    "Make btc_context (and macro_block's pair check) use real 1D/4H frames on every crypto entry timeframe, not mtf_of(tf), or document that 1D is only checked on 1h/4h",
+    "Decide whether stored be_start_r=1.0 should be migrated to the new 0.85 default",
+    "Optional: epsilon on TIME_BE_R comparison; strategy filter in global_sl_pause; use fx funnel constants in chat/tools FX branch"
+  ],
+  "critical_code_review_comments": [
+    "funnel.py (1078 lines) and fx/funnel.py (1010 lines) are now ~1000-line near-duplicates; acceptable per the split request but any shared bug fix must be applied twice",
+    "side_exposure_block is checked post-stage1 per candidate but several same-side candidates of one cycle can pass it together; funnel_open re-checks, so the cap holds (verified), only wasted stage-2 tokens"
+  ],
+  "updated_files": ["/app/backend/tests/test_iter139_crypto_fx_split.py"],
+  "success_rate": {"backend": "100% (1166 passed, 30 skipped env)", "frontend": "not tested (backend only requested)"},
+  "seed_data_creation": "None. No DB writes; no bots started.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run: cd /app/backend && python3 -m pytest tests -n 0 -q (1166 passed / 30 skipped). New iter139 tests use FakeEngine from test_iter103 and TradingEngine.__new__ with fake positions/pending_entries collections. Public ingress /api returns 404; use localhost:8001 for HTTP. Password in /app/memory/test_credentials.md."
+}
