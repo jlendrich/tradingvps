@@ -914,3 +914,9 @@
 - Tests actualizados (no retirados): iter4, iter11, iter12, iter19, iter20, iter27, iter37_backup, iter46_lp, iter76, iter89, iter105, iter113, trading_bot; FakeTerminal del puente MT ahora devuelve velas.
 - Cambio de producto: backup.py excluye `hist_candles` (caché de velas de 4 años, 109 MB) de las copias: sin esto la copia superaba 200 MB y fallaba la restauración por subida.
 - Pendiente: los 65 tests SUPERSEDED y los de ENV_DATA merecen revisión uno a uno (reescribir o borrar); alineación de velas forex sin verificar en día laborable.
+
+## 2026-12-06 — Auditoría Bybit Lab / Lab 4H + aviso «No se pudo cargar la configuración»
+- Causa: LabDashboard pedía /meta una sola vez; si fallaba (backend reiniciándose) no reintentaba. No reproducible con el backend arriba. Arreglo: reintento cada 3 s, aviso solo tras 3 fallos, aviso al recuperar, limpieza al salir. App.js y FxDashboard.jsx conservan el mismo patrón de una sola petición (no tocado).
+- Guardia: _monitor_once no cierra posiciones «fuera del plan» si ema_symbol_params está vacío (p. ej. copia antigua restaurada).
+- Hallazgo sin corregir: risk.LOT_SIZES no tiene ENAUSDT, UNIUSDT, ZECUSDT, HYPEUSDT, ONDOUSDT (paper usa paso 0.001; REAL usa el lote de Bybit). Bybit no accesible desde preview para leer los valores reales.
+- iteration_119: 123 pytest + 10 API (tests/test_iter119_lab_audit_api.py) + UI con fallos simulados de /meta, todo OK. No se esperó a que terminaran los backtests ni se revisó cada panel uno a uno.
