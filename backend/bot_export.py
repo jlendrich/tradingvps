@@ -106,11 +106,21 @@ async def export_all(engine, label: str, cur) -> dict:
             "meta_reopt": await db.meta.find_one({"_id": "reopt"}),
             "meta_prune": await db.meta.find_one({"_id": "prune"}),
             "lab": await _find(db.lab, limit=50),
+            **({} if fx else {"instrument_specs": await _safe("instrument_specs", _instrument_specs(engine, settings), errors)}),
         },
     }
     if errors:
         data["meta_export"]["sections_not_available"] = errors
     return clean(data)
+
+
+async def _instrument_specs(engine, settings) -> dict:
+    """Crypto bots: PAPER lot of every active pair and where it came from (Bybit public API, its Mongo snapshot or the static table)."""
+    import instruments
+    from risk import lot_spec
+    syms = dict.fromkeys([*settings.symbols, *(settings.ema_test_symbols if settings.ema_test_enabled else []), *await engine.db.positions.distinct("symbol")])
+    return {"source": instruments.STATE["source"], "updated_at": instruments.STATE["updated_at"],
+            "active_symbols": {s: {k: lot_spec(s)[k] for k in ("qty_step", "min_qty", "min_notional", "source")} for s in syms}}
 
 
 async def _async(fn, *a):

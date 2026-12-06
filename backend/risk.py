@@ -1,5 +1,6 @@
 import ema27_touch
-import math
+import instruments
+from instruments import floor_step
 
 FEE_RATE = 0.00055
 MAKER_FEE = 0.0002
@@ -13,14 +14,35 @@ LOT_SIZES = {
 }
 
 
+DEFAULT_LOT = (0.001, 0.001)
+
+
+def lot_spec(symbol: str) -> dict:
+    """PAPER lot of a pair: Bybit's real one (public API or its Mongo snapshot, see instruments.py), else the static table above."""
+    spec = instruments.SPECS.get(symbol)
+    if spec:
+        return spec
+    min_qty, step = LOT_SIZES.get(symbol, DEFAULT_LOT)
+    return {"qty_step": step, "min_qty": min_qty, "min_notional": MIN_NOTIONAL, "source": instruments.STATIC}
+
+
+def _lot(symbol: str, lot: tuple = None) -> tuple:
+    if lot:
+        return lot
+    spec = lot_spec(symbol)
+    return spec["min_qty"], spec["qty_step"]
+
+
 def lot_qty(symbol: str, qty: float, lot: tuple = None) -> float:
-    min_qty, step = lot or LOT_SIZES.get(symbol, (0.001, 0.001))
-    qty = math.floor(qty / step + 1e-9) * step
-    return round(qty, 8) if qty >= min_qty else 0.0
+    min_qty, step = _lot(symbol, lot)
+    qty = floor_step(qty, step)
+    return qty if qty >= min_qty else 0.0
 
 
 def position_size(equity: float, available: float, risk_pct: float, entry: float, sl: float, leverage: int,
-                  symbol: str = None, lot: tuple = None, min_notional: float = MIN_NOTIONAL):
+                  symbol: str = None, lot: tuple = None, min_notional: float = None):
+    if min_notional is None:
+        min_notional = lot_spec(symbol)["min_notional"] if symbol and not lot else MIN_NOTIONAL
     dist = abs(entry - sl)
     if dist <= 0 or entry <= 0:
         return 0.0, 0.0
@@ -130,9 +152,8 @@ def tp_in_r(side: str, entry: float, initial_sl: float, tp: float) -> float:
 
 def partial_qty(symbol: str, qty: float, pct: int, lot: tuple = None) -> float:
     """Quantity to close at the partial take-profit; 0 when either leg would fall below the exchange minimum lot."""
-    min_qty, step = lot or LOT_SIZES.get(symbol, (0.001, 0.001))
-    part = math.floor(qty * pct / 100 / step + 1e-9) * step
-    part = round(part, 8)
+    min_qty, step = _lot(symbol, lot)
+    part = floor_step(qty * pct / 100, step)
     if part < min_qty or round(qty - part, 8) < min_qty:
         return 0.0
     return part

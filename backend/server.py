@@ -29,6 +29,8 @@ import notify  # noqa: E402
 from review import job_state  # noqa: E402
 from profiles import PROFILES, detect_profile, profile_patch  # noqa: E402
 import migrations  # noqa: E402
+import instruments  # noqa: E402
+from risk import LOT_SIZES  # noqa: E402
 import funding  # noqa: E402
 from deps import client, db, engine, store, news, protected_router, fx_engine, fx_store, fx_news, pep_engine, pep_store, pep_news, FX_BOTS, ai_usage, LABS, require_auth  # noqa: E402
 import lab  # noqa: E402
@@ -326,6 +328,13 @@ app.add_middleware(
 )
 
 
+_tasks = []
+
+
+def _bybit_public_url() -> str:
+    return store.cfg.bybit_base_url if store.cfg.bybit_env == "mainnet" else ""
+
+
 @app.on_event("startup")
 async def startup():
     store.listeners.append(engine.apply_config)
@@ -334,6 +343,8 @@ async def startup():
         store.listeners.append(_l.apply_config)
     await store.load()
     await ai_usage.load()
+    await instruments.refresh(db, _bybit_public_url(), LOT_SIZES)  # real Bybit lots for PAPER sizing, before any bot can open a position
+    _tasks.append(asyncio.create_task(instruments.refresh_loop(db, _bybit_public_url, LOT_SIZES)))
     await engine.init()
     await news.init()
     await migrations.run(engine, db)
@@ -351,6 +362,8 @@ async def startup():
 
 @app.on_event("shutdown")
 async def shutdown():
+    for t in _tasks:
+        t.cancel()
     for eng, st, nw in reversed(FX_BOTS):
         await nw.aclose()
         await eng.shutdown()

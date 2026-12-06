@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 import numpy as np
 from strategies import evaluate, simple_cross, exit_signal, ema9_slope_atr, slope_against, SLOPE_REASON, closed_beyond_exit_ema, EXIT_REASON, CLOSE_EMA_REASON, CROSS_ONLY
-from risk import FEE_RATE, MIN_NOTIONAL, c2_exit_rules, lot_qty, position_size, pnl, check_exit, update_trailing, trade_rules, partial_qty, tp_in_r, EMA_PARTIAL_PCT
+from risk import FEE_RATE, MIN_NOTIONAL, c2_exit_rules, lot_qty, lot_spec, position_size, pnl, check_exit, update_trailing, trade_rules, partial_qty, tp_in_r, EMA_PARTIAL_PCT
 from fx import risk as fx_risk
 from ema27_touch import SAFETY_CLOSE_REASON, TOUCH_CLOSE_REASON
 from fx.market import in_sessions_clock, SESSIONS
@@ -26,7 +26,7 @@ def scan_signals(df, strategy: str, params: dict = None, mode: str = "strict", d
 
 def _fixed_qty(p, balance, leverage, symbol, size_usdt):
     qty = lot_qty(symbol, size_usdt / p) if symbol else size_usdt / p
-    return qty if qty * p <= balance * leverage * 0.95 and qty * p >= MIN_NOTIONAL else 0.0
+    return qty if qty * p <= balance * leverage * 0.95 and qty * p >= (lot_spec(symbol)["min_notional"] if symbol else MIN_NOTIONAL) else 0.0
 
 
 def _fixed_levels(sig, balance, risk_pct, leverage, symbol, size_usdt, sl_r):
