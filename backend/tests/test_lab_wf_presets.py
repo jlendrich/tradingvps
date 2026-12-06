@@ -309,3 +309,55 @@ def test_api_globals_neutral_and_params_kept(h, bot, n):
     # a general save that carries an (empty) ema_symbol_params key removed by the panel never wipes the per-pair profiles
     r = requests.put(f"{API}/api/{bot}/settings", headers=h, json={"risk_per_trade": 1.0, "ema_sl_atr": 2.0})
     assert r.status_code == 200 and r.json()["ema_symbol_params"] == lab_presets.PRESETS[bot]["ema_symbol_params"]
+
+
+# Plan only: Bybit Lab / Lab 4H accept and trade only the pairs with their own profile
+def test_plan_only_rejects_pairs_outside_plan(h):
+    r = requests.put(f"{API}/api/lab/settings", headers=h, json={"ema_test_symbols": ["BTCUSDT", "SOLUSDT"]})  # SOL is not in the 1h plan
+    assert r.status_code == 422 and "SOLUSDT" in r.text
+    r = requests.put(f"{API}/api/lab/settings", headers=h, json={"ema_test_symbols": ["BTCUSDT", "ETHUSDT"], "symbols": ["BTCUSDT", "SOLUSDT"]})
+    assert r.status_code == 200 and r.json()["symbols"] == ["BTCUSDT"] and r.json()["ema_test_symbols"] == ["BTCUSDT", "ETHUSDT"]
+    requests.post(f"{API}/api/lab/preset/apply", headers=h)
+    m = requests.get(f"{API}/api/lab/meta", headers=h).json()
+    assert m["plan_only"] is True and set(m["symbols"]) == set(lab_presets.LAB_1H_SYMBOLS)
+    assert set(requests.get(f"{API}/api/lab4h/meta", headers=h).json()["symbols"]) == set(lab_presets.LAB_4H_SYMBOLS)
+    r = requests.post(f"{API}/api/lab/backtest", headers=h, json={"symbol": "SOLUSDT", "timeframe": "1h", "strategy": "ema_test", "days": 30, "risk_per_trade": 1.0, "leverage": 5})
+    assert r.status_code == 400, r.text
+    c2 = requests.get(f"{API}/api/cripto2/meta", headers=h).json()
+    assert c2["plan_only"] is False and len(c2["symbols"]) > 11
+    r = requests.put(f"{API}/api/cripto2/settings", headers=h, json={"risk_per_trade": requests.get(f"{API}/api/cripto2/settings", headers=h).json()["risk_per_trade"]})
+    assert r.status_code == 200  # Cripto Bot 2: no plan restriction
+
+
+def test_monitor_closes_position_outside_plan():
+    import lab
+    s = Settings(**lab_presets.LAB_1H_PRESET)
+    closed, managed = [], []
+    e = lab.LabEngine.__new__(lab.LabEngine)
+    e.simple_cross, e.plan_only, e._plan_close_try, e.live, e.broker, e.ema27 = False, True, {}, False, None, {"SOLUSDT": 1.0, "BTCUSDT": 1.0}
+    docs = [{"_id": "1", "symbol": "SOLUSDT"}, {"_id": "2", "symbol": "BTCUSDT"}]
+
+    class _Cur:
+        def __aiter__(self):
+            async def gen():
+                for d in docs:
+                    yield d
+            return gen()
+    e.db = SimpleNamespace(positions=SimpleNamespace(find=lambda *a, **k: _Cur(), distinct=lambda k: asyncio.sleep(0, ["SOLUSDT", "BTCUSDT"])))
+    e.market = SimpleNamespace(tickers={"SOLUSDT": {"price": 1.0}, "BTCUSDT": {"price": 1.0}})
+
+    async def get_settings(): return s
+    async def noop(*a, **k): pass
+    async def close(pid, price=None, reason="MANUAL"): closed.append((pid, reason))
+    async def manage(p, price, rules): managed.append(p.symbol)
+    e.get_settings, e.log, e._update_account_metrics, e.close_position, e._manage_paper_position = get_settings, noop, noop, close, manage
+    orig = lab.Position.from_mongo
+    lab.Position.from_mongo = classmethod(lambda cls, d: SimpleNamespace(symbol=d["symbol"], live=False, id=d["_id"]))
+    try:
+        asyncio.run(e._monitor_once())
+        asyncio.run(e._monitor_once())  # a failed close is retried only once a minute
+    finally:
+        lab.Position.from_mongo = orig
+    assert closed == [("1", lab.OUT_OF_PLAN_REASON)] and managed == ["BTCUSDT", "BTCUSDT"]
+    c2 = lab.LabEngine.__new__(lab.LabEngine)
+    assert lab.LabEngine.plan_only is False  # class default: Cripto Bot 2 never closes by plan

@@ -1,7 +1,7 @@
 import { AlertTriangle, FlaskConical } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { Input } from "@/components/ui/input";
-import { EmaSymbolParamsSummary, GlobalFallback } from "./EmaSymbolParamsSummary";
+import { EmaSymbolParamsSummary } from "./EmaSymbolParamsSummary";
 
 const CHIP = "relative rounded-sm border px-2 py-1 font-mono text-[11px] transition-colors";
 
@@ -113,7 +113,8 @@ export default function EmaTestSettings({ form, set, meta, main = false, lab = f
   const fx = !!meta?.sessions;
   const simple = !!meta?.simple_cross;  // Cripto Bot 2: any new cross, fixed USDT size, SL at N×R
   const syms = form.ema_test_symbols || [];
-  const slTxt = lab && !simple && Object.keys(form.ema_symbol_params || {}).length ? "N×ATR propio de cada par (ver tabla)" : `${form.ema_sl_atr ?? 3}×ATR`;
+  const planOnly = !!meta?.plan_only;  // Bybit Lab / Lab 4H: every pair trades with its own profile, the global cards do not exist
+  const slTxt = planOnly ? "N×ATR propio de cada par (ver tabla)" : `${form.ema_sl_atr ?? 3}×ATR`;
   const toggleSym = (s) => set("ema_test_symbols", syms.includes(s) ? syms.filter((x) => x !== s) : [...syms, s]);
   return (
     <div data-testid="ema-test-card" className={`rounded-sm border-2 p-3 transition-colors ${on ? "border-fuchsia-500/70 bg-fuchsia-500/[0.07] shadow-[0_0_24px_-8px_rgba(217,70,239,0.6)]" : "border-fuchsia-500/30 bg-fuchsia-500/[0.03]"}`}>
@@ -148,15 +149,14 @@ export default function EmaTestSettings({ form, set, meta, main = false, lab = f
             <button key={s} data-testid={`settings-ema-test-symbol-${s}`} onClick={() => toggleSym(s)} title={meta?.symbol_info?.[s]?.name}
               className={`${CHIP} ${syms.includes(s) ? "border-fuchsia-400/70 bg-fuchsia-500/20 text-fuchsia-100" : "border-[#1E293B] text-slate-500 hover:border-[#334155]"}`}>
               {s.replace("USDT", "")}
-              {lab && !simple && form.ema_symbol_params?.[s] && <span data-testid={`ema-symbol-custom-dot-${s}`} title="Usa parámetros personalizados por par" className="absolute -right-1 -top-1 h-2 w-2 rounded-full bg-emerald-400 ring-2 ring-[#07090E]" />}
-            </button>
+                          </button>
           ))}
         </div>
-        <p className="text-[11px] text-slate-500">Pulsa un par para encenderlo o apagarlo en el test. Operan aunque no estén en «Pares a operar». Las operaciones del test llevan la etiqueta «Cruce EMAs Especial» en posiciones e historial.{lab && !simple && Object.keys(form.ema_symbol_params || {}).length > 0 && " El punto verde indica que el par usa parámetros personalizados."}</p>
+        <p className="text-[11px] text-slate-500">Pulsa un par para encenderlo o apagarlo en el test. Operan aunque no estén en «Pares a operar». Las operaciones del test llevan la etiqueta «Cruce EMAs Especial» en posiciones e historial.{planOnly && " Solo se muestran los pares del plan Walk-Forward 4Y."}</p>
       </div>
       </>}
       {simple && <C2Entry form={form} set={set} />}
-      <GlobalFallback collapsed={lab && !simple && Object.keys(form.ema_symbol_params || {}).length > 0} form={form}>
+      {!planOnly && <>
       {(main || lab) && !simple && (
         <div className="mt-3 flex flex-wrap items-center gap-3 rounded-sm border border-[#1E293B] bg-[#07090E]/60 p-2.5">
           <div className="min-w-[180px] flex-1">
@@ -254,7 +254,7 @@ export default function EmaTestSettings({ form, set, meta, main = false, lab = f
           )}
         </div>
       ))}
-      </GlobalFallback>
+      </>}
       {!main && !lab && <div className="mt-3 rounded-sm border border-[#1E293B] bg-[#07090E]/60 p-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>

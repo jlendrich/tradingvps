@@ -32,6 +32,7 @@ NAME = "Bybit Lab"
 DEFAULT_PAIRS = ["BTCUSDT", "ETHUSDT", "SOLUSDT", "XRPUSDT"]
 
 logger = logging.getLogger(__name__)
+OUT_OF_PLAN_REASON = "FUERA_PLAN"
 LIVE_LABS = ("lab", "lab4h", "cripto2")
 SIMPLE_CROSS_LABS = ("cripto2",)  # entry on any new EMA9/21 cross (live or closed candle), fixed USDT size, SL at N×R
 
@@ -136,6 +137,7 @@ class LabEngine(TradingEngine):
         self.bot_key, self.name, self.tg_prefix = key, name, f"🧪 <b>{name}</b>\n"
         self.source, self.seed_timeframe, self.seed_capital = source, timeframe, capital
         self.market = main.market  # shared tickers and candle cache: no extra requests for prices
+        self.plan_only, self._plan_close_try = key in lab_presets.PRESETS, {}
         self.live_capable = key in LIVE_LABS  # every lab can trade REAL with its own Bybit sub-account
         self.live_store = LabBybitStore(self.db) if self.live_capable else None
         self.cfg = LabBybitConfig()
@@ -180,6 +182,11 @@ class LabEngine(TradingEngine):
         current = (await self.get_settings()).model_dump()
         current.update({k: v for k, v in patch.items() if v is not None})
         s = Settings.model_validate(current)
+        if self.plan_only:  # Bybit Lab / Lab 4H: only the pairs of the plan (those with their own profile) can trade
+            out = [x for x in s.ema_test_symbols if x not in s.ema_symbol_params]
+            if out:
+                raise ValueError(f"Par fuera del plan (sin perfil propio): {', '.join(out)}")
+            s.symbols = [x for x in s.symbols if x in s.ema_symbol_params]
         await self.db.settings.update_one({"_id": "main"}, {"$set": s.model_dump()})
         await self.log("INFO", "Configuración actualizada")
         self.scan_event.set()
@@ -216,6 +223,12 @@ class LabEngine(TradingEngine):
                 logger.warning(f"EMA27 warm-up {sym}: {e}")
         async for doc in self.db.positions.find():
             p = Position.from_mongo(doc)
+            if self.plan_only and p.symbol not in settings.ema_symbol_params:  # pair outside the plan: closed at market (retried every minute if the close fails)
+                if (not p.live or ex is not None) and time.time() - self._plan_close_try.get(p.id, 0) >= 60:
+                    self._plan_close_try[p.id] = time.time()
+                    await self.log("RISK", f"{p.symbol}: par fuera del plan Walk-Forward · se cierra la posición a mercado")
+                    await self.close_position(p.id, reason=OUT_OF_PLAN_REASON)
+                continue
             p_settings = settings if self.simple_cross else ema_settings_for(settings, p.symbol)  # per-pair exits (partial, breakeven, trailing, EMA27 touches)
             p_rules = rules if p_settings is settings else trade_rules(p_settings)
             if p.live:
@@ -251,6 +264,7 @@ class LabEngine(TradingEngine):
     candle_sync, candle_only, candle_delay = True, True, 7  # one scan per closed candle of the lab timeframe, 7 s after the close (entries and exits are candle-close decisions)
     ai_gate, close_beyond_exit_ema, sessions_filter, followups = False, True, True, False
     simple_cross = False  # set per instance (Cripto Bot 2)
+    plan_only = False  # set per instance (Bybit Lab / Lab 4H): only pairs with their own profile in ema_symbol_params
     _c2_waits: set = set()  # positions whose opposite-cross exit was held back by c2_cross_delay_min (log once)
     test_scan_sec = 15  # Cripto Bot 2 with live entries: re-reads the forming candle every 15 s
 
@@ -315,6 +329,8 @@ class LabEngine(TradingEngine):
         self.scanning = True
         found = 0
         test_syms = set(settings.ema_test_symbols) if settings.ema_test_enabled else set()
+        if self.plan_only:
+            test_syms &= set(settings.ema_symbol_params)
         open_test = {d["symbol"] for d in await self.db.positions.find({}, {"symbol": 1}).to_list(100)}
         try:
             for symbol in list(dict.fromkeys([*settings.ema_test_symbols, *open_test])):
@@ -365,7 +381,8 @@ def build_router(lab: LabEngine, require_auth) -> APIRouter:
 
     @r.get("/meta")
     async def meta():
-        return {"symbols": AVAILABLE_SYMBOLS, "timeframes": TIMEFRAMES, "strategies": [EMA_TEST], "strategy_keys": [], "strategy_info": STRATEGY_INFO,
+        plan = (await lab.get_settings()).ema_symbol_params if lab.plan_only else None
+        return {"symbols": [x for x in AVAILABLE_SYMBOLS if plan is None or x in plan], "plan_only": lab.plan_only, "timeframes": TIMEFRAMES, "strategies": [EMA_TEST], "strategy_keys": [], "strategy_info": STRATEGY_INFO,
                 "long_horizon_keys": [], "signal_modes": [], "mode_info": {}, "profiles": [], "session_list": [{"id": x[0], "name": x[1]} for x in SESSIONS],
                 "simple_cross": lab.simple_cross}
 
@@ -474,6 +491,8 @@ def build_router(lab: LabEngine, require_auth) -> APIRouter:
             raise HTTPException(400, "Parámetros inválidos")
         acc = await db.account.find_one({"_id": "main"}, {"initial_balance": 1})
         s = await lab.get_settings()
+        if lab.plan_only and req.symbol not in s.ema_symbol_params:
+            raise HTTPException(400, "Par fuera del plan (sin perfil propio)")
         sym_s = s if lab.simple_cross else ema_settings_for(s, req.symbol)  # the pair's own entry and exit rules, as live
         params, sym_rules = ema_test_params(sym_s), trade_rules(sym_s)
 
