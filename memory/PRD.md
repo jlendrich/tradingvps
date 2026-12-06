@@ -920,3 +920,10 @@
 - Guardia: _monitor_once no cierra posiciones «fuera del plan» si ema_symbol_params está vacío (p. ej. copia antigua restaurada).
 - Hallazgo sin corregir: risk.LOT_SIZES no tiene ENAUSDT, UNIUSDT, ZECUSDT, HYPEUSDT, ONDOUSDT (paper usa paso 0.001; REAL usa el lote de Bybit). Bybit no accesible desde preview para leer los valores reales.
 - iteration_119: 123 pytest + 10 API (tests/test_iter119_lab_audit_api.py) + UI con fallos simulados de /meta, todo OK. No se esperó a que terminaran los backtests ni se revisó cada panel uno a uno.
+
+## 2026-12-06 — Lotes reales de Bybit en PAPER (instruments.py)
+- backend/instruments.py: carga en 3 niveles (API pública V5 /v5/market/instruments-info linear → snapshot en db.meta `_id: bybit_instruments_linear` → tabla estática risk.LOT_SIZES), solo AVAILABLE_SYMBOLS + pares activos/abiertos de los bots cripto; arranque (server.py, antes de engine.init) + refresco cada 12 h; una línea de log «Lotes Bybit (paper) · …».
+- risk.lot_spec / lot_qty / position_size / partial_qty usan esas specs con Decimal ROUND_DOWN (instruments.floor_step); entrada valida min_qty y min_notional; parcial omitido si parte o resto < min_qty. backtest._fixed_qty usa el min_notional del par. REAL sin cambios (el `lot=` del exchange manda).
+- bot_export: extras.instrument_specs {source, updated_at, active_symbols{qty_step, min_qty, min_notional, source}} en bots cripto (no en fx/pepper).
+- Tests: tests/test_instrument_specs.py (10); iteration_120 100% (incluye /app/test_reports/iter120_live_path_check.py con servidor Bybit simulado).
+- En preview Bybit responde 403: la app queda en static_fallback (6 símbolos sin tabla estática siguen con paso 0.001). La carga real solo se verá en el VPS: comprobar el log y export-all tras actualizar.
