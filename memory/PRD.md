@@ -900,3 +900,9 @@
 - Cabecera: `status.entry_pause` en /dashboard de los labs → badge «Pausa fin de semana · reabre …» (fx.market.next_sessions_open).
 - Tests: tests/test_lab_wf_presets.py (27), iteration_117 100%.
 - EN CURSO (pausado): limpieza de tests antiguos. Ejecución en serie de los 62 ficheros con fallos: /root/pytest_serial.log (228 fallos, 42 errores). Causas vistas: MetaApi eliminado, tests que necesitan puente MT / claves, valores por defecto cambiados, tests que dependen de REACT_APP_BACKEND_URL en el entorno, y tests antiguos que modifican el estado compartido del backend (ajustes fx/pepper, contraseña) y provocan fallos en cascada. Plan: lista de retirados con motivo en conftest + skip condicional para los dependientes de entorno.
+
+## 2026-12-06 — Labs solo con pares del plan (plan_only)
+- LabEngine.plan_only (lab, lab4h): pares del plan = claves de ema_symbol_params. update_settings rechaza (422) ema_test_symbols fuera del plan y descarta de `symbols` los que no estén; scan solo abre en pares del plan; /meta devuelve solo esos pares (+ plan_only); /backtest 400 para pares fuera del plan.
+- _monitor_once cierra a mercado (paper o REAL, reintento cada 60 s) cualquier posición abierta en un par fuera del plan, motivo `FUERA_PLAN` («Par fuera del plan»).
+- UI labs: eliminadas las tarjetas globales EMA y el acordeón de respaldo; tabla de pares activos «N ACTIVOS DE M DEL PLAN»; chips solo con pares del plan. Los campos globales siguen en el modelo (los usan los demás bots).
+- Tests: test_plan_only_rejects_pairs_outside_plan, test_monitor_closes_position_outside_plan; iteration_118 100%.
