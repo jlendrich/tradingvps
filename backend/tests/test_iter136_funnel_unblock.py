@@ -142,12 +142,15 @@ def _g(**over):
 
 class TestGates:
     def test_constants(self):
-        assert (funnel.MIN_ADX, funnel.MIN_VOLUME, funnel.FX_MIN_VOLUME) == (15, 0.45, 0.25)
+        from fx import funnel as fx_funnel
+        assert (funnel.MIN_ADX, funnel.MIN_VOLUME, fx_funnel.FX_MIN_VOLUME) == (15, 0.45, 0.25)
         assert (funnel.RANGE_ZONE_ATR, funnel.RANGE_TOUCHES, funnel.RANGE_RSI, funnel.RANGE_CROSSES) == (0.55, 1, (45, 55), 5)
 
     def test_volume_fx_vs_crypto(self):
-        assert funnel.trend_gate(_g(activity=0.3, market_kind="fx")) is None
-        assert "volumen débil" in funnel.trend_gate(_g(activity=0.24, market_kind="fx"))
+        from fx import funnel as fx_funnel   # FX volume floor lives in the isolated FX funnel
+        assert fx_funnel.trend_gate(_g(activity=0.3, market_kind="fx")) is None
+        assert "volumen débil" in fx_funnel.trend_gate(_g(activity=0.24, market_kind="fx"))
+        assert "volumen débil" in funnel.trend_gate(_g(activity=0.3, market_kind="fx"))   # crypto funnel: 0.45 always
         assert "volumen débil" in funnel.trend_gate(_g(activity=0.44, market_kind="crypto"))
         assert "volumen débil" in funnel.trend_gate(_g(activity=0.3))            # no kind → crypto threshold
         assert funnel.trend_gate(_g(activity=0.45, market_kind="crypto")) is None

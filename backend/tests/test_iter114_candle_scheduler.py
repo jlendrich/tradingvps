@@ -263,7 +263,7 @@ class TestContextHierarchy:
             return {"candidates": [], "model": "fast", "ms": 1}
         monkeypatch.setattr(funnel, "stage1", s1)
         await funnel.run(eng, _settings(symbols=["BTCUSDT"], timeframe=tf))
-        assert asked == [tf, *frames]
+        assert asked == [tf, *(["1h"] if tf != "1h" else []), *frames]   # iter139: BTC 1h leader frame is always read (cached 1h when tf is 1h)
         m = got["BTCUSDT"]
         assert list(m["mtf"]) == frames and "demand" in m["mtf"][frames[0]] and "demand" not in m["mtf"][frames[1]]
         assert eng.analysis["BTCUSDT"]["mtf"].keys() == set(frames)

@@ -19,7 +19,7 @@ from fx.live import FxLiveBroker, is_our_link
 from fx.config import bridge_conn
 from fx.shadow import monitor_shadows
 import evolution
-import position_review
+from fx import position_review
 import broker_health
 import trade_guard
 from broker_health import fmt_duration, fresh_health as _fresh_health  # noqa: F401 (re-exported for tests)

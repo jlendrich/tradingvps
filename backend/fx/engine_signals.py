@@ -8,7 +8,7 @@ from fx.market import HTF, market_open, market_status
 from fx.symbols import SPECS, pips
 from fx import filters
 import trade_guard
-import funnel
+from fx import funnel
 from bson import ObjectId
 from indicators import build_df
 from fx.shadow import open_shadow

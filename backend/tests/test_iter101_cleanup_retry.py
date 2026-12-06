@@ -423,8 +423,7 @@ class TestFunnelRetry:
         # expire cooldown
         eng.funnel_deep_at["BTCUSDT"] = time.time() - (funnel_mod.DEEP_COOLDOWN_SEC + 1)
         await funnel_mod.run(eng, s)
-        assert len(stage2_calls) == 2, "stage2 should be retried after cooldown"
-        # Same candle: no duplicate shadow
+        assert len(stage2_calls) == 1, "iter139: BAJA_CONFIANZA blocks the pair for the rest of the candle (no LLM re-roll)"
         assert len(eng.shadows) == 1, "duplicate shadow on same candle"
 
     @pytest.mark.asyncio
@@ -455,10 +454,9 @@ class TestFunnelRetry:
 
         eng.funnel_deep_at["BTCUSDT"] = time.time() - (funnel_mod.DEEP_COOLDOWN_SEC + 1)
         await funnel_mod.run(eng, s)
-        # should execute: with entry_order_type=maker a pending_entry row was created
-        assert eng.opened and eng.opened[-1][0] == "pending"
-        assert eng.opened[-1][1] == "BTCUSDT"
-        assert len(eng.db.pending_entries.docs) == 1
+        # iter139: no re-roll on the same candle after BAJA_CONFIANZA, even if the model would now say 75 %
+        assert eng.opened == [] and n_calls[0] == 1
+        assert len(eng.db.pending_entries.docs) == 0
 
     @pytest.mark.asyncio
     async def test_non_candidate_never_reaches_stage2(self, monkeypatch):

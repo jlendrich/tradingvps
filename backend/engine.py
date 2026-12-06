@@ -37,6 +37,8 @@ def today() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%d")
 
 
+TIME_BE_BARS, TIME_BE_R = 10, 0.40   # stuck trade: after 10 candles at >= +0.40 R the stop goes to breakeven
+
 class TradingEngine:
     bot_key, tg_prefix = "bybit", ""
     guard_kind = "crypto"
@@ -246,6 +248,7 @@ class TradingEngine:
     async def _monitor_once(self):
         tickers = await self.market.fetch_tickers()
         settings = await self.get_settings()
+        self._monitor_tf = settings.timeframe
         ex = None
         if self.live and self.broker:
             try:
@@ -363,7 +366,21 @@ class TradingEngine:
                 updates.update(sl=new_sl, breakeven=be)
                 if be and not p.breakeven:
                     await self.log("RISK", f"{p.symbol}: stop movido a breakeven ({new_sl:.6g})")
+        be = None if updates.get("breakeven") else self._time_be(p, price)
+        if be is not None:
+            updates.update(sl=be, breakeven=True)
+            await self.log("RISK", f"{p.symbol}: stop movido a breakeven por agotamiento de tiempo (>10 velas en positivo) ({be:.6g})")
         await self.db.positions.update_one({"_id": ObjectId(p.id)}, {"$set": updates})
+
+    def _time_be(self, p: Position, price: float) -> float | None:
+        """Automatic position stuck >= TIME_BE_BARS candles at >= TIME_BE_R in profit without breakeven: the breakeven stop (entry ± 2 fees), else None."""
+        if p.strategy == "manual" or p.breakeven or p.exit_mode == "cross":
+            return None
+        age = (datetime.now(timezone.utc) - datetime.fromisoformat(p.opened_at)).total_seconds()
+        if age < TIME_BE_BARS * funnel.TF_SECONDS.get(getattr(self, "_monitor_tf", "1h"), 3600) or move_in_r(p.side, p.entry_price, p.initial_sl, price) < TIME_BE_R:
+            return None
+        be = self._ema_be(p)
+        return be if (be - p.sl) * (1 if p.side == "long" else -1) > 0 else None
 
     @staticmethod
     def _ema_be(p: Position) -> float:
@@ -488,6 +505,14 @@ class TradingEngine:
                     await self.log("RISK", f"{p.symbol}: stop REAL movido a {new_sl:.6g}{' (breakeven)' if be and not p.breakeven else ''}")
                 except Exception as e:
                     await self.log("ERROR", f"{p.symbol}: no se pudo mover el stop en Bybit · {str(e)[:120]}")
+        be = None if updates.get("breakeven") else self._time_be(p, price)
+        if be is not None:
+            try:
+                await self.broker.set_stop(p.symbol, be)
+                updates.update(sl=be, breakeven=True)
+                await self.log("RISK", f"{p.symbol}: stop REAL movido a breakeven por agotamiento de tiempo (>10 velas en positivo) ({be:.6g})")
+            except Exception as e:
+                await self.log("ERROR", f"{p.symbol}: no se pudo mover el stop a breakeven en Bybit · {str(e)[:120]}")
         await self.db.positions.update_one({"_id": ObjectId(p.id)}, {"$set": updates})
 
     async def _close_live_from_exchange(self, p: Position):
@@ -850,8 +875,18 @@ class TradingEngine:
                  else f"máximo de posiciones alcanzado ({settings.max_positions})" if used >= settings.max_positions else None)
         return {"acc": acc, "open": {p["symbol"] for p in docs}, "free": settings.max_positions - used, "block": block}
 
+    async def side_exposure_block(self, settings: Settings, side: str) -> str | None:
+        """Crypto directional cap: automatic positions + pending maker entries on one side never exceed max_same_side_positions."""
+        n = sum(1 for p in await self._open_and_pending() if p.get("side") == side and p.get("strategy") != "manual" and p.get("exit_mode") != "cross")
+        cap = settings.max_same_side_positions
+        return f"tope de exposición direccional cripto alcanzado (máx. {cap} posiciones {side})" if n >= cap else None
+
     async def funnel_open(self, symbol: str, sig: dict, settings: Settings, signal_id: str, acc: dict):
         self._open_fail = None
+        why = await self.side_exposure_block(settings, sig["side"])
+        if why:
+            await self.log("RISK", f"{symbol}: {why}")
+            return False, why
         if settings.entry_order_type == "maker":
             pos = await maker.queue_entry(self, symbol, sig, settings, signal_id, 1.0, "", "short", settings.timeframe)
         else:
@@ -879,7 +914,7 @@ class TradingEngine:
         return None
 
     async def _open_and_pending(self, exclude_symbol: str = None) -> list:
-        docs = await self.db.positions.find({}, {"symbol": 1, "horizon": 1, "exit_mode": 1, "strategy": 1}).to_list(100)
+        docs = await self.db.positions.find({}, {"symbol": 1, "side": 1, "horizon": 1, "exit_mode": 1, "strategy": 1}).to_list(100)
         q = {"symbol": {"$ne": exclude_symbol}} if exclude_symbol else {}
-        docs += [{**d, "pending": True} for d in await self.db.pending_entries.find(q, {"symbol": 1, "horizon": 1}).to_list(100)]
+        docs += [{**d, "pending": True} for d in await self.db.pending_entries.find(q, {"symbol": 1, "side": 1, "horizon": 1, "strategy": 1}).to_list(100)]
         return docs

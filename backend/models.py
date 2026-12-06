@@ -67,6 +67,7 @@ class Settings(BaseModel):
     symbols: List[str] = ["BTCUSDT", "ETHUSDT", "SOLUSDT", "XRPUSDT", "AVAXUSDT", "LINKUSDT"]
     risk_per_trade: float = 1.0
     max_positions: int = 3
+    max_same_side_positions: int = 2   # crypto: altcoins move with BTC, so at most this many longs (or shorts) open / pending at once
     leverage: int = 3
     daily_loss_limit: float = 5.0
     ai_enabled: bool = True
@@ -105,7 +106,7 @@ class Settings(BaseModel):
     entry_order_type: str = "maker"
     maker_wait_bars: int = 2
     max_long_positions: int = 2
-    be_start_r: float = 1.0
+    be_start_r: float = 0.85
     trail_start_r: float = 1.5
     trail_atr_mult: float = 1.0
     partial_tp_enabled: bool = True
@@ -229,6 +230,7 @@ class SettingsUpdate(BaseModel):
     symbols: Optional[List[str]] = None
     risk_per_trade: Optional[float] = Field(default=None, ge=0.1, le=5)
     max_positions: Optional[int] = Field(default=None, ge=1, le=10)
+    max_same_side_positions: Optional[int] = Field(default=None, ge=1, le=5)
     leverage: Optional[int] = Field(default=None, ge=1, le=20)
     daily_loss_limit: Optional[float] = Field(default=None, ge=1, le=20)
     ai_enabled: Optional[bool] = None

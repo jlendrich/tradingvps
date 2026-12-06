@@ -108,13 +108,14 @@ class TestPrompts:
             return '{"decision":"PASS","confidence":10,"sl":null,"tp":null,"rule":0,"reasoning":"x"}'
         monkeypatch.setattr(funnel, "_ask", ask)
         eng = FakeEngine(mtf=True, funnel_rich=True)
+        eng.guard_kind = "crypto"   # the crypto funnel only knows the crypto market
         df, has_volume = await eng.funnel_frame("BTCUSDT", "15m", 300)
         i = len(df) - 2
         m = funnel.metrics(df, i, has_volume, 100.0, True)
         m["mtf"] = None
         htf = {"tf": "1h", "trend": "MIXTA", "rsi": 50, "adx": 20, "dist_ema50_atr": 0}
         cand = {"symbol": "BTCUSDT", "side": "short", "reason": "rechazo", **({"range_edge": edge} if edge else {})}
-        await funnel.stage2("fx", "BTCUSDT", "15m", cand, m, df, i, has_volume, htf, [], {}, _settings(atr_levels_enabled=False), "fx")
+        await funnel.stage2("crypto", "BTCUSDT", "15m", cand, m, df, i, has_volume, htf, [], {}, _settings(atr_levels_enabled=False), "fx")
         ranged = "entre 0.65 y 1.05 ATR" in seen["system"]
         assert ranged is bool(edge) and "entre 0.85 y 4 ATR" in seen["system"]
         assert ("no esperes otra vela de giro" in seen["prompt"]) is bool(edge) and ("0.05 ATR antes de la zona opuesta" in seen["prompt"]) is bool(edge)

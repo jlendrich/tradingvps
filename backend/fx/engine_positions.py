@@ -2,7 +2,7 @@
 open/close with sizing and all the bridge failure paths."""
 import time
 import asyncio
-import trade_learning
+from fx import trade_learning
 import trade_guard
 from datetime import datetime, timezone
 from bson import ObjectId

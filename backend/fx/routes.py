@@ -10,7 +10,7 @@ from fastapi import HTTPException, Request, Query
 from bson import ObjectId
 
 from models import Position, Trade, Signal, LogEntry, ResetRequest
-import funnel
+from fx import funnel
 import chart
 import diagnostic
 from performance import performance

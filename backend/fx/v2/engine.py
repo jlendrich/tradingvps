@@ -6,7 +6,7 @@ import asyncio
 from datetime import datetime, timezone
 from bson import ObjectId
 from models import Signal, now_iso
-import funnel
+from fx import funnel
 from fx.engine import FxEngine
 from fx.engine_core import logger
 from fx.market import market_open, market_status, _normalize

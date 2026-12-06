@@ -16,6 +16,7 @@ import ai_advisor
 import position_review
 import ai_rules
 import trade_learning
+from fx import position_review as fx_position_review, trade_learning as fx_trade_learning
 import trade_guard
 from fx.market import market_open as fx_market_open
 from models import ManualOrder, TradeRules, LevelsUpdate, PartialClose, Position
@@ -71,6 +72,9 @@ class CashFlowRequest(BaseModel):
 
 
 def add_shared_routes(router, engine, label: str, currency: str = "USDT", before_unit: str = "ms"):
+    fx_market = engine.guard_kind != "crypto"
+    _review_mod = lambda: fx_position_review if fx_market else position_review  # noqa: E731
+    _learn_mod = lambda: fx_trade_learning if fx_market else trade_learning  # noqa: E731
     async def _trade(trade_id: str) -> Trade:
         doc = await engine.db.trades.find_one({"_id": ObjectId(trade_id)}) if ObjectId.is_valid(trade_id) else None
         if not doc:
@@ -241,7 +245,7 @@ def add_shared_routes(router, engine, label: str, currency: str = "USDT", before
             raise HTTPException(400, "El filtro IA está desactivado en Ajustes")
         bot_name = engine.profile.bot_name if hasattr(engine, "profile") else "Bybit"
         try:
-            reviews = await position_review.review_open_positions(engine, settings, currency, bot_name)
+            reviews = await _review_mod().review_open_positions(engine, settings, currency, bot_name)
         except Exception as e:
             raise HTTPException(424, f"Error IA: {friendly_error(e)}")
         return {"ok": True, "reviews": reviews, "count": len(reviews)}
@@ -260,7 +264,7 @@ def add_shared_routes(router, engine, label: str, currency: str = "USDT", before
         if opinion_only:
             settings = settings.model_copy(update={"ai_position_review_mode": "notify"})
         try:
-            reviews = await position_review.review_open_positions(engine, settings, currency, bot_name, only=[ObjectId(p.id)])
+            reviews = await _review_mod().review_open_positions(engine, settings, currency, bot_name, only=[ObjectId(p.id)])
         except Exception as e:
             raise HTTPException(424, f"Error IA: {friendly_error(e)}")
         if not reviews:
@@ -286,9 +290,9 @@ def add_shared_routes(router, engine, label: str, currency: str = "USDT", before
         await engine.db.trades.update_one({"_id": ObjectId(trade_id)}, {"$set": {"note": note, "tags": tags}})
         return {"ok": True, "id": trade_id, "note": note, "tags": tags}
 
-    async def _trade_window(t: Trade, pad: int = trade_learning.CHART_PAD) -> dict:
+    async def _trade_window(t: Trade, pad: int = trade_learning.CHART_PAD) -> dict:   # same CHART_PAD in both markets
         try:
-            return await trade_learning.window(engine, t, pad, before_unit)
+            return await _learn_mod().window(engine, t, pad, before_unit)
         except Exception as e:
             raise HTTPException(502, f"No se pudieron cargar las velas: {e}")
 
@@ -307,7 +311,7 @@ def add_shared_routes(router, engine, label: str, currency: str = "USDT", before
         if t.ai_review and not force:
             return {"review": t.ai_review, "cached": True}
         try:
-            review = await trade_learning.review(engine, t, currency, before_unit)
+            review = await _learn_mod().review(engine, t, currency, before_unit)
         except Exception as e:
             raise HTTPException(424, f"Error IA: {friendly_error(e)}")
         return {"review": review, "cached": False}

@@ -287,11 +287,7 @@ class TestLowConfidenceRetry:
         # Expire cooldown and re-run on the same candle
         eng.funnel_deep_at["BTCUSDT"] = time.time() - (funnel_mod.DEEP_COOLDOWN_SEC + 1)
         await funnel_mod.run(eng, s)
-        assert len(eng.db.signals.docs) == 2
-        second = eng.db.signals.docs[1]
-        assert second["ai_decision"] == "BAJA_CONFIANZA"
-        assert second["sl"] == 0 and second["tp"] == 0
-        assert "Reanálisis" in second["note"]
+        assert len(eng.db.signals.docs) == 1, "iter139: the pair is blocked for the rest of the candle after BAJA_CONFIANZA"
         assert len(eng.shadows) == 1, "no second shadow should be opened"
 
 

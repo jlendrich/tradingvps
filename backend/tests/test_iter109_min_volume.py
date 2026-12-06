@@ -30,7 +30,8 @@ from tests.test_iter103_bybit_hardening import FakeEngine, _settings, _force_in_
 # ---------------- A. constants ----------------
 class TestConstants:
     def test_min_volume_is_045(self):
-        assert funnel_mod.MIN_VOLUME == 0.45 and funnel_mod.FX_MIN_VOLUME == 0.25
+        from fx import funnel as fx_funnel
+        assert funnel_mod.MIN_VOLUME == 0.45 and fx_funnel.FX_MIN_VOLUME == 0.25 and not hasattr(funnel_mod, "FX_MIN_VOLUME")
 
     def test_min_adx_is_15(self):
         assert funnel_mod.MIN_ADX == 15

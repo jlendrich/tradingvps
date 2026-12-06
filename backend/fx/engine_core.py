@@ -15,7 +15,7 @@ BLOCK_BY = {"NOTICIAS": "noticias", "BLOQUEADA": "riesgo", "MERCADO": "mercado c
             "ROLLOVER": "ventana de rollover", "VOLATILIDAD": "régimen de volatilidad", "ESTACIONAL": "estacionalidad intradía", "REGIMEN_USD": "régimen USD", "FOMC": "regla FOMC",
             "PRECIO_EXTENDIDO": "precio extendido", "RR_BAJO": "R:R insuficiente", "SPREAD": "spread", "HORARIO": "horario operativo"}
 HORIZON_LABEL = {"short": "corto plazo", "long": "largo plazo"}
-import funnel  # noqa: E402
+from fx import funnel  # noqa: E402
 from fx.v2.setups import INFO as V2_INFO  # noqa: E402
 FX_STRATEGY_INFO = {**LEGACY_INFO, **funnel.INFO, **V2_INFO}
 

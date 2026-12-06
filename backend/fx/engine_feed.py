@@ -7,7 +7,7 @@ The feed of every frame and quote is recorded so the panel can show the real sou
 """
 import time
 import asyncio
-import funnel
+from fx import funnel
 from fx.engine_core import logger
 from fx.market import TF_SECONDS
 

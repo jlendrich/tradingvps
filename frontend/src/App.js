@@ -166,6 +166,7 @@ function Dashboard({ onLogout }) {
               render: (o) => (o === "maker" ? "Límite maker (comisión 0,02 %)" : "A mercado (comisión 0,055 %)"),
               hint: "Maker: orden límite post-only que espera las velas indicadas abajo; si no se llena, la entrada se descarta. Mercado: entra al instante al precio actual, con más comisión y deslizamiento." }]}
             extraNums={[{ k: "maker_wait_bars", label: "Espera orden maker (velas)", min: 1, max: 3, step: 1 },
+              { k: "max_same_side_positions", label: "Máx. posiciones mismo lado", min: 1, max: 5, step: 1 },
               { k: "be_start_r", label: "Breakeven a (R)", min: 0.5, max: 3, step: 0.25 }, { k: "trail_start_r", label: "Trailing desde (R)", min: 0.5, max: 3, step: 0.25 },
               { k: "trail_atr_mult", label: "Distancia trailing (ATR)", min: 0.5, max: 3, step: 0.25 }, { k: "partial_tp_r", label: "Cierre parcial a (R)", min: 0.5, max: 3, step: 0.25 },
               { k: "partial_tp_pct", label: "Cierre parcial (%)", min: 25, max: 75, step: 5 }]}

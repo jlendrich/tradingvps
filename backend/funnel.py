@@ -1,4 +1,6 @@
-"""AI funnel shared by the three bots. Every 60 s (inside operating hours, with free slots):
+"""Crypto (Bybit) AI funnel — FX bots use their own isolated copy in fx/funnel.py.
+
+AI funnel shared by the three bots. Every 60 s (inside operating hours, with free slots):
   stage 0 · metrics per pair (EMAs 20/50/200, RSI, MACD, ADX, ATR, volume, supply/demand zones) + deterministic filter, no AI
   stage 1 · cheap model picks 0–3 candidates from the whole table (one call)
   stage 2 · strong model analyses each candidate like a professional trader (+ learned rules) → BUY / SELL / PASS and a success confidence.
@@ -26,7 +28,7 @@ TF_SECONDS = {"1m": 60, "5m": 300, "15m": 900, "30m": 1800, "1h": 3600, "4h": 14
 TRIGGER_DELAY_SEC = 5   # the funnel fires 5 s after the close (UTC) of the candle of the bot's timeframe, once the exchange/broker has published it
 MTF_BY_TF = {"1h": ("1d", "4h"), "4h": ("1d", "4h")}   # entry timeframe → (structure, confirmation); every lower timeframe uses 4H / 1H
 MTF_DEFAULT = ("4h", "1h")
-MIN_ADX, MIN_VOLUME, FX_MIN_VOLUME = 15, 0.45, 0.25   # FX 1h: the 20-candle volume mean includes London/NY, so Tokyo reads 0.25-0.48×
+MIN_ADX, MIN_VOLUME = 15, 0.45
 OVEREXT_RSI, OVEREXT_ATR = (32, 68), 2.0   # late entries: RSI beyond these and price further than 2 ATR from the EMA20 (rich engines)
 SL_BUFFER_ATR = 0.15                        # safety margin added behind an AI stop (rich engines)
 SWING_BARS, RANGE_BARS, RANGE_CROSSES = 20, 15, 5
@@ -46,6 +48,9 @@ RANGE_SIDE = {"EXTREMO_OFERTA": "short", "EXTREMO_DEMANDA": "long"}
 RANGE_MTF_ADX = 20             # range edge vetoed when the structure tf, or the confirmation tf with ADX >= this, trends against the rebound
 TREND_RSI_MAX, TREND_RSI_MIN = 65.0, 36.0   # anti-chase: no long above / short below this RSI outside the range path
 SL_COOLDOWN_BARS = 3           # same pair and side wait this many candles after a Stop Loss
+MACRO_RSI_LOW, MACRO_RSI_HIGH = 24.0, 76.0   # 1D / 4H RSI of the pair or of BTC: no short at/below, no long at/above (squeeze / correction risk)
+LEADER = "BTCUSDT"             # crypto leader: its 1h impulse and 1D/4H exhaustion gate every altcoin
+GLOBAL_SL_BARS = 1             # any crypto SL on a side pauses that side on every pair for this many candles
 LIVE_LATE_ATR = 0.35           # follow-up scan: max run from the live price the AI saw (the candle-close scan keeps funnel_late_atr vs the close)
 # range-edge trades only (EXTREMO_OFERTA / EXTREMO_DEMANDA, 1:1): tighter AI stop 0.65–1.05 ATR + 0.15 ATR buffer (final 0.80–1.20 ATR), target 0.05 ATR short of the opposite edge, entry on the touch candle
 RANGE_SL_ATR_BAND, RANGE_SL_BUFFER_ATR, RANGE_EDGE_GAP_ATR, RANGE_TOUCH_ATR = (0.65, 1.05), 0.15, 0.05, 0.15
@@ -149,7 +154,7 @@ MTF_TTL = {"1d": 900, "4h": 300, "1h": 120}   # seconds a higher-timeframe frame
 MTF_STALE_SEC = 3600   # a failed refetch may fall back to a cached frame this old
 MTF_FAST = {"provider": "gemini", "model": "gemini-3.5-flash"}   # cheap model of the multi-timeframe stage 1
 BIAS_SIDE = {"ALCISTA": "long", "BAJISTA": "short"}
-MARKET = {"crypto": "criptomonedas (futuros perpetuos USDT)", "fx": "forex y metales (CFD)"}
+MARKET = {"crypto": "criptomonedas (futuros perpetuos USDT)"}
 
 
 def coerce_confidence(v) -> int:
@@ -266,6 +271,62 @@ def trend_entry_block(m: dict, c: dict, ext) -> str | None:
     return None
 
 
+def macro_block(m: dict, side: str, btc: dict | None) -> str | None:
+    """Macro exhaustion of the pair or of BTC on 1D / 4H RSI."""
+    for mtf in ((m.get("mtf") or {}), ((btc or {}).get("mtf") or {})):
+        rsis = [(mtf.get(t) or {}).get("rsi") for t in ("1d", "4h")]
+        rsis = [r for r in rsis if r is not None]
+        if side == "short" and any(r <= MACRO_RSI_LOW for r in rsis):
+            return f"agotamiento bajista macro (RSI 1D/4H <= {MACRO_RSI_LOW:g}): alto riesgo de short squeeze"
+        if side == "long" and any(r >= MACRO_RSI_HIGH for r in rsis):
+            return f"agotamiento alcista macro (RSI 1D/4H >= {MACRO_RSI_HIGH:g}): alto riesgo de corrección"
+    return None
+
+
+def btc_impulse_block(symbol: str, side: str, btc: dict | None) -> str | None:
+    """Altcoins never fight an active 1h BTC impulse (EMA9/21 cross + price vs EMA20 + MACD histogram direction)."""
+    h = (btc or {}).get("h1")
+    if symbol == LEADER or not h or h.get("fast_cross") is None:
+        return None
+    if side == "short" and h["fast_cross"] == "ALCISTA" and h["price"] > h["ema20"] and h["macd_rising"] is True:
+        return "BTCUSDT 1h con impulso alcista activo (EMA9>EMA21, precio > EMA20, MACD subiendo): sin cortos en altcoins"
+    if side == "long" and h["fast_cross"] == "BAJISTA" and h["price"] < h["ema20"] and h["macd_rising"] is False:
+        return "BTCUSDT 1h con impulso bajista activo (EMA9<EMA21, precio < EMA20, MACD bajando): sin largos en altcoins"
+    return None
+
+
+async def btc_context(engine, rows: dict, tf: str) -> dict | None:
+    """BTCUSDT 1h metrics + 1D/4H frames, every cycle, even when BTC is not tradable (open position, not in the list, gated)."""
+    try:
+        m = rows.get(LEADER)
+        if m is None or tf != "1h":
+            df, has_volume = await engine.funnel_frame(LEADER, "1h")
+            i = closed_index(df, "1h")
+            m = metrics(df, i, has_volume, _price(engine, LEADER, float(df["close"].iloc[-1])), True)
+        mtf = m.get("mtf")
+        if mtf is None and getattr(engine, "funnel_mtf", None):
+            mtf = await _mtf(engine, LEADER, m["price"])
+        return {"h1": m, "mtf": mtf or {}}
+    except Exception as e:
+        logger.warning(f"funnel BTC context: {str(e)[:120]}")
+        return None
+
+
+async def global_sl_pause(engine, side: str, tf: str, now: float = None) -> str | None:
+    """Any crypto pair closed by SL on this side less than GLOBAL_SL_BARS candles ago pauses the side on every pair."""
+    trades = getattr(getattr(engine, "db", None), "trades", None)
+    if trades is None:
+        return None
+    last = await trades.find_one({"reason": "SL", "side": side}, {"symbol": 1, "side": 1, "closed_at": 1}, sort=[("closed_at", -1)])
+    if not last or last.get("side") != side or not last.get("closed_at"):
+        return None
+    try:
+        age = (time.time() if now is None else now) - datetime.fromisoformat(str(last["closed_at"]).replace("Z", "+00:00")).timestamp()
+    except ValueError:
+        return None
+    return f"pausa direccional cripto de 1 vela tras Stop Loss en {last.get('symbol', '?')}" if age < GLOBAL_SL_BARS * TF_SECONDS.get(tf, 3600) else None
+
+
 async def sl_cooldown(engine, symbol: str, side: str, tf: str, now: float = None) -> str | None:
     """Same pair and side wait SL_COOLDOWN_BARS candles after the last Stop Loss of that pair."""
     trades = getattr(getattr(engine, "db", None), "trades", None)
@@ -330,9 +391,8 @@ def trend_gate(m: dict) -> str | None:
     """ADX / volume reason that keeps a pair out of the trend path."""
     if m["adx"] < MIN_ADX:
         return f"sin tendencia (ADX {m['adx']} < {MIN_ADX})"
-    vmin = FX_MIN_VOLUME if m.get("market_kind") == "fx" else MIN_VOLUME
-    if m["activity_kind"] == "volumen" and m["activity"] < vmin:   # forex on Yahoo data has no reliable volume: ADX only
-        return f"volumen débil ({m['activity']}× < {vmin}×)"
+    if m["activity_kind"] == "volumen" and m["activity"] < MIN_VOLUME:
+        return f"volumen débil ({m['activity']}× < {MIN_VOLUME}×)"
     return None
 
 
@@ -619,7 +679,7 @@ async def stage2(kind: str, symbol: str, tf: str, cand: dict, m: dict, df, i: in
            f"TEMPORALIDAD SUPERIOR ({htf['tf']}): tendencia {htf['trend']} · RSI {htf['rsi']} · ADX {htf['adx']} · precio a {htf['dist_ema50_atr']:+} ATR de su EMA50\n") +
         
         f"CONTEXTO: {json.dumps(ctx, ensure_ascii=False)}\n"
-        f"ÚLTIMAS VELAS CERRADAS ({tf}, UTC{', V = ' + ('volumen' if kind == 'crypto' else 'volumen de ticks del bróker') if has_volume else ', sin volumen fiable: usa el rango'}):\n"
+        f"ÚLTIMAS VELAS CERRADAS ({tf}, UTC{', V = ' + 'volumen' if has_volume else ', sin volumen fiable: usa el rango'}):\n"
         f"{_candles_txt(df, i, 40, has_volume)}\n"
         + (f"VELA EN CURSO · {_live_txt(m['live'])}\n"
            "Esta vela NO está cerrada y no cuenta como vela cerrada: los indicadores de ESTADO y la lista anterior son solo de velas cerradas. Úsala para valorar el rechazo en vivo "
@@ -694,7 +754,7 @@ def _upcoming(kind: str, symbol: str, hours: int = 4) -> list:
 
 
 def _price(engine, symbol: str, fallback: float) -> float:
-    """Current price of a pair: the engine's own feed when it has one (FX: broker quote in REAL), else the market tickers."""
+    """Current price of a pair: the engine's own feed when it has one, else the market tickers."""
     f = getattr(engine, "funnel_price", None)
     return f(symbol, fallback) if f else (engine.market.tickers.get(symbol, {}).get("price") or fallback)
 
@@ -744,8 +804,12 @@ async def run(engine, settings) -> int:
     await _say(engine, "gate", "SCAN", f"Embudo IA activo · ventana «{hours['window']}» · {state['free']} hueco(s) libre(s)")
 
     eligible, dropped = {}, []
+    btc = await btc_context(engine, rows, tf)
     for symbol, m in rows.items():
         if symbol in state["open"]:
+            continue
+        if _key(symbol, m["candle_ts"]) in getattr(engine, "signal_keys", ()):   # stage 2 already gave this candle BAJA_CONFIANZA (shadow open): no re-roll until it closes
+            _note(engine, symbol, 0, "DESCARTADO", f"Ya evaluado en esta vela de {tf} (BAJA_CONFIANZA con operación sombra) · sin re-evaluación hasta el próximo cierre")
             continue
         if tf in FOLLOW_UPS and engine.__dict__.get("funnel_opened", {}).get(symbol) == m["candle_ts"]:   # already traded on this candle: no follow-up re-evaluation
             _note(engine, symbol, 0, "DESCARTADO", f"Ya se abrió una operación en este par durante esta vela de {tf} · sin re-evaluación hasta el próximo cierre")
@@ -805,6 +869,9 @@ async def run(engine, settings) -> int:
             await engine.log("ERROR", f"Embudo · filtro rápido sin respuesta: {str(e)[:140]}")
             return 0
         for c in list(s1["candidates"]):
+            if c["symbol"] not in eligible:   # the cheap model named a pair that never reached it (gated / re-roll blocked)
+                s1["candidates"].remove(c)
+                continue
             turn = eligible[c["symbol"]].get("turn")
             if turn and TURN_SIDE[turn] != c["side"]:   # confirmed structural turn: the opposite side never reaches the strong model
                 s1["candidates"].remove(c)
@@ -830,7 +897,9 @@ async def run(engine, settings) -> int:
                 _note(engine, c["symbol"], 1, "DESCARTADO", why)
                 await engine.log("RISK", f"{c['symbol']}: candidato {why} · descartado sin IA potente")
                 continue
-            why = trend_entry_block(eligible[c["symbol"]], c, ext) or await sl_cooldown(engine, c["symbol"], c["side"], tf)
+            cap = getattr(engine, "side_exposure_block", None)
+            why = (trend_entry_block(eligible[c["symbol"]], c, ext) or macro_block(eligible[c["symbol"]], c["side"], btc) or btc_impulse_block(c["symbol"], c["side"], btc)
+                   or await sl_cooldown(engine, c["symbol"], c["side"], tf) or await global_sl_pause(engine, c["side"], tf) or (cap and await cap(settings, c["side"])))
             if why:
                 s1["candidates"].remove(c)
                 _note(engine, c["symbol"], 1, "DESCARTADO", f"{c['side'].upper()} · {why}")
