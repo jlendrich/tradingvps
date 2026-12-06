@@ -69,7 +69,7 @@ class TestHealthSweep:
             dt = time.time() - t0
             if dt > 15:
                 slow.append((p, round(dt, 1)))
-            exp = 422 if p in KLINES else 200
+            exp = 422 if p in KLINES or p.endswith("/klines") else 200
             if code != exp:
                 bad.append((p, code))
         print("SLOW:", slow)

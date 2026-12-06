@@ -95,8 +95,8 @@ def test_main_btc_1h_and_cache_reuse(client):
 
 
 # Lab bots BTCUSDT 1h (cache now warm)
-@pytest.mark.parametrize("prefix", ["/lab", "/lab4h", "/cripto2"])
-def test_lab_bots_btc_1h(client, prefix):
-    j, dt, _ = _poll(client, prefix, {"symbol": "BTCUSDT", "strategy": "ema_test", "timeframe": "1h", "risk_per_trade": 1, "leverage": 5}, 900)
+@pytest.mark.parametrize("prefix,symbol", [("/lab", "BTCUSDT"), ("/lab4h", "SOLUSDT"), ("/cripto2", "BTCUSDT")])  # the labs only accept the pairs of their plan
+def test_lab_bots_btc_1h(client, prefix, symbol):
+    j, dt, _ = _poll(client, prefix, {"symbol": symbol, "strategy": "ema_test", "timeframe": "1h", "risk_per_trade": 1, "leverage": 5}, 900)
     _check(j, 33_000)
     print(prefix, "secs", dt)

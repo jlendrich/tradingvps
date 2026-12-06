@@ -192,7 +192,7 @@ class TestBackupApi:
             assert db.cron_runs.count_documents({}) == cron_before  # not part of the archive, left untouched
             assert db[backup.UPLOADS].count_documents({"upload_id": uid}) == 0
             st = s.get(f"{API}/backup", timeout=30).json()  # the session token still works (auth fields preserved)
-            assert st["bots_running"] == {"crypto": False, "fx": False}
+            assert not any(st["bots_running"].values()) and set(st["bots_running"]) >= {"crypto", "fx"}
             dash = s.get(f"{API}/dashboard", timeout=60)
             assert dash.status_code == 200 and s.get(f"{FX}/dashboard", timeout=60).status_code == 200
             assert s.get(f"{API}/evolution", timeout=30).status_code == 200

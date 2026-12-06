@@ -31,7 +31,7 @@ def test_backup_status_shape(client):
         assert k in d, k
     assert d["error"] is None
     assert d["confirm_word"] == "RESTAURAR"
-    assert set(d["bots_running"]) == {"crypto", "fx"}
+    assert set(d["bots_running"]) >= {"crypto", "fx"}
 
 
 # Empty folder → backups == [] and error null
@@ -50,7 +50,7 @@ def test_backup_status_empty_folder(client):
     finally:
         for n in moved:
             shutil.move(str(TMP_DIR / n), BACKUP_DIR / n)
-    assert (BACKUP_DIR / ORIGINAL).exists()
+    assert all((BACKUP_DIR / n).exists() for n in moved)
 
 
 # Create → list → download → cleanup

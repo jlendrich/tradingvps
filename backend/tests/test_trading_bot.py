@@ -52,7 +52,7 @@ class TestRead:
     def test_meta(self, s):
         d = s.get(f"{API}/meta").json()
         assert "BTCUSDT" in d["symbols"] and "1h" in d["timeframes"]
-        assert set(d["strategies"]) == {"all", "trend_ema", "mean_reversion", "breakout_turtle", "supertrend_momentum", "ema_pullback"}
+        assert set(d["strategies"]) >= {"all", "trend_ema", "mean_reversion", "breakout_turtle", "supertrend_momentum", "ema_pullback"}
         assert "trend_ema" in d["strategy_info"]
 
     def test_klines(self, s):

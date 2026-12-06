@@ -133,7 +133,7 @@ def test_learning_adds_rule_and_counts_misses(monkeypatch):
         sent = patch_tg(monkeypatch)
         e, db = await mk("d")
 
-        async def analyze(t, signal, pa, before, during, tf, currency, known_rules=None):
+        async def analyze(t, signal, pa, before, during, tf, currency, known_rules=None, *extra):
             assert known_rules is not None
             return {"verdict": "EVITABLE", "verdict_reason": "x", "lesson": "No comprar tras tres velas grandes seguidas", "confidence": 80}
         monkeypatch.setattr(ai_advisor, "analyze_trade", analyze)

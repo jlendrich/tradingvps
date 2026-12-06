@@ -59,6 +59,21 @@ class FakeTerminal:
     def symbol_select(self, *a):
         return True
 
+    TIMEFRAME_M1, TIMEFRAME_M5, TIMEFRAME_M15, TIMEFRAME_M30, TIMEFRAME_H1, TIMEFRAME_H4, TIMEFRAME_D1, TIMEFRAME_W1 = 60, 300, 900, 1800, 3600, 14400, 86400, 604800
+
+    def _rates(self, name, step, end, limit):
+        i = self.symbol_info(name)
+        if not i:
+            return None
+        last = int(end) - int(end) % step
+        return [{"time": last - k * step, "open": i.bid, "high": i.ask, "low": i.bid, "close": i.bid, "tick_volume": 10} for k in range(limit - 1, -1, -1)]
+
+    def copy_rates_from_pos(self, name, frame, start, limit):
+        return self._rates(name, frame, NOW, limit)
+
+    def copy_rates_from(self, name, frame, start, limit):
+        return self._rates(name, frame, start.timestamp(), limit)
+
     def symbol_info(self, name):
         self._enter()
         if name not in self.syms:

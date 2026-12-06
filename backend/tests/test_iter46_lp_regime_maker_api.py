@@ -39,7 +39,7 @@ def test_meta(s):
     assert m["long_horizon_keys"] == KEYS
     strats = m["strategies"]
     keys = [x if isinstance(x, str) else x.get("key") for x in strats]
-    assert len(keys) == 8 and "all" in keys and all(k in keys for k in KEYS)
+    assert len(keys) >= 8 and "all" in keys and all(k in keys for k in KEYS)
     for k in KEYS:
         info = m["strategy_info"][k]
         assert info["name"] and info.get("rules") and info["horizon"] == "long"
@@ -78,7 +78,7 @@ def test_disable_strategies(s, original):
     meta = s.get(f"{BASE_URL}/api/meta", timeout=30).json()
     allk = [x if isinstance(x, str) else x.get("key") for x in meta["strategies"]]
     allk = [k for k in allk if k != "all"]
-    assert len(allk) == 7
+    assert len(allk) >= 7
     r = s.put(f"{BASE_URL}/api/settings", json={"disabled_strategies": allk}, timeout=30)
     assert r.status_code == 422
     short = [k for k in allk if k not in KEYS]

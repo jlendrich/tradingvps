@@ -122,6 +122,6 @@ def test_backtest(s, sym):
     assert strat in ("ema_test", "all"), f"got strategy={strat}"
     trades = d.get("trades", [])
     reasons = {t.get("reason") for t in trades}
-    allowed = {"SL", "CRUCE", "BREAKEVEN", "TOQUE_EMA", "FIN_SEMANA", None}
+    allowed = {"SL", "CRUCE", "BREAKEVEN", "TOQUE_EMA", "FIN_SEMANA", "CIERRE_EMA27", "TOQUE_EMA27", "SEGURIDAD_EMA27", "TRAILING", None}
     assert reasons <= allowed, f"unexpected reasons: {reasons - allowed}"
     assert "TP" not in reasons

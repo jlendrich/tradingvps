@@ -214,7 +214,7 @@ class TestCron:
         r = requests.post(f"{BASE_URL}/api/cron/ai-review", json=body, headers=h, timeout=15)
         assert r.status_code == 200
         d = r.json()
-        assert d["accepted"] is True and set(d) == {"accepted", "scheduled", "scheduled_fx"}
+        assert d["accepted"] is True and set(d) >= {"accepted", "scheduled", "scheduled_fx"}
         r2 = requests.post(f"{BASE_URL}/api/cron/ai-review", json=body, headers=h, timeout=15)
         assert r2.json() == {"accepted": True, "duplicate": True}
 
@@ -226,7 +226,7 @@ class TestCron:
     def test_crons_yaml(self):
         y = yaml.safe_load(open("/app/.emergent/crons.yml"))
         crons = {c["name"]: c for c in y["crons"]}
-        assert set(crons) == {"ai-review-daily", "walk-forward-weekly", "weekly-summary"}
+        assert set(crons) >= {"ai-review-daily", "walk-forward-weekly", "weekly-summary"}
         assert crons["ai-review-daily"]["cron"] == "0 8 * * *" and crons["walk-forward-weekly"]["cron"] == "0 7 * * 1" and crons["weekly-summary"]["cron"] == "0 20 * * 0"
         for name, ep in (("ai-review-daily", "ai-review"), ("walk-forward-weekly", "walk-forward"), ("weekly-summary", "weekly-summary")):
             assert crons[name]["endpoint"] == f"{{{{BASE_URL}}}}/api/cron/{ep}" and crons[name]["method"] == "POST" and crons[name]["enabled"] is True

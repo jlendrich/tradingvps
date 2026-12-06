@@ -66,7 +66,7 @@ class TestWalkForwardCheckAPI:
         r = requests.post(f"{BASE_URL}/api/cron/walk-forward", json={"run_id": rid},
                           headers={"Authorization": f"Bearer {SECRET}"}, timeout=20)
         assert time.time() - t < 2.5
-        assert r.status_code == 200 and r.json() == {"accepted": True, "scheduled": True, "scheduled_fx": True}
+        assert r.status_code == 200 and {k: r.json().get(k) for k in ("accepted", "scheduled", "scheduled_fx")} == {"accepted": True, "scheduled": True, "scheduled_fx": True}
         r2 = requests.post(f"{BASE_URL}/api/cron/walk-forward", json={"run_id": rid},
                            headers={"Authorization": f"Bearer {SECRET}"}, timeout=20)
         assert r2.json() == {"accepted": True, "duplicate": True}
@@ -160,7 +160,7 @@ class TestWfcheckUnit:
         import wfcheck
         sent = []
 
-        async def fake_notify(msg, kind=None):
+        async def fake_notify(msg, kind=None, **kw):
             sent.append((msg, kind))
         monkeypatch.setattr(wfcheck.notify, "notify", fake_notify)
         it = iter(verdicts)

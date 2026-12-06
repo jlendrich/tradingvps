@@ -12,7 +12,7 @@ FX = f"{BASE_URL}/api/fx"
 SECRET = None
 for line in open("/app/backend/.env"):
     if line.startswith("WEBHOOK_CRON_SECRET="):
-        SECRET = line.strip().split("=", 1)[1]
+        SECRET = line.strip().split("=", 1)[1].strip('"')
 
 
 @pytest.fixture(scope="module")
