@@ -361,3 +361,35 @@ def test_monitor_closes_position_outside_plan():
     assert closed == [("1", lab.OUT_OF_PLAN_REASON)] and managed == ["BTCUSDT", "BTCUSDT"]
     c2 = lab.LabEngine.__new__(lab.LabEngine)
     assert lab.LabEngine.plan_only is False  # class default: Cripto Bot 2 never closes by plan
+
+
+def test_monitor_never_closes_everything_with_empty_plan():
+    """Settings without ema_symbol_params (old backup restored): no position is closed by the plan rule; the scan opens nothing."""
+    import lab
+    s = Settings(**{**lab_presets.LAB_1H_PRESET, "ema_symbol_params": {}})
+    closed, managed = [], []
+    e = lab.LabEngine.__new__(lab.LabEngine)
+    e.simple_cross, e.plan_only, e._plan_close_try, e.live, e.broker, e.ema27 = False, True, {}, False, None, {"SOLUSDT": 1.0, "BTCUSDT": 1.0}
+    docs = [{"_id": "1", "symbol": "SOLUSDT"}, {"_id": "2", "symbol": "BTCUSDT"}]
+
+    class _Cur:
+        def __aiter__(self):
+            async def gen():
+                for d in docs:
+                    yield d
+            return gen()
+    e.db = SimpleNamespace(positions=SimpleNamespace(find=lambda *a, **k: _Cur(), distinct=lambda k: asyncio.sleep(0, ["SOLUSDT", "BTCUSDT"])))
+    e.market = SimpleNamespace(tickers={"SOLUSDT": {"price": 1.0}, "BTCUSDT": {"price": 1.0}})
+
+    async def get_settings(): return s
+    async def noop(*a, **k): pass
+    async def close(pid, price=None, reason="MANUAL"): closed.append(pid)
+    async def manage(p, price, rules): managed.append(p.symbol)
+    e.get_settings, e.log, e._update_account_metrics, e.close_position, e._manage_paper_position = get_settings, noop, noop, close, manage
+    orig = lab.Position.from_mongo
+    lab.Position.from_mongo = classmethod(lambda cls, d: SimpleNamespace(symbol=d["symbol"], live=False, id=d["_id"]))
+    try:
+        asyncio.run(e._monitor_once())
+    finally:
+        lab.Position.from_mongo = orig
+    assert closed == [] and managed == ["SOLUSDT", "BTCUSDT"]

@@ -49,7 +49,19 @@ export default function LabDashboard({ onLogout, bot = "lab", suffix = "", name 
 
   useEffect(() => {
     document.title = name ? `${name} · Bybit` : `Bybit Lab${suffix} · Investigación`;
-    http.get("/meta").then((r) => setMeta(r.data)).catch(() => toast.error("No se pudo cargar la configuración"));
+    let alive = true, tries = 0, timer;
+    const load = () => http.get("/meta").then((r) => {
+      if (!alive) return;
+      setMeta(r.data);
+      if (tries >= 3) toast.success("Configuración cargada");
+    }).catch(() => {
+      if (!alive) return;
+      tries += 1;  // the backend may be restarting (update, deploy): keep retrying instead of leaving the panel without its lists
+      if (tries === 3) toast.error("No se pudo cargar la configuración · reintentando cada 3 s");
+      timer = setTimeout(load, 3000);
+    });
+    load();
+    return () => { alive = false; clearTimeout(timer); };
   }, [suffix, name]);
 
   const pairs = data?.settings.ema_test_symbols;

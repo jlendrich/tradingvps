@@ -185,7 +185,7 @@ class LabEngine(TradingEngine):
         if self.plan_only:  # Bybit Lab / Lab 4H: only the pairs of the plan (those with their own profile) can trade
             out = [x for x in s.ema_test_symbols if x not in s.ema_symbol_params]
             if out:
-                raise ValueError(f"Par fuera del plan (sin perfil propio): {', '.join(out)}")
+                raise ValueError(f"Par fuera del plan (sin perfil propio): {', '.join(out)}" + ("" if s.ema_symbol_params else " · aplica primero el preset Walk-Forward 4Y"))
             s.symbols = [x for x in s.symbols if x in s.ema_symbol_params]
         await self.db.settings.update_one({"_id": "main"}, {"$set": s.model_dump()})
         await self.log("INFO", "Configuración actualizada")
@@ -223,7 +223,8 @@ class LabEngine(TradingEngine):
                 logger.warning(f"EMA27 warm-up {sym}: {e}")
         async for doc in self.db.positions.find():
             p = Position.from_mongo(doc)
-            if self.plan_only and p.symbol not in settings.ema_symbol_params:  # pair outside the plan: closed at market (retried every minute if the close fails)
+            # pair outside the plan: closed at market (retried every minute if the close fails). Never with an EMPTY plan (e.g. an old backup restored): that would close everything
+            if self.plan_only and settings.ema_symbol_params and p.symbol not in settings.ema_symbol_params:
                 if (not p.live or ex is not None) and time.time() - self._plan_close_try.get(p.id, 0) >= 60:
                     self._plan_close_try[p.id] = time.time()
                     await self.log("RISK", f"{p.symbol}: par fuera del plan Walk-Forward · se cierra la posición a mercado")
