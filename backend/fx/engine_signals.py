@@ -1,4 +1,5 @@
 """FxEngine mixin · signals: scan loop, AI-funnel adapter and risk/market gates."""
+import scan_guard
 import time
 import asyncio
 from models import now_iso
@@ -18,15 +19,21 @@ from fx.engine_core import logger
 class SignalsMixin:
     async def _scan_loop(self):
         await asyncio.sleep(3)
+        first = True
         while True:
             settings = await self.get_settings()
             try:
-                await self.scan_once(settings)
+                if first and await scan_guard.skip_startup_scan(self, settings.timeframe):
+                    await self.log("INFO", "Reinicio: la vela actual ya se escaneó · se espera al próximo escaneo programado")
+                else:
+                    await self.scan_once(settings)
+                    await scan_guard.mark_scanned(self, settings.timeframe)
             except asyncio.CancelledError:
                 raise
             except Exception as e:
                 logger.exception("scan error")
                 await self.log("ERROR", f"Error en escaneo: {e}")
+            first = False
             self.next_scan_ts = await funnel.schedule(self, settings.timeframe, settings)
             try:
                 await asyncio.wait_for(self.scan_event.wait(), timeout=max(0.5, self.next_scan_ts - time.time()))

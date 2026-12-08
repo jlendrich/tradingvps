@@ -60,11 +60,11 @@ class FxSettings(BaseModel):
     usd_regime_sma: int = 200
     fomc_rule: bool = True
     max_long_positions: int = 2
-    be_start_r: float = 1.0
+    be_start_r: float = 0.85
     trail_start_r: float = 1.5
     trail_atr_mult: float = 1.0
     partial_tp_enabled: bool = True
-    partial_tp_r: float = 1.5
+    partial_tp_r: float = 1.15
     partial_tp_pct: int = 50
     atr_levels_enabled: bool = True
     atr_sl_mult: float = 2.0

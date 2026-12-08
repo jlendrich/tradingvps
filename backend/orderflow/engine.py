@@ -97,7 +97,8 @@ class OrderFlowBot:
                         st.prune(now)
                     if (await self.settings())["running"]:
                         await self.evaluate(now)
-                    await self._maybe_revalidate(now)
+                    if (await self.settings())["running"]:   # stopped bot: no heavy walk-forward in the background
+                        await self._maybe_revalidate(now)
             except asyncio.CancelledError:
                 raise
             except Exception as e:

@@ -1,4 +1,5 @@
 import time
+import scan_guard
 import asyncio
 import logging
 from datetime import datetime, timezone, timedelta
@@ -117,6 +118,7 @@ class TradingEngine:
         async for s in self.db.signals.find({}, {"key": 1}).sort("_id", -1).limit(500):
             if s.get("key"):
                 self.signal_keys.add(s["key"])
+        await scan_guard.rehydrate(self)
         await self.log("INFO", f"Motor iniciado · fuente de datos {self.market.provider.upper()} · bot {'ACTIVO' if self.running else 'DETENIDO'}")
         self.tasks = [asyncio.create_task(self._monitor_loop()), asyncio.create_task(self._scan_loop())]
 
@@ -816,15 +818,21 @@ class TradingEngine:
 
     async def _scan_loop(self):
         await asyncio.sleep(2)
+        first = True
         while True:
             settings = await self.get_settings()
             try:
-                await self.scan_once(settings)
+                if first and await scan_guard.skip_startup_scan(self, settings.timeframe):
+                    await self.log("INFO", "Reinicio: la vela actual ya se escaneó · se espera al próximo escaneo programado")
+                else:
+                    await self.scan_once(settings)
+                    await scan_guard.mark_scanned(self, settings.timeframe)
             except asyncio.CancelledError:
                 raise
             except Exception as e:
                 logger.exception("scan error")
                 await self.log("ERROR", f"Error en escaneo: {e}")
+            first = False
             self.next_scan_ts = await funnel.schedule(self, settings.timeframe, settings)
             try:
                 await asyncio.wait_for(self.scan_event.wait(), timeout=max(0.5, self.next_scan_ts - time.time()))

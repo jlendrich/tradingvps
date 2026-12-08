@@ -5,6 +5,7 @@ Core = lifecycle, config, settings and the monitor loop; the rest lives in mixin
   engine_positions.py paper tick, REAL sync/adoption, open/close
   engine_signals.py   scan loop, AI-funnel adapter, risk gates
 """
+import scan_guard
 import time
 import asyncio
 from datetime import datetime, timezone
@@ -125,6 +126,7 @@ class FxEngine(FeedMixin, AccountMixin, PositionsMixin, SignalsMixin):
         async for s in self.db.signals.find({}, {"key": 1}).sort("_id", -1).limit(500):
             if s.get("key"):
                 self.signal_keys.add(s["key"])
+        await scan_guard.rehydrate(self)
         await self.log("INFO", f"Motor {self.bl} iniciado · datos {'del bróker ' + self.bk + ' (puente MT)' if self.live else 'Yahoo Finance (bróker si el puente está conectado)'} · mercado {'ABIERTO' if market_open() else 'CERRADO'} · bot {'ACTIVO' if self.running else 'DETENIDO'}")
         self.tasks = [asyncio.create_task(self._monitor_loop()), asyncio.create_task(self._scan_loop())]
 

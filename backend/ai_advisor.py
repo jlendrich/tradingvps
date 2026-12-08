@@ -149,6 +149,15 @@ _gate = asyncio.Semaphore(1)
 _RETRY_SLEEPS = (2, 5, 10)
 
 
+_TRANSIENT = ("serviceunavailable", "midstreamfallback", "503", "502", "overloaded", "remoteprotocolerror", "apiconnectionerror")
+_TRANSIENT_SLEEPS = (2, 5)
+
+
+def _is_transient(e: Exception) -> bool:
+    s = f"{type(e).__name__} {e}".lower()
+    return any(t in s for t in _TRANSIENT)
+
+
 def _is_concurrency_limit(e: Exception) -> bool:
     s = str(e)
     return "concurrent_request_limit" in s or "CONCURRENCY_REQUEST_LIMIT" in s
@@ -157,13 +166,19 @@ def _is_concurrency_limit(e: Exception) -> bool:
 async def _serialized(fn):
     """All LLM calls go one at a time (the Emergent key allows a single in-flight request) and a 429 concurrency error is retried with backoff."""
     async with _gate:
-        for i, pause in enumerate((*_RETRY_SLEEPS, None)):
+        busy, flaky = 0, 0
+        while True:
             try:
                 return await fn()
             except Exception as e:
-                if pause is None or not _is_concurrency_limit(e):
+                if _is_concurrency_limit(e) and busy < len(_RETRY_SLEEPS):
+                    pause, busy = _RETRY_SLEEPS[busy], busy + 1
+                    logger.warning(f"LLM: límite de peticiones simultáneas, reintento {busy}/{len(_RETRY_SLEEPS)} en {pause}s")
+                elif _is_transient(e) and flaky < len(_TRANSIENT_SLEEPS):   # 503 / mid-stream fallback / overloaded: transient provider errors
+                    pause, flaky = _TRANSIENT_SLEEPS[flaky], flaky + 1
+                    logger.warning(f"LLM: error transitorio del proveedor ({type(e).__name__}), reintento {flaky}/{len(_TRANSIENT_SLEEPS)} en {pause}s")
+                else:
                     raise
-                logger.warning(f"LLM: límite de peticiones simultáneas, reintento {i + 1}/{len(_RETRY_SLEEPS)} en {pause}s")
                 await asyncio.sleep(pause)
 
 

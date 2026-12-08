@@ -97,8 +97,8 @@ async def walk_forward() -> list:
         if b is None or len(b) < 500:
             out.append({**v, "enabled": False, "reason": "sin historial suficiente", "all": {"n": 0}, "oos": {"n": 0}})
             continue
-        sl, ss = core.signals(b)[v["setup"]]
-        tr = core.simulate(b, sl, ss, v["R"], v["min_risk"], v["hold"], v["maker"])
+        sl, ss = (await asyncio.to_thread(core.signals, b))[v["setup"]]   # CPU-heavy: never on the event loop
+        tr = await asyncio.to_thread(core.simulate, b, sl, ss, v["R"], v["min_risk"], v["hold"], v["maker"])
         cut = b.index[-1] - OOS_DAYS * 86400
         a, o = core.stats(tr), core.stats([t for t in tr if t[0] >= cut])
         ok = a["n"] >= MIN_N and (a["avg_r"] or 0) > 0 and (o["avg_r"] or 0) > 0

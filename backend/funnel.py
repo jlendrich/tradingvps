@@ -935,6 +935,7 @@ async def run(engine, settings) -> int:
         try:
             found += await _deep(engine, settings, cand, eligible[cand["symbol"]], frames[cand["symbol"]], s1)
         except Exception as e:
+            deep_at.pop(cand["symbol"], None)   # a network / provider failure must not leave the pair in cooldown
             logger.exception(f"funnel stage 2 {cand['symbol']}")
             await engine.log("ERROR", f"{cand['symbol']}: análisis del modelo potente fallido · {str(e)[:140]}")
     return found
