@@ -1,0 +1,31 @@
+{
+  "summary": "Backend-only unit testing of iter140 (BLOCK A stability + BLOCK B FX-only rules). New file tests/test_iter140_fx_stability.py with 39 tests: 37 pass, 2 fail on REAL bugs. Full suite: 1203 passed, 2 failed (both new, both genuine), 30 skipped (env). No previous tests regressed (1166 old ones still pass). Bots not started, no DB writes, public ingress not used (pure in-process fakes).",
+  "backend_issues": {
+    "critical": [
+      {"endpoint": "scan_guard.rehydrate (engine.py / fx/engine.py init)", "issue": "Restoring state after a restart does nothing for funnel signals. Funnel signals are saved with key f'{_key(symbol, candle_ts)}:{int(time.time())}' (fx/funnel.py and funnel.py _deep: key = f\"{candle_key}:{int(time.time())}\"). Because of that: (a) funnel_opened[symbol] is set to the decision time (key.rsplit(':',1)[-1]), not candle_ts, so `funnel_opened.get(symbol) == m['candle_ts']` never matches and follow-up scans re-evaluate a pair that was already traded on that candle; (b) signal_keys gets the full key with the time suffix, while the re-roll block in run() and the BAJA_CONFIANZA path in _deep check `_key(symbol, candle_ts)` without the suffix, so the no-re-roll rule is lost after a restart. Reproduced by test_rehydrate_real_funnel_keys: funnel_opened={'EURUSD': 1700002850}, expected 1699999200. Fix: parse the candle_ts as the 3rd ':' field (key 'SYM:FUNNEL:cts:now' -> parts[2]) and add the candle key ':'.join(parts[:3]) to signal_keys. To match the in-memory behaviour, add it only for BAJA_CONFIANZA/shadow verdicts, or for every stage-2 verdict if that is intended.", "priority": "HIGH"}
+    ],
+    "minor": [
+      {"endpoint": "fx/funnel.py _deep line ~1012 (Signal reasons)", "issue": "The text stored in the signal for the adapted R:R is hard-coded as ' (R:R adaptado a 1.5:1 por zona cercana)' even though FX ADAPTED_RR is 1.35. The log line is correct ('R:R adaptado a 1.35:1'). As a result reasons read 'Objetivo exacto 1.35:1 (R:R adaptado a 1.5:1 por zona cercana)'. Use f' (R:R adaptado a {ADAPTED_RR:g}:1 por zona cercana)'. The same hard-coded text is in crypto funnel.py, where it happens to be correct. Also fix the stale comment on fx/funnel.py line 47 ('retried at 1.5:1')."}
+    ]
+  },
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": ["/app/backend/tests/test_iter140_fx_stability.py", "/app/test_reports/pytest/pytest_iter140.xml"],
+  "action_items": [
+    "Fix scan_guard.rehydrate to read candle_ts from the 3rd key field and restore the candle key (without the time suffix) into signal_keys. Funnel keys are 'SYM:FUNNEL:candle_ts:decision_ts'. Then test_rehydrate_real_funnel_keys passes.",
+    "fx/funnel.py _deep reasons: replace the hard-coded 'R:R adaptado a 1.5:1' with f'{ADAPTED_RR:g}:1'. Then test_adaptive_reason_text passes."
+  ],
+  "critical_code_review_comments": [
+    "scan_guard.rehydrate key parsing does not match the funnel key format (see the critical issue). The existing init loop that loads the last 500 keys has the same suffix problem for funnel keys.",
+    "fx_daily_block reads m['mtf']['1d']. mtf_of only includes 1d for the 1h/4h entry timeframes, so on 15m/5m FX (MTF 4h/1h) the daily-RSI block never fires. This matches the default FX 1h timeframe, but confirm it is intended.",
+    "stage0 range-activity check only applies when activity_kind == 'volumen'. FX on Yahoo data (no reliable volume) skips it. This is probably intended, but the spec does not say so.",
+    "range_wear_block depends on trades storing rr_target == 1.0 exactly (RANGE_RR). Older trades without rr_target are never counted.",
+    "Verified OK: _serialized retries transient errors 2 s then 5 s and gives up after 2; non-transient errors raise at once; concurrency retries 2/5/10 unchanged. walk_forward sends build/signals/simulate to threads. Orderflow _loop skips evaluate and _maybe_revalidate when stopped. skip_startup_scan works in all cases (same candle >60 s left / <60 s left / other candle / other tf / no doc / no collection / db error). mark_scanned upserts. deep_at is popped on stage-2 exception in both crypto and FX. Constants: FX TREND 1.6 / ADAPTED 1.35 / spread 0.22/0.22/0.15 / activity 0.30 / 12 bars / 2 tries / RSI 25/75; crypto TREND 2.0 / ADAPTED 1.5, no spread filter. FxSettings be_start_r 0.85, partial_tp_r 1.15; crypto partial_tp_r stays 1.5."
+  ],
+  "updated_files": ["/app/backend/tests/test_iter140_fx_stability.py"],
+  "success_rate": {"backend": "95% (37/39 new; full suite 1203/1205 non-skipped)", "frontend": "N/A (not requested)"},
+  "seed_data_creation": "None. All tests use in-memory fakes. A read-only query of Mongo signals found no executed stage-2 signals.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run: cd /app/backend && python3 -m pytest tests -n 0 -q. The iter140 tests reuse FakeEngine/_settings/_force_in_hours from test_iter103. funnel.run tests need pullback_block patched to None, because the flat test frame triggers the EMA9/21 cross removal. The two failing tests are intentional bug detectors (rehydrate key format, adapted R:R reason text).",
+  "rca of the issue": "rehydrate assumes key = 'SYM:STRAT:candle_ts', but _deep stores key = f'{candle_key}:{int(time.time())}' to keep a unique key per verdict. rsplit(':',1)[-1] therefore returns the decision timestamp. Repro: insert an executed signal with key 'EURUSD:FUNNEL:<cts>:<cts+3650>', call rehydrate, and funnel_opened['EURUSD'] == cts+3650 != cts. Mitigation: parts = key.split(':'); if len(parts) >= 4 and parts[2].isdigit(): candle = int(parts[2]); signal_keys.add(':'.join(parts[:3]))."
+}

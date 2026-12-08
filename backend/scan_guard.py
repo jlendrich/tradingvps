@@ -11,12 +11,17 @@ async def rehydrate(engine):
     """signal_keys (any verdict already given on a candle) and funnel_opened (pair traded on a candle) from the last 2 h of signals."""
     since = (datetime.now(timezone.utc) - timedelta(seconds=REHYDRATE_SEC)).isoformat()
     opened = engine.__dict__.setdefault("funnel_opened", {})
-    async for s in engine.db.signals.find({"created_at": {"$gte": since}}, {"key": 1, "symbol": 1, "executed": 1}):
+    async for s in engine.db.signals.find({"created_at": {"$gte": since}}, {"key": 1, "symbol": 1, "executed": 1, "ai_decision": 1}):
         key = s.get("key") or ""
         if key:
             engine.signal_keys.add(key)
-        if s.get("executed") and key.rsplit(":", 1)[-1].isdigit():
-            opened[s["symbol"]] = int(key.rsplit(":", 1)[-1])
+        parts = key.split(":")   # funnel keys: SYMBOL:STRATEGY:candle_ts:decision_ts
+        if len(parts) < 3 or not parts[2].isdigit():
+            continue
+        if s.get("ai_decision") == "BAJA_CONFIANZA" or s.get("executed"):   # same candle locks the in-memory funnel keeps
+            engine.signal_keys.add(":".join(parts[:3]))
+        if s.get("executed"):
+            opened[s["symbol"]] = int(parts[2])
 
 
 def candle_ts(tf: str, now: float = None) -> int:

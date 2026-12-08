@@ -44,7 +44,7 @@ RR_FREE_4H, RR_FREE_ENTRY, RANGE_ROOM_GAP_ATR = 0.60, 0.20, 0.2   # trend: no st
 PULLBACK_MID_ADX = 28     # orderly pullback: the confirmation timeframe may be neutral or pulling back, never trending against the side with ADX above this
 PULLBACK_ZONE_ATR = 0.9   # orderly pullback: the price must be testing the EMA20 / EMA50 / EMA200 of the entry timeframe or the EMA50 of the confirmation timeframe within this distance
 PULLBACK_EMA200_ATR = 0.3  # orderly pullback: the close may go past the entry EMA50, never more than this beyond the entry EMA200
-ADAPTED_RR = 1.35         # trend trade whose 1.6:1 hits a nearby zone: retried at 1.5:1 before giving up
+ADAPTED_RR = 1.35         # trend trade whose 1.6:1 hits a nearby zone: retried at 1.35:1 before giving up
 RANGE_SIDE = {"EXTREMO_OFERTA": "short", "EXTREMO_DEMANDA": "long"}
 RANGE_MTF_ADX = 20             # range edge vetoed when the structure tf, or the confirmation tf with ADX >= this, trends against the rebound
 TREND_RSI_MAX, TREND_RSI_MIN = 65.0, 36.0   # anti-chase: no long above / short below this RSI outside the range path
@@ -1009,7 +1009,7 @@ async def _deep(engine, settings, cand: dict, m: dict, frame: tuple, s1: dict) -
         return 0
     sig = {"side": side, "price": price, "sl": sl, "tp": tp, "strategy": STRATEGY, "atr": m["atr"], "score": 2, "key_ts": m["candle_ts"], "rr_target": rr,
            "reasons": [f"Filtro rápido: {cand['reason']}", f"Modelo potente ({res['confidence']}%): {res['reasoning']}"]
-                      + ([f"Contratendencia ({_tfs(m)[0].upper()} {m['mtf'][_tfs(m)[0]]['trend']})"] if counter else []) + [f"Objetivo exacto {rr:g}:1" + (" (R:R adaptado a 1.5:1 por zona cercana)" if adapted else "") + (" (rango, sin cierre parcial)" if ranging else f" (contratendencia con giro, sin cierre parcial, breakeven a +{COUNTER_BE_R:g} R)" if turned else "")],
+                      + ([f"Contratendencia ({_tfs(m)[0].upper()} {m['mtf'][_tfs(m)[0]]['trend']})"] if counter else []) + [f"Objetivo exacto {rr:g}:1" + (f" (R:R adaptado a {ADAPTED_RR:g}:1 por zona cercana)" if adapted else "") + (" (rango, sin cierre parcial)" if ranging else f" (contratendencia con giro, sin cierre parcial, breakeven a +{COUNTER_BE_R:g} R)" if turned else "")],
            "indicators": {k: m[k] for k in ("close", "ema20", "ema50", "ema200", "rsi", "macd_hist", "adx", "atr", "activity")}}
     if source == "atr":
         sig["atr_levels"] = (settings.atr_sl_mult, settings.atr_sl_mult * rr)

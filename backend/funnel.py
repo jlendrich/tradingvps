@@ -1027,7 +1027,7 @@ async def _deep(engine, settings, cand: dict, m: dict, frame: tuple, s1: dict) -
         return 0
     sig = {"side": side, "price": price, "sl": sl, "tp": tp, "strategy": STRATEGY, "atr": m["atr"], "score": 2, "key_ts": m["candle_ts"], "rr_target": rr,
            "reasons": [f"Filtro rápido: {cand['reason']}", f"Modelo potente ({res['confidence']}%): {res['reasoning']}"]
-                      + ([f"Contratendencia ({_tfs(m)[0].upper()} {m['mtf'][_tfs(m)[0]]['trend']})"] if counter else []) + [f"Objetivo exacto {rr:g}:1" + (" (R:R adaptado a 1.5:1 por zona cercana)" if adapted else "") + (" (rango, sin cierre parcial)" if ranging else f" (contratendencia con giro, sin cierre parcial, breakeven a +{COUNTER_BE_R:g} R)" if turned else "")],
+                      + ([f"Contratendencia ({_tfs(m)[0].upper()} {m['mtf'][_tfs(m)[0]]['trend']})"] if counter else []) + [f"Objetivo exacto {rr:g}:1" + (f" (R:R adaptado a {ADAPTED_RR:g}:1 por zona cercana)" if adapted else "") + (" (rango, sin cierre parcial)" if ranging else f" (contratendencia con giro, sin cierre parcial, breakeven a +{COUNTER_BE_R:g} R)" if turned else "")],
            "indicators": {k: m[k] for k in ("close", "ema20", "ema50", "ema200", "rsi", "macd_hist", "adx", "atr", "activity")}}
     if source == "atr":
         sig["atr_levels"] = (settings.atr_sl_mult, settings.atr_sl_mult * rr)
