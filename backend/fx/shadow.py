@@ -33,7 +33,7 @@ async def open_shadow(engine, signal_id: str, symbol: str, sig: dict, settings, 
     if undersized:  # keep the data point anyway: simulate the minimum lot and flag it
         lots = MIN_LOT
         margin = lots * SPECS[symbol]["contract"] * risk.base_usd(symbol, tickers, entry) / settings.leverage
-        real_risk = risk.min_lot_risk_pct(acc["equity"], entry, sl, symbol, tickers)
+        real_risk = risk.min_lot_risk_pct(acc["balance"], entry, sl, symbol, tickers)   # % of the account capital, like the sizing above
     doc = {"rule_id": rule_id, "signal_id": signal_id, "symbol": symbol, "side": sig["side"], "strategy": sig["strategy"], "timeframe": settings.timeframe, "horizon": "long" if sig["strategy"] == "fix_reversion" else "short",
            "kind": kind, "note": note[:200], "ai_confidence": ai_confidence, "ai_risk": ai_risk, "entry_price": entry, "qty": lots,
            "leverage": settings.leverage, "margin": margin, "risk_pct": real_risk, "undersized": undersized, "sl": sl, "tp": tp, "initial_sl": sl,

@@ -1,0 +1,29 @@
+{
+  "summary": "Backend-only review of 'risk per trade = N% of account CAPITAL (balance), not equity' for Bybit, HotForex and Pepperstone. Code review plus a new suite (tests/test_iter141_risk_on_capital.py, 18 tests) using accounts where balance != equity: Bybit paper (losing open position, equity < balance by 3000), Bybit REAL live_size (wallet_balance 10000 vs equity 6000, returns qty/margin/capital), REAL open_position (+ _log_sizing '% del capital 10000.00'), maker limit order (queue_entry -> live_size), Bybit funnel_shadow, maker _finish NO_EJECUTADA shadow, and FX paper/REAL/min-lot rejection/funnel shadows/undersized shadow for HFM + PEPPERSTONE. Found 1 leftover equity usage: fx/shadow.py:36 (undersized shadow risk_pct used acc['equity']). Fixed it (one line). Full suite: 1223 passed, 30 skipped (1205 before + 18 new). The flaky iter140 test is a test-isolation bug, not a product bug. I found the cause, reproduced it and fixed the test.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "fx/shadow.py open_shadow (undersized branch)", "issue": "real_risk = min_lot_risk_pct(acc['equity'], ...) still used equity. The shadow risk_pct was 5.0% instead of 2.5% with balance 200 / equity 100. FIXED -> acc['balance']."}
+    ]
+  },
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": ["/app/backend/tests/test_iter141_risk_on_capital.py", "/app/backend/tests/test_iter140_fx_stability.py", "/app/test_reports/pytest/iter141_full.xml"],
+  "action_items": [
+    "None blocking. Optional: rename the misleading param 'equity' to 'capital' in risk.position_size, fx/risk.position_size and fx/risk.min_lot_risk_pct (docstring of min_lot_risk_pct still says '% of equity'; fx position_size docstring says 'min_lot_max_risk % of equity'), and in shadow.open_shadow(…, equity: float) where callers now pass the balance.",
+    "Optional: Bybit shadow.open_shadow passes the balance as 'available' too (position_size(equity, equity, …)), so shadow sizing ignores used margin. This was already the case before (with equity) and is cosmetic for shadows."
+  ],
+  "critical_code_review_comments": [
+    "Verified that sizing uses the balance in: engine.py:600 live_size (wallet_balance, returns 'capital'), :656/:720 _log_sizing(size['capital']), :675/:680 paper (s['balance']), :905 funnel_shadow; maker.py:42 (via live_size) and :87 (acc['balance']); fx/engine_positions.py:420/423/428 REAL (info['balance']) and :475/:478/:483 paper (s['balance']); fx/shadow.py:30. grep found no other equity-based sizing (the remaining ['equity'] uses are reporting/drawdown/plan only).",
+    "Bybit REAL account_summary in live mode takes balance from wallet['wallet_balance'], so paper and REAL use the same definition of capital.",
+    "Daily-loss/drawdown logic still uses equity (day_start_equity, peak_equity). That is correct and left as is."
+  ],
+  "flaky_tests": [
+    {"test": "tests/test_iter140_fx_stability.py::TestSerializedRetries::test_gives_up_after_two_transient (and its siblings)", "rca": "The 'sleeps' fixture did monkeypatch.setattr(ai_advisor.asyncio, 'sleep', fake), which patches the GLOBAL asyncio.sleep. The session-scoped app_client (TestClient(server.app), first used in test_iter131/133/137) keeps an asyncio portal thread alive with background loops: fx/market.py:148 (~0.4 s gap), engine.py:248, fx/engine.py:184 and orderflow/engine.py:107. Their sleeps landed in the shared 'got' list (and spun without sleeping). Reproduced: with app_client warmed, the old fixture failed with sleeps == [0.38, 2, 5]. It has nothing to do with ai_advisor._gate.", "fix": "The fixture now patches a module-local proxy: monkeypatch.setattr(ai_advisor, 'asyncio', _AsyncioProxy()) with sleep overridden and every other attribute passed through to asyncio. 5/5 reruns with app_client warmed pass, and the full suite passes."}
+  ],
+  "updated_files": ["/app/backend/fx/shadow.py", "/app/backend/tests/test_iter141_risk_on_capital.py", "/app/backend/tests/test_iter140_fx_stability.py"],
+  "success_rate": {"backend": "100% (1223 passed, 30 skipped env) after the 1-line fx/shadow.py fix; 16/18 new tests passed before the fix", "frontend": "not tested (backend only)"},
+  "seed_data_creation": "None. All tests use throwaway pytest_iter141_* Mongo databases that are dropped on teardown. No bots started, no real broker calls.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run with: cd /app/backend && python3 -m pytest tests -n 0 -q. Fake engines: crypto.TradingEngine(db) + _new_account; FxEngine(db, HFM|PEPPERSTONE). Use eng.db (it is prefixed per profile) for FX collections, not the raw db. Never patch asyncio.sleep globally in tests: the session app_client portal thread runs background loops."
+}

@@ -44,7 +44,15 @@ class TestSerializedRetries:
 
         async def fake_sleep(s):
             got.append(s)
-        monkeypatch.setattr(ai_advisor.asyncio, "sleep", fake_sleep)
+
+        # patch a module-local proxy, NOT the global asyncio.sleep: the session app_client's portal thread runs background loops
+        # (fx/market.py, engine.py, orderflow/engine.py) whose sleeps would otherwise land in `got` (iter141 flaky RCA)
+        class _AsyncioProxy:
+            sleep = staticmethod(fake_sleep)
+
+            def __getattr__(self, name):
+                return getattr(asyncio, name)
+        monkeypatch.setattr(ai_advisor, "asyncio", _AsyncioProxy())
         return got
 
     def test_is_transient_matrix(self):
