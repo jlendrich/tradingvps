@@ -1,0 +1,14 @@
+{
+  "summary": "Retest of iteration_127 findings. Both fixes verified. (1) scan_guard.rehydrate reads candle_ts from the 3rd field of the funnel key (SYM:STRATEGY:candle_ts:decision_ts). It restores the candle key (first 3 fields) into signal_keys only for BAJA_CONFIANZA or executed signals, so a PASS stays re-evaluable, and it sets funnel_opened[symbol]=candle_ts for executed signals. (2) The fx/funnel.py and funnel.py reasons and RISK log now use f'{ADAPTED_RR:g}:1' (FX 1.35, crypto 1.5). test_iter140_fx_stability.py: 39/39 passed. Full suite (pytest tests -n 0): 1205 passed, 30 skipped (env), 0 failed. No bots started, no data modified.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": ["/app/backend/tests/test_iter140_fx_stability.py", "/app/test_reports/pytest/pytest_iter128.xml"],
+  "action_items": [],
+  "critical_code_review_comments": ["Optional cleanup: the funnel.py line-1010 comment still says 'retry at 1.5:1'. That is correct for crypto (ADAPTED_RR=1.5), so nothing needs to change."],
+  "updated_files": [],
+  "success_rate": {"backend": "100%", "frontend": "N/A (skipped per request)"},
+  "seed_data_creation": "none",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "iteration_127's 2 failures are fixed. The full suite baseline is 1205 passed and 30 skipped (env-dependent), about 76 s with -n 0."
+}
