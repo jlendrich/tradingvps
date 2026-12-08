@@ -47,7 +47,7 @@ def round_lots(lots: float, lot: dict = None) -> float:
 
 def position_size(equity: float, available: float, risk_pct: float, entry: float, sl: float, leverage: int, symbol: str, tickers: dict,
                   min_lot_max_risk: float = 0.0, lot: dict = None, costs=None):
-    """Returns (lots, margin_usd, real_risk_pct). Risk = equity × risk% lost if SL is hit; margin = notional / leverage.
+    """Returns (lots, margin_usd, real_risk_pct). Risk = account capital (balance, passed as `equity`) × risk% lost if SL is hit; margin = notional / leverage.
     If the ideal size is below the minimum lot, the minimum is used when its risk stays ≤ min_lot_max_risk % of equity.
     `lot` = {min, step, max, contract?} from the broker (REAL mode); defaults to HFM 0.01 lots."""
     dist = abs(entry - sl)

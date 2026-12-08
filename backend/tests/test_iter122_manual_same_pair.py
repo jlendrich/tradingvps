@@ -58,7 +58,7 @@ def _live(eng, qty=2.0):
     eng.live, eng.broker = True, Broker()
 
     async def size(symbol, entry, sl, risk_pct, leverage):
-        return {"qty": qty, "margin": 1.0, "equity": 10_000.0}
+        return {"qty": qty, "margin": 1.0, "capital": 10_000.0}
     eng.live_size, eng._log_sizing = size, _noop
     return eng.broker
 

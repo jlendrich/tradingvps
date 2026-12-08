@@ -597,19 +597,19 @@ class TradingEngine:
         w = await self.broker.wallet(max_age=0)
         lot = await self.broker.lot(symbol)
         inst = await self.broker.client.instrument(symbol)
-        qty, margin = position_size(w["equity"], w["available"], risk_pct, entry, sl, leverage, lot=lot, min_notional=float(inst.get("min_notional") or 5))
+        qty, margin = position_size(w["wallet_balance"], w["available"], risk_pct, entry, sl, leverage, lot=lot, min_notional=float(inst.get("min_notional") or 5))
         if qty <= 0 or margin < 1:
             await self.log("RISK", f"{symbol}: tamaño por debajo del lote mínimo de Bybit ({lot[0]}) o margen insuficiente")
             self._open_fail = f"tamaño por debajo del lote mínimo de Bybit ({lot[0]}) o margen insuficiente"
             return None
-        return {"qty": qty, "margin": margin, "equity": w["equity"]}
+        return {"qty": qty, "margin": margin, "capital": w["wallet_balance"]}   # risk % of the account capital (wallet balance), not of the floating equity
 
-    async def _log_sizing(self, symbol, sig, qty, equity, risk_pct, entry, sl, tp):
+    async def _log_sizing(self, symbol, sig, qty, capital, risk_pct, entry, sl, tp):
         k = sig.get("atr_levels")
         loss = (abs(entry - sl) + stop_cost(entry, sl)) * qty
-        real = loss / equity * 100 if equity else 0
+        real = loss / capital * 100 if capital else 0
         capped = " · REDUCIDO por margen/apalancamiento o lote" if real < risk_pct * 0.9 else ""
-        await self.log("RISK", f"{symbol}: tamaño {qty:.6g} · pérdida en el SL {loss:.2f} USDT = {real:.2f}% de la equidad {equity:.2f} (objetivo {risk_pct:g}%, comisiones incluidas){capped} · "
+        await self.log("RISK", f"{symbol}: tamaño {qty:.6g} · pérdida en el SL {loss:.2f} USDT = {real:.2f}% del capital {capital:.2f} (objetivo {risk_pct:g}%, comisiones incluidas){capped} · "
                                f"ATR {sig['atr']:.6g}" + (f" · SL {k[0]:g}×ATR · TP {k[1]:g}×ATR" if k else "") + f" · entrada {entry:.6g} · SL {sl:.6g} · TP {tp:.6g}")
 
     async def open_position(self, symbol: str, sig: dict, settings: Settings, signal_id: str, risk_factor: float = 1.0, risk_reason: str = "noticias",
@@ -653,7 +653,7 @@ class TradingEngine:
                         size = await self.live_size(symbol, entry, sl, risk_pct, settings.leverage)
                         if not size:
                             return None
-                        await self._log_sizing(symbol, sig, size["qty"], size["equity"], risk_pct, entry, sl, tp)
+                        await self._log_sizing(symbol, sig, size["qty"], size["capital"], risk_pct, entry, sl, tp)
                         r = await self.broker.open(symbol, sig["side"], size["qty"], sl, None if cross else tp, settings.leverage)
                     except Exception as e:
                         await self.log("ERROR", f"{symbol}: orden REAL rechazada por Bybit · {str(e)[:160]}")
@@ -672,12 +672,12 @@ class TradingEngine:
                     await self.log("RISK", f"{symbol}: orden enviada (id {r['order_id']}) pero sin confirmación de llenado · se sincronizará con Bybit")
             else:
                 s = await self.account_summary()
-                qty, margin = position_size(s["equity"], s["available"], risk_pct, entry, sl, settings.leverage, symbol)
+                qty, margin = position_size(s["balance"], s["available"], risk_pct, entry, sl, settings.leverage, symbol)   # capital, not equity
                 if qty <= 0 or margin < 1:
                     await self.log("RISK", f"{symbol}: tamaño por debajo del lote mínimo de Bybit o margen insuficiente · aumenta capital o riesgo")
                     self._open_fail = "tamaño por debajo del lote mínimo de Bybit o margen insuficiente"
                     return None
-                await self._log_sizing(symbol, sig, qty, s["equity"], risk_pct, entry, sl, tp)
+                await self._log_sizing(symbol, sig, qty, s["balance"], risk_pct, entry, sl, tp)
                 fee = entry * qty * fee_rate
                 pos = Position(symbol=symbol, side=sig["side"], strategy=sig["strategy"], rr_target=sig.get("rr_target"), entry_price=entry, qty=qty, initial_qty=qty,
                                leverage=settings.leverage, margin=margin, sl=sl, tp=tp, initial_sl=sl, atr=sig["atr"],
@@ -717,7 +717,7 @@ class TradingEngine:
             size = await self.live_size(symbol, entry, sl, risk_pct, settings.leverage)
             if not size:
                 return None
-            await self._log_sizing(symbol, sig, size["qty"], size["equity"], risk_pct, entry, sl, tp)
+            await self._log_sizing(symbol, sig, size["qty"], size["capital"], risk_pct, entry, sl, tp)
             r = await self.broker.open(symbol, sig["side"], size["qty"], sl, tp, settings.leverage)
         except Exception as e:
             await self.log("ERROR", f"{symbol}: orden REAL rechazada por Bybit · {str(e)[:160]}")
@@ -902,7 +902,7 @@ class TradingEngine:
         return bool(pos), self._open_fail or "apertura cancelada"
 
     async def funnel_shadow(self, signal_id: str, symbol: str, sig: dict, settings: Settings, kind: str, acc: dict, confidence: int, rule_id: str = None):
-        await open_shadow(self, signal_id, symbol, sig, settings, kind, acc["equity"], ai_confidence=confidence, rule_id=rule_id)
+        await open_shadow(self, signal_id, symbol, sig, settings, kind, acc["balance"], ai_confidence=confidence, rule_id=rule_id)
 
     async def _exit_on_cross(self, symbol: str, df, i: int):
         """Strategy exits decided at candle close (ema_cross / ema_test: the EMAs crossed back against the position)."""

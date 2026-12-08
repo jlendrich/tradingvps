@@ -84,7 +84,7 @@ async def _finish(engine, d: dict, fill: dict = None, entry_type: str = "maker")
                                      horizon=d.get("horizon", "short"), entry_type=entry_type, fill=fill)
     if not pos:
         acc = await engine.account_summary()
-        await open_shadow(engine, d["signal_id"], d["symbol"], d["sig"], settings, "NO_EJECUTADA", acc["equity"], risk_factor=d["risk_factor"], horizon=d.get("horizon", "short"))
+        await open_shadow(engine, d["signal_id"], d["symbol"], d["sig"], settings, "NO_EJECUTADA", acc["balance"], risk_factor=d["risk_factor"], horizon=d.get("horizon", "short"))
     return pos
 
 

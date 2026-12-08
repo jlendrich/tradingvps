@@ -379,9 +379,9 @@ class PositionsMixin:
         """One position per pair; with `dual_pair` (HotForex) the Test cruce EMA and the normal strategies are counted separately."""
         return any(p["symbol"] == symbol and (not self.profile.dual_pair or (p.get("exit_mode") == "cross") == cross) for p in open_docs)
 
-    async def _log_sizing(self, symbol, sig, lots, equity, real_risk, entry, sl, tp):
+    async def _log_sizing(self, symbol, sig, lots, capital, real_risk, entry, sl, tp):
         k, f = sig.get("atr_levels"), lambda v: fmt_price(symbol, v)  # noqa: E731
-        await self.log("RISK", f"{symbol}: tamaño {lots:.2f} lotes · equidad {equity:.2f} · riesgo real {real_risk:g}% · stop {pips(symbol, abs(entry - sl)):.1f} pips · "
+        await self.log("RISK", f"{symbol}: tamaño {lots:.2f} lotes · capital {capital:.2f} · riesgo real {real_risk:g}% · stop {pips(symbol, abs(entry - sl)):.1f} pips · "
                                f"ATR {f(sig['atr'])}" + (f" · SL {k[0]:g}×ATR · TP {k[1]:g}×ATR" if k else "") + f" · entrada {f(entry)} · SL {f(sl)} · TP {f(tp)}")
 
     async def open_position(self, symbol: str, sig: dict, settings: FxSettings, signal_id: str, risk_factor: float = 1.0,
@@ -417,15 +417,15 @@ class PositionsMixin:
                         return None, f"la cuenta {self.bk} no permite operar"
                     lot = await self.broker.lot(symbol)
                     leverage = info["leverage"] or settings.leverage
-                    lots, margin, real_risk = risk.position_size(info["equity"], info["available"], risk_pct, entry, sl, leverage, symbol, tickers,
+                    lots, margin, real_risk = risk.position_size(info["balance"], info["available"], risk_pct, entry, sl, leverage, symbol, tickers,
                                                                  settings.min_lot_max_risk, lot, costs=self.costs)
                     if lots <= 0 or margin < 1:
-                        need = risk.min_lot_risk_pct(info["equity"], entry, sl, symbol, tickers, lot["min"])
-                        reason = (f"tamaño por debajo del lote mínimo del bróker ({lot['min']:g}): con este stop arriesga el {need}% de la equidad real "
+                        need = risk.min_lot_risk_pct(info["balance"], entry, sl, symbol, tickers, lot["min"])
+                        reason = (f"tamaño por debajo del lote mínimo del bróker ({lot['min']:g}): con este stop arriesga el {need}% del capital real "
                                   f"(objetivo {risk_pct:g}%, tope {settings.min_lot_max_risk:g}%)")
                         await self.log("RISK", f"{symbol}: {reason}")
                         return None, reason
-                    await self._log_sizing(symbol, sig, lots, info["equity"], real_risk, entry, sl, tp)
+                    await self._log_sizing(symbol, sig, lots, info["balance"], real_risk, entry, sl, tp)
                     r = await self.broker.open(symbol, sig["side"], lots, sl, None if cross else tp)
                 except BridgeError as e:
                     if e.kind == "unknown":
@@ -472,15 +472,15 @@ class PositionsMixin:
             else:
                 leverage = settings.leverage
                 s = await self.account_summary()
-                lots, margin, real_risk = risk.position_size(s["equity"], s["available"], risk_pct, entry, sl, settings.leverage, symbol, tickers,
+                lots, margin, real_risk = risk.position_size(s["balance"], s["available"], risk_pct, entry, sl, settings.leverage, symbol, tickers,
                                                              settings.min_lot_max_risk, costs=self.costs)
                 if lots <= 0 or margin < 1:
-                    need = risk.min_lot_risk_pct(s["equity"], entry, sl, symbol, tickers)
-                    reason = (f"tamaño por debajo del lote mínimo (0.01): con este stop el lote mínimo arriesga el {need}% de la equidad "
+                    need = risk.min_lot_risk_pct(s["balance"], entry, sl, symbol, tickers)
+                    reason = (f"tamaño por debajo del lote mínimo (0.01): con este stop el lote mínimo arriesga el {need}% del capital "
                               f"(objetivo {risk_pct:g}%, tope con lote mínimo {settings.min_lot_max_risk:g}%) · sube el capital, el tope o usa una temporalidad menor")
                     await self.log("RISK", f"{symbol}: {reason}")
                     return None, reason
-                await self._log_sizing(symbol, sig, lots, s["equity"], real_risk, entry, sl, tp)
+                await self._log_sizing(symbol, sig, lots, s["balance"], real_risk, entry, sl, tp)
                 fee = risk.spread_cost(symbol, lots, tickers)
                 pos = Position(symbol=symbol, side=sig["side"], strategy=sig["strategy"], rr_target=sig.get("rr_target"), entry_price=entry, qty=lots, initial_qty=lots, leverage=settings.leverage,
                                margin=margin, sl=sl, tp=tp, initial_sl=sl, atr=sig["atr"], fees=fee, mark_price=price, signal_id=signal_id, expires_at=expires_at, horizon=horizon,
