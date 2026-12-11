@@ -48,6 +48,7 @@ class FxEngine(FeedMixin, AccountMixin, PositionsMixin, SignalsMixin):
         self.next_scan_ts = None
         self.analysis = {}
         self.signal_keys = set()
+        self.pass_keys = set()
         self.scan_event = asyncio.Event()
         self.tasks = []
         self._last_snapshot = 0.0
@@ -123,9 +124,20 @@ class FxEngine(FeedMixin, AccountMixin, PositionsMixin, SignalsMixin):
         if not await self.db.account.find_one({"_id": "main"}):
             await self._new_account()
         self.running = (await self.get_settings()).bot_running
-        async for s in self.db.signals.find({}, {"key": 1}).sort("_id", -1).limit(500):
-            if s.get("key"):
-                self.signal_keys.add(s["key"])
+        async for s in self.db.signals.find({}, {"key": 1, "ai_decision": 1}).sort("_id", -1).limit(500):
+            k = s.get("key")
+            if not k:
+                continue
+            parts = k.split(":")
+            ck = ":".join(parts[:3]) if len(parts) >= 3 and parts[1] == "ai_funnel" else k
+            dec = s.get("ai_decision")
+            if dec == "PASS":
+                self.pass_keys.add(ck)
+            elif dec == "BAJA_CONFIANZA":
+                self.signal_keys.add(ck)
+                self.signal_keys.add(k)
+            else:
+                self.signal_keys.add(k)
         await scan_guard.rehydrate(self)
         await self.log("INFO", f"Motor {self.bl} iniciado · datos {'del bróker ' + self.bk + ' (puente MT)' if self.live else 'Yahoo Finance (bróker si el puente está conectado)'} · mercado {'ABIERTO' if market_open() else 'CERRADO'} · bot {'ACTIVO' if self.running else 'DETENIDO'}")
         self.tasks = [asyncio.create_task(self._monitor_loop()), asyncio.create_task(self._scan_loop())]

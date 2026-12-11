@@ -17,6 +17,7 @@ from models import Signal, now_iso
 from ai_advisor import _chat, _ask, _cfg, parse_json, label
 from fx.ai_funnel import fast_cfg
 from fx.symbols import SPECS
+from fx import filters as fx_filters, risk as fx_risk
 import ai_rules
 import trade_guard
 
@@ -29,7 +30,9 @@ TF_SECONDS = {"1m": 60, "5m": 300, "15m": 900, "30m": 1800, "1h": 3600, "4h": 14
 TRIGGER_DELAY_SEC = 5   # the funnel fires 5 s after the close (UTC) of the candle of the bot's timeframe, once the exchange/broker has published it
 MTF_BY_TF = {"1h": ("1d", "4h"), "4h": ("1d", "4h")}   # entry timeframe → (structure, confirmation); every lower timeframe uses 4H / 1H
 MTF_DEFAULT = ("4h", "1h")
-MIN_ADX, MIN_VOLUME, FX_MIN_VOLUME = 15, 0.45, 0.25   # FX 1h: the 20-candle volume mean includes London/NY, so Tokyo reads 0.25-0.48×
+MIN_ADX, TREND_MIN_ADX, MIN_VOLUME, FX_MIN_VOLUME = 15, 18.0, 0.45, 0.25   # FX trend requires ADX >= 18 when range trading is disabled; 15 kept for range_trading_enabled=True
+NEWS_BEFORE_MIN, NEWS_AFTER_MIN = 60, 15   # FX red-news entry blackout: 60 min before, 15 min after (saves Gemini tokens before CPI/NFP/FOMC)
+MIN_LOT_STOP_ATR = 0.85   # conservative minimum technical stop used in Stage 0 to check 0.01-lot risk viability vs min_lot_max_risk
 OVEREXT_RSI, OVEREXT_ATR = (32, 68), 2.0   # late entries: RSI beyond these and price further than 2 ATR from the EMA20 (rich engines)
 SL_BUFFER_ATR = 0.15                        # safety margin added behind an AI stop (rich engines)
 SWING_BARS, RANGE_BARS, RANGE_CROSSES = 20, 15, 5
@@ -170,20 +173,24 @@ def coerce_confidence(v) -> int:
 
 # ---------- stage 0 ----------
 def zones(df: pd.DataFrame, i: int, atr: float, price: float, k: int = 5, lookback: int = 150) -> dict:
-    """Nearest demand zone below and supply zone above the price: clusters of swing lows / highs (≥2 touches within 0.5 ATR weigh more)."""
-    lo, hi = df["low"].values, df["high"].values
+    """Nearest virgin demand zone below and supply zone above the price: clusters of unbroken swing lows / highs (≥2 touches within 0.5 ATR weigh more)."""
+    if not atr > 0:
+        return {"demand": None, "supply": None}
+    lo, hi, cl = df["low"].values, df["high"].values, df["close"].values
     start = max(k, i - lookback)
-    lows = [float(lo[j]) for j in range(start, i - k + 1) if lo[j] <= lo[j - k:j + k + 1].min()]
-    highs = [float(hi[j]) for j in range(start, i - k + 1) if hi[j] >= hi[j - k:j + k + 1].max()]
+    lows = [float(lo[j]) for j in range(start, i - k + 1)
+            if lo[j] <= lo[j - k:j + k + 1].min() and (j >= i or cl[j + 1:i + 1].min() >= lo[j] - 0.25 * atr)]
+    highs = [float(hi[j]) for j in range(start, i - k + 1)
+             if hi[j] >= hi[j - k:j + k + 1].max() and (j >= i or cl[j + 1:i + 1].max() <= hi[j] + 0.25 * atr)]
 
     def nearest(levels: list, below: bool):
         side = sorted((x for x in levels if (x < price if below else x > price)), key=lambda x: abs(price - x))
         if not side:
             return None
         base = side[0]
-        touches = [x for x in levels if abs(x - base) <= 0.5 * atr]
+        touches = [x for x in side if abs(x - base) <= 0.5 * atr]
         return {"low": round(min(touches), 8), "high": round(max(touches), 8), "touches": len(touches), "dist_atr": round(abs(price - base) / atr, 2)}
-    return {"demand": nearest(lows, True), "supply": nearest(highs, False)} if atr > 0 else {"demand": None, "supply": None}
+    return {"demand": nearest(lows, True), "supply": nearest(highs, False)}
 
 
 def _rich(df: pd.DataFrame, i: int, atr: float, price: float, activity: pd.Series = None) -> dict:
@@ -336,19 +343,69 @@ def _raw_edge(m: dict) -> str | None:
     return None
 
 
-def stage0(m: dict) -> str | None:
+def stage0(m: dict, range_enabled: bool = None) -> str | None:
     """Deterministic filter: a flat or quiet pair is not worth an AI call, unless it sits on a tested edge of its range. Returns the discard reason."""
     if not m["atr"] > 0:
         return "sin ATR válido"
     if m.get("spread", 0) / m["atr"] > SPREAD_ATR_MAX:
         return f"spread alto frente al ATR ({m['spread'] / m['atr'] * 100:.0f}% > {SPREAD_ATR_MAX * 100:.0f}%)"
-    if m.get("range_edge"):
+    if range_enabled is None:
+        r_on = bool(m["range_trading_enabled"]) if "range_trading_enabled" in m else bool(m.get("range_edge"))
+    else:
+        r_on = bool(range_enabled)
+    if r_on and m.get("range_edge"):
         if m.get("activity_kind") == "volumen" and m.get("activity", 1) < RANGE_MIN_ACTIVITY:
             return f"borde de rango sin actividad (volumen {m['activity']}× < {RANGE_MIN_ACTIVITY}×)"
         return None
-    why, edge = trend_gate(m), _raw_edge(m)
+    min_adx = MIN_ADX if r_on else TREND_MIN_ADX
+    why, edge = trend_gate(m, min_adx), (_raw_edge(m) if r_on else None)
     lock = edge and range_ema_lock(m, edge)
     return f"{why} · {lock}" if why and lock else why
+
+
+def min_lot_stage0_block(symbol: str, atr: float, settings, acc: dict, tickers: dict = None, price: float = None) -> str | None:
+    """Stage-0 lot-size viability: if 0.01 lots with a conservative 0.85×ATR stop already exceeds min_lot_max_risk (% of capital), discard before AI."""
+    cap = float(getattr(settings, "min_lot_max_risk", 0) or 0)
+    if cap <= 0 or not atr > 0 or symbol not in SPECS:
+        return None
+    acc = acc or {}
+    capital = float(acc.get("balance") or acc.get("equity") or 0)
+    if capital <= 0:
+        return None
+    tks = dict(tickers or {})
+    if price and symbol not in tks:
+        tks[symbol] = {"price": price}
+    risk_usd = (MIN_LOT_STOP_ATR * atr) * fx_risk.usd_per_unit(symbol, fx_risk.MIN_LOT, tks)
+    risk_pct = risk_usd / capital * 100.0
+    if risk_pct > cap:
+        return f"lote mínimo {fx_risk.MIN_LOT:g} excede riesgo máximo para ATR actual ({risk_pct:.2f}% > {cap:g}% con SL mín. {MIN_LOT_STOP_ATR:g}×ATR)"
+    return None
+
+
+def seasonality_stage0_block(symbol: str, m: dict, settings, now: datetime = None) -> str | None:
+    """Stage-0 seasonality pre-filter: when seasonality_bias is active and `symbol` is in seasonality_block_pairs, discard before Stage 1
+    if the intraday seasonal bias opposes the only direction supported by the pair's trend/MTF structure (and no confirmed turn supports the allowed side)."""
+    if not getattr(settings, "seasonality_bias", False):
+        return None
+    blocked = getattr(settings, "seasonality_block_pairs", None) or ()
+    if symbol not in blocked or symbol not in SPECS:
+        return None
+    s_bias = fx_filters.seasonality_bias(symbol, now)
+    if s_bias == "both":
+        return None
+    if m.get("turn") and TURN_SIDE.get(m["turn"]) == s_bias:
+        return None
+    want = FAST_CROSS_SIDE[s_bias]
+    opp = "short" if s_bias == "long" else "long"
+    tfs = _tfs(m)
+    if tfs:
+        trends = ((m["mtf"].get(tfs[0]) or {}).get("trend"), (m["mtf"].get(tfs[1]) or {}).get("trend"))
+        if want in trends:
+            return None
+        return fx_filters.seasonality_block(symbol, opp, settings, now)
+    if m.get("trend") in (want, "MIXTA", None):
+        return None
+    return fx_filters.seasonality_block(symbol, opp, settings, now)
 
 
 def swing_block(m: dict, side: str, price: float, tp: float) -> str | None:
@@ -362,10 +419,11 @@ def swing_block(m: dict, side: str, price: float, tp: float) -> str | None:
             f"el objetivo necesita {(tp - price) * d / atr:.2f} ATR y exigiría romperlo")
 
 
-def trend_gate(m: dict) -> str | None:
+def trend_gate(m: dict, min_adx: float = None) -> str | None:
     """ADX / volume reason that keeps a pair out of the trend path."""
-    if m["adx"] < MIN_ADX:
-        return f"sin tendencia (ADX {m['adx']} < {MIN_ADX})"
+    floor = MIN_ADX if min_adx is None else min_adx
+    if m["adx"] < floor:
+        return f"sin tendencia (ADX {m['adx']} < {floor:g})"
     vmin = FX_MIN_VOLUME if m.get("market_kind") == "fx" else MIN_VOLUME
     if m["activity_kind"] == "volumen" and m["activity"] < vmin:   # forex on Yahoo data has no reliable volume: ADX only
         return f"volumen débil ({m['activity']}× < {vmin}×)"
@@ -740,6 +798,13 @@ def _ticker(engine, symbol: str) -> dict:
     return f(symbol) if f else engine.market.tickers.get(symbol, {})
 
 
+def _news_blocking(kind: str, symbol: str):
+    try:
+        return trade_guard.calendar.blocking(kind, symbol, before_minutes=NEWS_BEFORE_MIN, after_minutes=NEWS_AFTER_MIN)
+    except TypeError:
+        return trade_guard.calendar.blocking(kind, symbol)
+
+
 async def run(engine, settings) -> int:
     """One funnel cycle. Returns the number of BUY/SELL decisions of stage 2."""
     kind, tf = engine.guard_kind, settings.timeframe
@@ -756,7 +821,9 @@ async def run(engine, settings) -> int:
             m = metrics(df, i, has_volume, price, getattr(engine, "funnel_rich", False))
             m["spread"] = _ticker(engine, symbol).get("spread") or SPECS.get(symbol, {}).get("spread", 0.0)
             m["tf"], m["market_kind"] = tf, kind
-            m["range_edge"] = range_edge(m)
+            range_on = bool(getattr(settings, "range_trading_enabled", False))
+            m["range_trading_enabled"] = range_on
+            m["range_edge"] = range_edge(m) if range_on else None
             if minute is not None:   # follow-up scan: the forming candle goes along, labelled, next to the closed-candle metrics
                 m["live"] = live_candle(df, i, tf, m["atr"], price, minute)
             rows[symbol], frames[symbol] = m, (df, i, has_volume)
@@ -781,21 +848,32 @@ async def run(engine, settings) -> int:
     await _say(engine, "gate", "SCAN", f"Embudo IA activo · ventana «{hours['window']}» · {state['free']} hueco(s) libre(s)")
 
     eligible, dropped = {}, []
+    range_on = bool(getattr(settings, "range_trading_enabled", False))
+    tickers = getattr(engine, "tickers", None) or getattr(getattr(engine, "market", None), "tickers", None) or {}
     for symbol, m in rows.items():
         if symbol in state["open"]:
             continue
-        if _key(symbol, m["candle_ts"]) in getattr(engine, "signal_keys", ()):   # stage 2 already gave this candle BAJA_CONFIANZA (shadow open): no re-roll until it closes
+        ck = _key(symbol, m["candle_ts"])
+        if ck in getattr(engine, "signal_keys", ()):   # stage 2 already gave this candle BAJA_CONFIANZA (shadow open): no re-roll until it closes
             _note(engine, symbol, 0, "DESCARTADO", f"Ya evaluado en esta vela de {tf} (BAJA_CONFIANZA con operación sombra) · sin re-evaluación hasta el próximo cierre")
+            continue
+        if ck in getattr(engine, "pass_keys", ()):   # stage 2 already gave this candle PASS: no follow-up re-evaluation until the candle closes
+            _note(engine, symbol, 0, "DESCARTADO", f"Ya evaluado en esta vela de {tf} (PASS de Etapa 2) · sin re-evaluación hasta el próximo cierre")
             continue
         if tf in FOLLOW_UPS and engine.__dict__.get("funnel_opened", {}).get(symbol) == m["candle_ts"]:   # already traded on this candle: no follow-up re-evaluation
             _note(engine, symbol, 0, "DESCARTADO", f"Ya se abrió una operación en este par durante esta vela de {tf} · sin re-evaluación hasta el próximo cierre")
             continue
-        ev = trade_guard.calendar.blocking(kind, symbol)
+        ev = _news_blocking(kind, symbol)
         if ev:
             _note(engine, symbol, 0, "NOTICIAS", f"Bloqueado por evento rojo: {trade_guard.event_label(ev)}")
-            await _say(engine, f"news:{symbol}", "RISK", f"{symbol}: sin entradas por evento rojo ({trade_guard.event_label(ev)}) · ±{trade_guard.BEFORE_MIN} min")
+            await _say(engine, f"news:{symbol}", "RISK", f"{symbol}: sin entradas por evento rojo ({trade_guard.event_label(ev)}) · {NEWS_BEFORE_MIN} min antes / {NEWS_AFTER_MIN} min después")
             continue
         why = stage0(m)
+        if why:
+            _note(engine, symbol, 0, "DESCARTADO", why)
+            dropped.append(f"{symbol} ({why})")
+            continue
+        why = min_lot_stage0_block(symbol, m["atr"], settings, state["acc"], tickers, m.get("price"))
         if why:
             _note(engine, symbol, 0, "DESCARTADO", why)
             dropped.append(f"{symbol} ({why})")
@@ -822,6 +900,11 @@ async def run(engine, settings) -> int:
                     _note(engine, symbol, 0, "DESCARTADO", veto)
                     dropped.append(f"{symbol} ({veto})")
                     continue
+        why = seasonality_stage0_block(symbol, m, settings)
+        if why:
+            _note(engine, symbol, 0, "DESCARTADO", why)
+            dropped.append(f"{symbol} ({why})")
+            continue
         why = overext_discard(m, (m.get("mtf") or {}).get(tfs[0], {}).get("trend"))
         if why:
             _note(engine, symbol, 0, "DESCARTADO", why)
@@ -874,6 +957,7 @@ async def run(engine, settings) -> int:
                 await engine.log("RISK", f"{c['symbol']}: candidato {why} · descartado sin IA potente")
                 continue
             why = (trend_entry_block(eligible[c["symbol"]], c, ext) or fx_daily_block(eligible[c["symbol"]], c)
+                   or fx_filters.seasonality_block(c["symbol"], c["side"], settings)
                    or (c.get("range_edge") and await range_wear_block(engine, c["symbol"], c["side"], tf)) or await sl_cooldown(engine, c["symbol"], c["side"], tf))
             if why:
                 s1["candidates"].remove(c)
@@ -904,7 +988,7 @@ async def run(engine, settings) -> int:
     deep_at = engine.__dict__.setdefault("funnel_deep_at", {})
     cooldown = min(DEEP_COOLDOWN_SEC, follow[0] - 30) if follow[1] else DEEP_COOLDOWN_SEC   # follow-up scans may be exactly 5 min apart: none may be swallowed
     for cand in s1["candidates"][:limit]:
-        if cand["symbol"] not in eligible or time.time() - deep_at.get(cand["symbol"], 0) < cooldown:
+        if cand["symbol"] not in eligible or _key(cand["symbol"], eligible[cand["symbol"]]["candle_ts"]) in getattr(engine, "pass_keys", ()) or time.time() - deep_at.get(cand["symbol"], 0) < cooldown:
             continue
         deep_at[cand["symbol"]] = time.time()
         try:
@@ -963,13 +1047,15 @@ async def _deep(engine, settings, cand: dict, m: dict, frame: tuple, s1: dict) -
         if res["rule"]:
             await ai_rules.hit(engine.db, res["rule"]["id"])
             await _rule_shadow(engine, settings, cand, m, res, str(ins.inserted_id), candle_key, state["acc"])
+        engine.__dict__.setdefault("pass_keys", set()).add(candle_key)
         await engine.log("AI_EVAL", f"{symbol}: PASS del modelo potente · confianza {res['confidence']}%" + (f" · regla «{res['rule']['text'][:80]}»" if res["rule"] else "") + f" · {res['reasoning'][:220]}{tail}")
         return 0
     side = "long" if res["decision"] == "BUY" else "short"
     price = _price(engine, symbol, m["price"])
     d = 1 if side == "long" else -1
-    edge = cand.get("range_edge") if RANGE_SIDE.get(cand.get("range_edge")) == side else None
-    ranging = bool(edge or m.get("regime"))
+    range_on = bool(getattr(settings, "range_trading_enabled", False))
+    edge = (cand.get("range_edge") if RANGE_SIDE.get(cand.get("range_edge")) == side else None) if range_on else None
+    ranging = bool(edge or m.get("regime")) if range_on else False
     turned = not ranging and counter_turn(m, side)   # third target path: counter-trend with a confirmed turn
     rr = RANGE_RR if ranging else COUNTER_RR if turned else TREND_RR
     dg = engine.funnel_digits(symbol)
@@ -981,6 +1067,7 @@ async def _deep(engine, settings, cand: dict, m: dict, frame: tuple, s1: dict) -
         why = f"PASS por spread excesivo frente al stop ({m['spread'] / dist * 100:.0f}% del SL)"
         await _record(engine, cand, m, res, s1, tf, threshold, "PASS", key, why)
         _note(engine, symbol, 2, "PASS", why, res["confidence"])
+        engine.__dict__.setdefault("pass_keys", set()).add(candle_key)
         await engine.log("RISK", f"{symbol}: {res['decision']} · {why}")
         return 0
     tp = price + d * rr * dist   # exact reward:risk from the final stop; the position size still comes from risk_per_trade and that stop
@@ -999,6 +1086,7 @@ async def _deep(engine, settings, cand: dict, m: dict, frame: tuple, s1: dict) -
         why = f"{res['decision']} · PASS por {why}"
         _note(engine, symbol, 2, "PASS", why, res["confidence"])
         await _record(engine, cand, m, res, s1, tf, threshold, "PASS", key, why)
+        engine.__dict__.setdefault("pass_keys", set()).add(candle_key)
         await engine.log("RISK", f"{symbol}: {why} · confianza {res['confidence']}%{tail}")
         return 0
     approved = res["confidence"] >= threshold

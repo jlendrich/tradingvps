@@ -156,12 +156,14 @@ class RedCalendar:
         logger.info(f"calendario rojo actualizado · {len(events)} eventos de alto impacto esta semana")
         return True
 
-    def blocking(self, kind: str, symbol: str, now: datetime = None):
-        """The red event whose ±15 min window contains `now` for this pair, if any."""
+    def blocking(self, kind: str, symbol: str, now: datetime = None, before_minutes: int = None, after_minutes: int = None):
+        """The red event whose [before_minutes, after_minutes] window (default ±15 min) contains `now` for this pair, if any."""
         now = _utc(now)
+        before = BEFORE_MIN if before_minutes is None else before_minutes
+        after = AFTER_MIN if after_minutes is None else after_minutes
         for e in self.events:
             t = datetime.fromisoformat(e["time"])
-            if t - timedelta(minutes=BEFORE_MIN) <= now <= t + timedelta(minutes=AFTER_MIN) and affects(kind, symbol, e["country"]):
+            if t - timedelta(minutes=before) <= now <= t + timedelta(minutes=after) and affects(kind, symbol, e["country"]):
                 return e
         return None
 
@@ -187,14 +189,16 @@ def event_label(e: dict) -> str:
     return f"{e['country']} · {e['title']} · {datetime.fromisoformat(e['time']).astimezone(NY).strftime('%H:%M')} NY"
 
 
-def entry_block(kind: str, symbol: str, now: datetime = None):
+def entry_block(kind: str, symbol: str, now: datetime = None, before_minutes: int = None, after_minutes: int = None):
     """(reason, code) that forbids a new automatic entry right now, or (None, None)."""
     if not in_hours(kind, now):
         st = hours_status(kind, now)
         return f"fuera del horario operativo · próxima ventana {st['next_window'] or 'n/d'}", "HORARIO"
-    e = calendar.blocking(kind, symbol, now)
+    before = BEFORE_MIN if before_minutes is None else before_minutes
+    after = AFTER_MIN if after_minutes is None else after_minutes
+    e = calendar.blocking(kind, symbol, now, before_minutes=before, after_minutes=after)
     if e:
-        return f"evento rojo ({event_label(e)}) · bloqueo de {BEFORE_MIN} min antes a {AFTER_MIN} min después", "NOTICIAS"
+        return f"evento rojo ({event_label(e)}) · bloqueo de {before} min antes a {after} min después", "NOTICIAS"
     return None, None
 
 
@@ -212,15 +216,17 @@ async def protect_positions(engine, now: datetime = None):
             await engine.db.positions.update_one({"_id": doc["_id"]}, {"$set": {"news_guard": e["key"]}})
 
 
-def status(kind: str, symbols: list, now: datetime = None) -> dict:
+def status(kind: str, symbols: list, now: datetime = None, before_minutes: int = None, after_minutes: int = None) -> dict:
     now = _utc(now)
+    before = BEFORE_MIN if before_minutes is None else before_minutes
+    after = AFTER_MIN if after_minutes is None else after_minutes
     events = []
     for e in calendar.events:
         t = datetime.fromisoformat(e["time"])
-        start, end = t - timedelta(minutes=BEFORE_MIN), t + timedelta(minutes=AFTER_MIN)
+        start, end = t - timedelta(minutes=before), t + timedelta(minutes=after)
         events.append({**e, "block_from": start.isoformat(), "block_to": end.isoformat(), "ny_time": t.astimezone(NY).strftime("%a %d %H:%M"),
                        "state": "PASADO" if now > end else "BLOQUEANDO" if now >= start else "PROXIMO",
                        "affected": [s for s in symbols if affects(kind, s, e["country"])]})
-    blocked = {s: event_label(e) for s in symbols if (e := calendar.blocking(kind, s, now))}
-    return {"hours": hours_status(kind, now), "before_min": BEFORE_MIN, "after_min": AFTER_MIN, "blocked": blocked, "events": events,
+    blocked = {s: event_label(e) for s in symbols if (e := calendar.blocking(kind, s, now, before_minutes=before, after_minutes=after))}
+    return {"hours": hours_status(kind, now), "before_min": before, "after_min": after, "blocked": blocked, "events": events,
             "calendar": {"fetched_at": calendar.fetched_at, "day": calendar.fetched_day, "error": calendar.error, "source": "ForexFactory"}}

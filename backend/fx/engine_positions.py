@@ -15,6 +15,9 @@ from fx.bridge import BridgeError, TRADE_DISABLED_CODES
 from legacy import EMA_TEST_TAG
 from fx.engine_core import logger, LIVE_GRACE_SEC, TRANSIENT_TG_SEC, PENDING_TTL_SEC, HORIZON_LABEL, FX_STRATEGY_INFO
 
+TIME_BE_MINUTES = 480   # 8 hours (8 x 1h candles)
+TIME_BE_R = 0.40        # +0.40 R floating profit required for time-based breakeven
+
 
 class PositionsMixin:
     def _prices(self) -> dict:
@@ -89,7 +92,28 @@ class PositionsMixin:
                 updates.update(sl=new_sl, breakeven=be)
                 if be and not p.breakeven:
                     await self.log("RISK", f"{p.symbol}: stop movido a breakeven ({fmt_price(p.symbol, new_sl)})")
+        if not updates.get("breakeven"):
+            tbe = self._time_be(p, price, rules, now)
+            if tbe is not None:
+                updates.update(sl=tbe, breakeven=True)
+                await self.log("RISK", f"{p.symbol}: stop movido a breakeven por tiempo (>= {TIME_BE_MINUTES} min y >= +{TIME_BE_R:.2f}R) ({fmt_price(p.symbol, tbe)})")
         await self.db.positions.update_one({"_id": ObjectId(p.id)}, {"$set": updates})
+
+    def _time_be(self, p: Position, price: float, rules: dict, now: datetime = None) -> float | None:
+        """Open position with breakeven_enabled, not yet at breakeven, open >= 480 min (8h) and floating >= +0.40 R → breakeven stop (entry ± spread), else None."""
+        if not rules.get("breakeven_enabled", True) or p.breakeven or p.exit_mode == "cross" or not p.opened_at:
+            return None
+        now = now or datetime.now(timezone.utc)
+        try:
+            opened = datetime.fromisoformat(str(p.opened_at).replace("Z", "+00:00"))
+        except ValueError:
+            return None
+        if (now - opened).total_seconds() / 60.0 < TIME_BE_MINUTES:
+            return None
+        if risk.move_in_r(p.side, p.entry_price, p.initial_sl, price) < TIME_BE_R:
+            return None
+        be = self._ema_be(p)
+        return be if (be - p.sl) * (1 if p.side == "long" else -1) > 0 else None
 
     @staticmethod
     def _ema_be(p: Position) -> float:
@@ -307,6 +331,15 @@ class PositionsMixin:
                     await self.log("RISK", f"{p.symbol}: stop REAL movido a {fmt_price(p.symbol, new_sl)}{' (breakeven)' if be and not p.breakeven else ''}")
                 except Exception as e:
                     await self.log("ERROR", f"{p.symbol}: no se pudo mover el stop en {self.bk} · {str(e)[:120]}")
+        if not updates.get("breakeven"):
+            tbe = self._time_be(p, price, rules, now)
+            if tbe is not None and abs(tbe - p.sl) >= SPECS[p.symbol]["pip"]:
+                try:
+                    await self.broker.set_stop(p.symbol, p.order_id, tbe, p.tp)
+                    updates.update(sl=tbe, breakeven=True)
+                    await self.log("RISK", f"{p.symbol}: stop REAL movido a breakeven por tiempo (>= {TIME_BE_MINUTES} min y >= +{TIME_BE_R:.2f}R) ({fmt_price(p.symbol, tbe)})")
+                except Exception as e:
+                    await self.log("ERROR", f"{p.symbol}: no se pudo mover el stop a breakeven por tiempo en {self.bk} · {str(e)[:120]}")
         await self.db.positions.update_one({"_id": ObjectId(p.id)}, {"$set": updates})
 
     async def _tg_transient(self, symbol: str, e: BridgeError):

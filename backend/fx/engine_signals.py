@@ -128,7 +128,10 @@ class SignalsMixin:
         open_syms = [p["symbol"] for p in open_docs]
         if not market_open():
             return "mercado cerrado", "MERCADO", open_syms
-        g_reason, g_code = trade_guard.entry_block(self.guard_kind, symbol)
+        try:
+            g_reason, g_code = trade_guard.entry_block(self.guard_kind, symbol, before_minutes=funnel.NEWS_BEFORE_MIN, after_minutes=funnel.NEWS_AFTER_MIN)
+        except TypeError:
+            g_reason, g_code = trade_guard.entry_block(self.guard_kind, symbol)
         if g_reason:
             return g_reason, g_code, open_syms
         if self._pair_taken(open_docs, symbol, False):

@@ -49,6 +49,19 @@ def seasonality_bias(symbol: str, now: datetime = None) -> str:
     return "both"
 
 
+def seasonality_block(symbol: str, side: str, settings, now: datetime = None) -> str | None:
+    """Blocks `side` when seasonality_bias is enabled, `symbol` is in seasonality_block_pairs, and the intraday seasonal bias opposes `side`."""
+    if not getattr(settings, "seasonality_bias", False):
+        return None
+    if symbol not in (getattr(settings, "seasonality_block_pairs", None) or ()) or symbol not in SPECS:
+        return None
+    bias = seasonality_bias(symbol, now)
+    if bias == "both" or bias == side:
+        return None
+    cur = currencies(symbol)[0] if bias == "short" else currencies(symbol)[1]
+    return f"estacionalidad intradía: horario local de {cur}, sesgo {'bajista' if bias == 'short' else 'alcista'} en el par"
+
+
 # ---------- currency exposure ----------
 def exposure_counts(open_docs: list) -> dict:
     """Net directional count per currency: long EURUSD = +1 EUR, −1 USD (positions already at breakeven are ignored)."""

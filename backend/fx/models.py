@@ -21,6 +21,7 @@ class FxSettings(BaseModel):
     symbols: List[str] = list(DEFAULT_SYMBOLS)
     risk_per_trade: float = 1.0
     max_positions: int = 5
+    range_trading_enabled: bool = False  # FX: 1:1 range trades off by default (HotForex + Pepperstone)
     leverage: int = 100
     daily_loss_limit: float = 5.0
     ai_enabled: bool = True
@@ -60,7 +61,7 @@ class FxSettings(BaseModel):
     usd_regime_sma: int = 200
     fomc_rule: bool = True
     max_long_positions: int = 2
-    be_start_r: float = 0.85
+    be_start_r: float = 0.75
     trail_start_r: float = 1.5
     trail_atr_mult: float = 1.0
     partial_tp_enabled: bool = True
@@ -232,6 +233,7 @@ class FxSettingsUpdate(BaseModel):
     symbols: Optional[List[str]] = None
     risk_per_trade: Optional[float] = Field(default=None, ge=0.1, le=5)
     max_positions: Optional[int] = Field(default=None, ge=1, le=12)
+    range_trading_enabled: Optional[bool] = None
     leverage: Optional[int] = Field(default=None, ge=1, le=500)
     daily_loss_limit: Optional[float] = Field(default=None, ge=1, le=20)
     ai_enabled: Optional[bool] = None

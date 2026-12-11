@@ -338,7 +338,7 @@ class TestConstants:
 
     def test_fx_settings_defaults(self):
         s = FxSettings()
-        assert s.be_start_r == 0.85 and s.partial_tp_r == 1.15
+        assert s.be_start_r == 0.75 and s.partial_tp_r == 1.15 and s.range_trading_enabled is False
 
 
 # ======================= (B) FX stage 0 =======================
@@ -461,7 +461,7 @@ class TestFxNoReroll:
 
 
 # ======================= (B) FX _deep: spread vs SL, adaptive 1.35 =======================
-async def _call_deep(monkeypatch, spread, cand_extra=None, rr_block=None, regime=None):
+async def _call_deep(monkeypatch, spread, cand_extra=None, rr_block=None, regime=None, range_trading_enabled=False):
     await _force_in_hours(monkeypatch)
     eng = FakeEngine(kind="fx", mtf=False)
     df, hv = await eng.funnel_frame("BTCUSDT", "15m")
@@ -478,7 +478,7 @@ async def _call_deep(monkeypatch, spread, cand_extra=None, rr_block=None, regime
         monkeypatch.setattr(fx_funnel, "swing_block", lambda *a, **kw: None)
     cand = {"symbol": "BTCUSDT", "side": "long", "reason": "r", **(cand_extra or {})}
     s1 = {"model": "fast", "ms": 1}
-    settings = _settings(atr_levels_enabled=True, atr_sl_mult=2.0)   # dist = 2 ATR = 2.0
+    settings = _settings(atr_levels_enabled=True, atr_sl_mult=2.0, range_trading_enabled=range_trading_enabled)   # dist = 2 ATR = 2.0
     found = await fx_funnel._deep(eng, settings, cand, m, (df, i, hv), s1)
     return eng, found, m
 
@@ -499,9 +499,9 @@ class TestFxDeep:
 
     @pytest.mark.asyncio
     async def test_range_spread_pass(self, monkeypatch):
-        eng, found, _ = await _call_deep(monkeypatch, spread=0.4, rr_block=lambda *a, **kw: None, regime="RANGO")   # 20 % > 15 %
+        eng, found, _ = await _call_deep(monkeypatch, spread=0.4, rr_block=lambda *a, **kw: None, regime="RANGO", range_trading_enabled=True)   # 20 % > 15 %
         assert found == 0 and any("spread excesivo" in t and "20% del SL" in t for _, t in eng.logs)
-        eng2, found2, _ = await _call_deep(monkeypatch, spread=0.28, rr_block=lambda *a, **kw: None, regime="RANGO")   # 14 %
+        eng2, found2, _ = await _call_deep(monkeypatch, spread=0.28, rr_block=lambda *a, **kw: None, regime="RANGO", range_trading_enabled=True)   # 14 %
         assert not any("spread excesivo" in t for _, t in eng2.logs)
 
     @pytest.mark.asyncio
