@@ -119,6 +119,7 @@ async def test_counter_trend_is_two_to_one_too(monkeypatch):
 async def test_range_trade_is_exactly_one_to_one(monkeypatch, edge, regime):
     await _force_in_hours(monkeypatch)
     eng, s = _run_factory(monkeypatch, range_edge=edge, regime=regime, stage2=lambda m: {"sl": m["price"] - 1.2 * m["atr"], "tp": None})
+    s.range_trading_enabled = True
     await funnel.run(eng, s)
     sig = _sig(eng)
     assert abs((sig["tp"] - sig["price"]) - 1.0 * (sig["price"] - sig["sl"])) < 1e-6 and sig["rr_target"] == 1.0
@@ -160,9 +161,11 @@ def test_sizing_still_risks_one_percent_with_final_stop():
 
 
 def test_position_carries_rr_target_and_partial_guard_is_in_both_engines():
+    from pathlib import Path
     assert "rr_target" in Position.model_fields
+    root = Path(__file__).resolve().parent.parent
     for f in ("engine.py", "fx/engine_positions.py"):
-        src = open(f"/app/backend/{f}").read()
+        src = (root / f).read_text(encoding="utf-8")
         assert src.count('rules["partial_tp_enabled"] and p.rr_target != 1.0 and not p.partial_done') == 2
         assert src.count('rr_target=sig.get("rr_target")') == 2
 

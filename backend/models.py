@@ -68,6 +68,7 @@ class Settings(BaseModel):
     risk_per_trade: float = 1.0
     max_positions: int = 3
     max_same_side_positions: int = 2   # crypto: altcoins move with BTC, so at most this many longs (or shorts) open / pending at once
+    range_trading_enabled: bool = False  # crypto: 1:1 range trades off by default (taker fees + slippage degrade net R:R)
     leverage: int = 3
     daily_loss_limit: float = 5.0
     ai_enabled: bool = True
@@ -231,6 +232,7 @@ class SettingsUpdate(BaseModel):
     risk_per_trade: Optional[float] = Field(default=None, ge=0.1, le=5)
     max_positions: Optional[int] = Field(default=None, ge=1, le=10)
     max_same_side_positions: Optional[int] = Field(default=None, ge=1, le=5)
+    range_trading_enabled: Optional[bool] = None
     leverage: Optional[int] = Field(default=None, ge=1, le=20)
     daily_loss_limit: Optional[float] = Field(default=None, ge=1, le=20)
     ai_enabled: Optional[bool] = None

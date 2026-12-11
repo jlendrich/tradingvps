@@ -78,8 +78,10 @@ class TestRangeEdge:
         assert "1:1" in funnel.rr_block(m, "short", 100.0, 1.12, funnel.RANGE_RR, True)
 
     def test_range_trades_keep_exact_ratio_without_partial(self):
+        from pathlib import Path
+        root = Path(__file__).resolve().parent.parent
         for f in ("engine.py", "fx/engine_positions.py"):
-            assert open(f"/app/backend/{f}").read().count('rules["partial_tp_enabled"] and p.rr_target != 1.0 and not p.partial_done') == 2
+            assert (root / f).read_text(encoding="utf-8").count('rules["partial_tp_enabled"] and p.rr_target != 1.0 and not p.partial_done') == 2
 
 
 class TestForexSession:

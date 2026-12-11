@@ -150,8 +150,8 @@ SL_ATR_BAND = (0.85, 4.0)   # an AI stop must sit between 0.85 and 4 ATR from th
 MIN_RR = 1.0
 DEEP_COOLDOWN_SEC = 300    # guard against manual re-scans: a candidate goes back to the strong model on every 15-min trigger, never sooner than 5 min
 REPEAT_MOVE_ATR = 0.15     # stage 1 is not repeated while no eligible pair moved this much (in ATR) since the last call on the same candle
-MTF_TTL = {"1d": 900, "4h": 300, "1h": 120}   # seconds a higher-timeframe frame is reused (multi-timeframe engines only)
-MTF_STALE_SEC = 3600   # a failed refetch may fall back to a cached frame this old
+MTF_TTL = {"1d": 3600, "4h": 900, "1h": 120}   # seconds a higher-timeframe frame is reused (multi-timeframe engines only)
+MTF_STALE_SEC = 14400   # a failed refetch may fall back to a cached frame this old (4h)
 MTF_FAST = {"provider": "gemini", "model": "gemini-3.5-flash"}   # cheap model of the multi-timeframe stage 1
 BIAS_SIDE = {"ALCISTA": "long", "BAJISTA": "short"}
 MARKET = {"crypto": "criptomonedas (futuros perpetuos USDT)"}
@@ -167,20 +167,24 @@ def coerce_confidence(v) -> int:
 
 # ---------- stage 0 ----------
 def zones(df: pd.DataFrame, i: int, atr: float, price: float, k: int = 5, lookback: int = 150) -> dict:
-    """Nearest demand zone below and supply zone above the price: clusters of swing lows / highs (≥2 touches within 0.5 ATR weigh more)."""
-    lo, hi = df["low"].values, df["high"].values
+    """Nearest virgin demand zone below and supply zone above the price: clusters of unbroken swing lows / highs (≥2 touches within 0.5 ATR weigh more)."""
+    if not atr > 0:
+        return {"demand": None, "supply": None}
+    lo, hi, cl = df["low"].values, df["high"].values, df["close"].values
     start = max(k, i - lookback)
-    lows = [float(lo[j]) for j in range(start, i - k + 1) if lo[j] <= lo[j - k:j + k + 1].min()]
-    highs = [float(hi[j]) for j in range(start, i - k + 1) if hi[j] >= hi[j - k:j + k + 1].max()]
+    lows = [float(lo[j]) for j in range(start, i - k + 1)
+            if lo[j] <= lo[j - k:j + k + 1].min() and (j >= i or cl[j + 1:i + 1].min() >= lo[j] - 0.25 * atr)]
+    highs = [float(hi[j]) for j in range(start, i - k + 1)
+             if hi[j] >= hi[j - k:j + k + 1].max() and (j >= i or cl[j + 1:i + 1].max() <= hi[j] + 0.25 * atr)]
 
     def nearest(levels: list, below: bool):
         side = sorted((x for x in levels if (x < price if below else x > price)), key=lambda x: abs(price - x))
         if not side:
             return None
         base = side[0]
-        touches = [x for x in levels if abs(x - base) <= 0.5 * atr]
+        touches = [x for x in side if abs(x - base) <= 0.5 * atr]
         return {"low": round(min(touches), 8), "high": round(max(touches), 8), "touches": len(touches), "dist_atr": round(abs(price - base) / atr, 2)}
-    return {"demand": nearest(lows, True), "supply": nearest(highs, False)} if atr > 0 else {"demand": None, "supply": None}
+    return {"demand": nearest(lows, True), "supply": nearest(highs, False)}
 
 
 def _rich(df: pd.DataFrame, i: int, atr: float, price: float, activity: pd.Series = None) -> dict:
@@ -720,10 +724,20 @@ async def _say(engine, key: str, level: str, text: str):
 
 
 def _htf(df: pd.DataFrame, tf: str) -> dict:
-    r = df.iloc[closed_index(df, tf)]
-    e20, e50, e200, atr = float(r["ema20"]), float(r["ema50"]), float(r["ema200"]), float(r["atr"])
-    return {"tf": tf, "trend": "ALCISTA" if e20 > e50 > e200 else "BAJISTA" if e20 < e50 < e200 else "MIXTA", "rsi": round(float(r["rsi"]), 1),
-            "adx": round(float(r["adx"]), 1), "dist_ema50_atr": round((float(r["close"]) - e50) / atr, 2) if atr else 0, "ema50": e50, "ema200": e200}
+    i = closed_index(df, tf)
+    r = df.iloc[i]
+    close, e20, e50, e200, atr = float(r["close"]), float(r["ema20"]), float(r["ema50"]), float(r["ema200"]), float(r["atr"])
+    closed_bars = i + 1
+    if tf == "1d" and (pd.isna(e200) or closed_bars < 200):
+        if closed_bars < 55:
+            raise ValueError(f"pocas velas cerradas en {tf} ({closed_bars} < 55)")
+        trend = "ALCISTA" if close > e50 and e20 > e50 else "BAJISTA" if close < e50 and e20 < e50 else "MIXTA"
+        e200_out = None if pd.isna(e200) else e200
+    else:
+        trend = "ALCISTA" if e20 > e50 > e200 else "BAJISTA" if e20 < e50 < e200 else "MIXTA"
+        e200_out = e200
+    return {"tf": tf, "trend": trend, "rsi": round(float(r["rsi"]), 1),
+            "adx": round(float(r["adx"]), 1), "dist_ema50_atr": round((close - e50) / atr, 2) if atr else 0, "ema50": e50, "ema200": e200_out}
 
 
 async def _mtf(engine, symbol: str, price: float) -> dict:
@@ -736,7 +750,7 @@ async def _mtf(engine, symbol: str, price: float) -> dict:
                 df, _ = await engine.funnel_frame(symbol, tf, 250)
                 hit = cache[(symbol, tf)] = (time.time(), df)
             except Exception as e:
-                if not hit or time.time() - hit[0] > MTF_STALE_SEC:   # a short MT-bridge hiccup reuses the last frame (≤ 1 h old)
+                if not hit or time.time() - hit[0] > MTF_STALE_SEC:   # a network hiccup reuses the last frame (≤ 4 h old)
                     raise
                 logger.warning(f"funnel mtf {symbol} {tf}: {str(e)[:120] or type(e).__name__} · se reutiliza la vela en caché de hace {int(time.time() - hit[0])} s")
         df = hit[1]
@@ -779,7 +793,7 @@ async def run(engine, settings) -> int:
             price = _price(engine, symbol, float(df["close"].iloc[-1]))
             m = metrics(df, i, has_volume, price, getattr(engine, "funnel_rich", False))
             m["tf"], m["market_kind"] = tf, kind
-            m["range_edge"] = range_edge(m)
+            m["range_edge"] = range_edge(m) if getattr(settings, "range_trading_enabled", False) else None
             if minute is not None:   # follow-up scan: the forming candle goes along, labelled, next to the closed-candle metrics
                 m["live"] = live_candle(df, i, tf, m["atr"], price, minute)
             rows[symbol], frames[symbol] = m, (df, i, has_volume)
@@ -993,8 +1007,9 @@ async def _deep(engine, settings, cand: dict, m: dict, frame: tuple, s1: dict) -
     side = "long" if res["decision"] == "BUY" else "short"
     price = _price(engine, symbol, m["price"])
     d = 1 if side == "long" else -1
-    edge = cand.get("range_edge") if RANGE_SIDE.get(cand.get("range_edge")) == side else None
-    ranging = bool(edge or m.get("regime"))
+    range_on = bool(getattr(settings, "range_trading_enabled", False))
+    edge = (cand.get("range_edge") if RANGE_SIDE.get(cand.get("range_edge")) == side else None) if range_on else None
+    ranging = bool(edge or m.get("regime")) if range_on else False
     turned = not ranging and counter_turn(m, side)   # third target path: counter-trend with a confirmed turn
     rr = RANGE_RR if ranging else COUNTER_RR if turned else TREND_RR
     dg = engine.funnel_digits(symbol)

@@ -144,7 +144,7 @@ class MarketData:
         if rows is None:
             try:
                 rows = await self._bitget("/api/v2/mix/market/candles", {
-                    "symbol": symbol, "granularity": bitget_tf, "limit": limit, "productType": "USDT-FUTURES"})
+                    "symbol": symbol, "granularity": bitget_tf, "limit": min(limit, 200), "productType": "USDT-FUTURES"})
             except Exception as e:
                 if hit:
                     logger.warning(f"klines {symbol} {tf}: {e} → usando caché de hace {int(time.time() - hit[0])}s")

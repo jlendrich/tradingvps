@@ -75,7 +75,7 @@ class TestRangeVetoRun:
             n["s1"] += 1
             return {"candidates": [], "model": "fast", "ms": 1}
         monkeypatch.setattr(funnel_mod, "stage1", s1)
-        await funnel_mod.run(eng, _settings(symbols=["ETHUSDT"]))
+        await funnel_mod.run(eng, _settings(symbols=["ETHUSDT"], range_trading_enabled=True))
         assert n["s1"] == 0
         assert eng.analysis["ETHUSDT"]["funnel"]["state"] == "DESCARTADO" and "anulado" in eng.analysis["ETHUSDT"]["funnel"]["text"]
         assert any(lv == "FILTER" and "anulado" in t for lv, t in eng.logs)
@@ -89,7 +89,7 @@ class TestRangeVetoRun:
         monkeypatch.setattr(funnel_mod, "stage1", _stage1_factory([{"symbol": "ETHUSDT", "side": "long", "reason": "demanda"}]))
         calls = []
         monkeypatch.setattr(funnel_mod, "stage2", _stage2_recorder(calls))
-        await funnel_mod.run(eng, _settings(symbols=["ETHUSDT"]))
+        await funnel_mod.run(eng, _settings(symbols=["ETHUSDT"], range_trading_enabled=True))
         assert len(calls) == 1 and calls[0]["cand"].get("range_edge") == "EXTREMO_DEMANDA"   # range candidates exempt from the MTF lock
 
     @pytest.mark.asyncio

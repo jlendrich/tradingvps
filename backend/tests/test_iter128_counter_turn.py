@@ -231,6 +231,7 @@ async def test_other_trend_trades_stay_at_two_to_one(monkeypatch, kw):
 async def test_range_regime_wins_over_the_counter_path(monkeypatch):
     await _force_in_hours(monkeypatch)
     eng, s, _ = _run(monkeypatch, regime="RANGO / CHOPPY")
+    s.range_trading_enabled = True
     await funnel.run(eng, s)
     assert _levels(eng)[2]["context"]["funnel"]["rr_target"] == 1.0
 

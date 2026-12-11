@@ -143,7 +143,7 @@ class TestIntegrationA_EdgeValid:
     async def test_supply_edge_short_reaches_stage2(self, monkeypatch):
         await _force_in_hours(monkeypatch)
         eng = FakeEngine(mtf=True, funnel_rich=True)
-        s = _settings(symbols=["BTCUSDT"])
+        s = _settings(symbols=["BTCUSDT"], range_trading_enabled=True)
         _patch_metrics(monkeypatch, {"BTCUSDT": _EDGE_SUPPLY})
         monkeypatch.setattr(funnel_mod, "_mtf", _mtf_factory("MIXTA", "MIXTA"))
         monkeypatch.setattr(funnel_mod, "stage1", _stage1_factory(
@@ -164,7 +164,7 @@ class TestIntegrationA_EdgeValid:
     async def test_demand_edge_long_reaches_stage2(self, monkeypatch):
         await _force_in_hours(monkeypatch)
         eng = FakeEngine(mtf=True, funnel_rich=True)
-        s = _settings(symbols=["ETHUSDT"])
+        s = _settings(symbols=["ETHUSDT"], range_trading_enabled=True)
         _patch_metrics(monkeypatch, {"ETHUSDT": _EDGE_DEMAND})
         monkeypatch.setattr(funnel_mod, "_mtf", _mtf_factory("MIXTA", "MIXTA"))
         monkeypatch.setattr(funnel_mod, "stage1", _stage1_factory(
@@ -209,7 +209,7 @@ class TestIntegrationC_WrongSide:
     async def test_long_on_supply_edge_discarded(self, monkeypatch):
         await _force_in_hours(monkeypatch)
         eng = FakeEngine(mtf=True, funnel_rich=True)
-        s = _settings(symbols=["BTCUSDT"])
+        s = _settings(symbols=["BTCUSDT"], range_trading_enabled=True)
         _patch_metrics(monkeypatch, {"BTCUSDT": _EDGE_SUPPLY})
         monkeypatch.setattr(funnel_mod, "_mtf", _mtf_factory("MIXTA", "MIXTA"))
         monkeypatch.setattr(funnel_mod, "stage1", _stage1_factory(
@@ -276,7 +276,7 @@ class TestIntegrationF_CounterTrend:
     async def test_counter_trend_with_room_opens(self, monkeypatch):
         await _force_in_hours(monkeypatch)
         eng = FakeEngine(mtf=True, funnel_rich=True)
-        s = _settings(symbols=["BTCUSDT"], atr_levels_enabled=False, ai_min_confidence=60)
+        s = _settings(symbols=["BTCUSDT"], atr_levels_enabled=False, ai_min_confidence=60, range_trading_enabled=True)
         _patch_metrics(monkeypatch, {"BTCUSDT": _EDGE_SUPPLY})
         monkeypatch.setattr(funnel_mod, "_mtf", _mtf_factory("ALCISTA", "ALCISTA"))
         monkeypatch.setattr(funnel_mod, "stage1", _stage1_factory(

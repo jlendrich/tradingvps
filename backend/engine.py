@@ -855,7 +855,12 @@ class TradingEngine:
 
     # ---------- AI funnel adapter ----------
     async def funnel_frame(self, symbol: str, tf: str, limit: int = 300):
-        return build_df(await self.market.fetch_klines(symbol, tf, limit, cache_sec=funnel.fresh_sec(tf, 30))), True
+        rows = await self.market.fetch_klines(symbol, tf, limit, cache_sec=funnel.fresh_sec(tf, 30))
+        df = build_df(rows)
+        closed_bars = funnel.closed_index(df, tf) + 1 if len(df) >= 2 else 0
+        if closed_bars < 55:
+            raise RuntimeError(f"pocas velas cerradas en {symbol} {tf} ({closed_bars} < 55)")
+        return df, True
 
     funnel_rich = True          # Bybit only: fast EMAs, ADX slope, swings, range regime, over-extension filter and AI-stop buffer
     funnel_mtf = True           # structure + confirmation frames above the entry timeframe (funnel.MTF_BY_TF: 15m → 4H/1H · 1h → 1D/4H)
@@ -884,8 +889,14 @@ class TradingEngine:
         return {"acc": acc, "open": {p["symbol"] for p in docs}, "free": settings.max_positions - used, "block": block}
 
     async def side_exposure_block(self, settings: Settings, side: str) -> str | None:
-        """Crypto directional cap: automatic positions + pending maker entries on one side never exceed max_same_side_positions."""
-        n = sum(1 for p in await self._open_and_pending() if p.get("side") == side and p.get("strategy") != "manual" and p.get("exit_mode") != "cross")
+        """Crypto directional cap: automatic open positions (not at breakeven) + pending maker entries on one side never exceed max_same_side_positions."""
+        n = sum(
+            1 for p in await self._open_and_pending()
+            if p.get("side") == side
+            and p.get("strategy") != "manual"
+            and p.get("exit_mode") != "cross"
+            and not (not p.get("pending") and p.get("breakeven"))
+        )
         cap = settings.max_same_side_positions
         return f"tope de exposición direccional cripto alcanzado (máx. {cap} posiciones {side})" if n >= cap else None
 
@@ -922,7 +933,7 @@ class TradingEngine:
         return None
 
     async def _open_and_pending(self, exclude_symbol: str = None) -> list:
-        docs = await self.db.positions.find({}, {"symbol": 1, "side": 1, "horizon": 1, "exit_mode": 1, "strategy": 1}).to_list(100)
+        docs = await self.db.positions.find({}, {"symbol": 1, "side": 1, "horizon": 1, "exit_mode": 1, "strategy": 1, "breakeven": 1}).to_list(100)
         q = {"symbol": {"$ne": exclude_symbol}} if exclude_symbol else {}
         docs += [{**d, "pending": True} for d in await self.db.pending_entries.find(q, {"symbol": 1, "side": 1, "horizon": 1, "strategy": 1}).to_list(100)]
         return docs

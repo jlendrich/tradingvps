@@ -113,11 +113,11 @@ class _MtfEng:
 
 class TestMtfFallback:
     def test_constant(self):
-        assert funnel.MTF_STALE_SEC == 3600
+        assert funnel.MTF_STALE_SEC == 14400
 
     @pytest.mark.asyncio
     async def test_reuses_recent_cache(self, caplog):
-        eng = _MtfEng(age=1000)   # older than every TTL (refetch) but younger than 1 h
+        eng = _MtfEng(age=1000)   # older than every TTL (refetch) but younger than 4 h
         out = await funnel._mtf(eng, "BTCUSDT", 100.0)
         assert eng.calls == 2 and set(out) == {"4h", "1h"} and out["4h"]["trend"] in ("ALCISTA", "BAJISTA", "MIXTA")
         assert any("se reutiliza la vela en caché" in r.getMessage() for r in caplog.records)
@@ -125,7 +125,7 @@ class TestMtfFallback:
     @pytest.mark.asyncio
     async def test_too_old_cache_reraises(self):
         with pytest.raises(RuntimeError):
-            await funnel._mtf(_MtfEng(age=4000), "BTCUSDT", 100.0)
+            await funnel._mtf(_MtfEng(age=15000), "BTCUSDT", 100.0)
 
     @pytest.mark.asyncio
     async def test_no_cache_reraises(self):

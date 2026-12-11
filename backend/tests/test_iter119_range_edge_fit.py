@@ -151,7 +151,7 @@ def _run(monkeypatch, *, side, edge, ai_sl_atr, opposite_atr, regime=None):
                 "sl": m["price"] - d * ai_sl_atr * m["atr"], "tp": None}
     monkeypatch.setattr(funnel, "stage1", s1)
     monkeypatch.setattr(funnel, "stage2", s2)
-    return eng, _settings(atr_levels_enabled=False)
+    return eng, _settings(atr_levels_enabled=False, range_trading_enabled=True)
 
 
 def _levels(eng):
